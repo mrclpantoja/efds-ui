@@ -1,20 +1,23 @@
 import { expect, test } from '@playwright/test';
-import { abrirExemplo, camadas, textos } from '../support/docs.ts';
+import { abrirExemplo, camadas } from '../support/docs.ts';
 
 /**
- * O Firefox do Playwright derruba a aba ("Page crashed") ao ler o texto destes exemplos depois de
- * carregados (CI, Linux). Ordenação e arrastar foram validados no Firefox real na Fase 7; Chromium e
- * WebKit cobrem estes cenários. Retirar o fixme quando o Playwright corrigir.
+ * Sem leitura de textos por `evaluateAll`/`allTextContents`: o Firefox do Playwright derrubava a aba
+ * ("Page crashed") ao ler o texto destes exemplos no CI. As conferências usam asserções do próprio
+ * Playwright (`toHaveText` com lista), que funcionam nos três navegadores.
  */
-const FIREFOX_CRASH = 'Firefox do Playwright: Page crashed ao ler o texto do exemplo';
+
+/** Totais esperados por camada: o HTML ordena as 3 linhas no DOM; o React ordena os 9 pedidos e mostra a 1ª página. */
+const TOTAIS = {
+  html: { asc: [/459,00/, /1\.280,50/, /8\.920,90/], desc: [/8\.920,90/, /1\.280,50/, /459,00/] },
+  react: { asc: [/75,00/, /189,90/, /312,25/], desc: [/8\.920,90/, /5\.033,10/, /2\.140,00/] },
+};
 
 for (const camada of camadas) {
   test.describe(`Table (${camada})`, () => {
     test('ordena por coluna, alterna crescente/decrescente e atualiza aria-sort', async ({
       page,
-      browserName,
     }) => {
-      test.fixme(browserName === 'firefox', FIREFOX_CRASH);
       const bloco = await abrirExemplo(
         page,
         '/componentes/table',
@@ -25,12 +28,7 @@ for (const camada of camadas) {
       const total = bloco.getByRole('columnheader', { name: 'Total' });
       const codigo = bloco.getByRole('columnheader', { name: 'Código' });
 
-      const totais = async () =>
-        (await textos(bloco.locator('tbody tr td.eds-table-num'))).map((texto) =>
-          Number(texto.replace(/[^\d,]/g, '').replace(',', '.')),
-        );
-      const ordenado = (valores: number[], sentido: 1 | -1) =>
-        valores.every((v, i) => i === 0 || (valores[i - 1] ?? 0) * sentido <= v * sentido);
+      const totais = bloco.locator('tbody tr td.eds-table-num');
 
       await expect(codigo).toHaveAttribute('aria-sort', 'ascending');
       await expect(codigos.first()).toHaveText('PED-0001');
@@ -38,11 +36,11 @@ for (const camada of camadas) {
       await total.getByRole('button', { name: 'Total' }).click();
       await expect(total).toHaveAttribute('aria-sort', 'ascending');
       await expect(codigo).toHaveAttribute('aria-sort', 'none');
-      await expect.poll(async () => ordenado(await totais(), 1)).toBe(true);
+      await expect(totais).toHaveText(TOTAIS[camada].asc);
 
       await total.getByRole('button', { name: 'Total' }).click();
       await expect(total).toHaveAttribute('aria-sort', 'descending');
-      await expect.poll(async () => ordenado(await totais(), -1)).toBe(true);
+      await expect(totais).toHaveText(TOTAIS[camada].desc);
 
       // Teclado: o botão de ordenação é nativo (Enter ativa).
       await codigo.getByRole('button', { name: 'Código' }).focus();

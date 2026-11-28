@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
+import { DeprecationBadge, type Deprecation } from './Deprecation';
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from '@efds-ui/react';
 
 export interface ClassRow {
   /** Classe do core (`.eds-button-primary`) ou atributo de estado (`[aria-busy="true"]`). */
   name: string;
   effect: ReactNode;
+  /** Classe ou atributo depreciado: mostra o selo com a versão e o substituto. */
+  deprecated?: Deprecation;
 }
 
 interface ClassTableProps {
@@ -33,6 +36,7 @@ export function ClassTable({
           <TableRow key={row.name}>
             <TableHeaderCell scope="row">
               <code>{row.name}</code>
+              {row.deprecated ? <DeprecationBadge {...row.deprecated} /> : null}
             </TableHeaderCell>
             <TableCell className="eds-table-wrap-text">{row.effect}</TableCell>
           </TableRow>

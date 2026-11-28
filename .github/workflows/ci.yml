@@ -27,6 +27,42 @@ jobs:
       - run: pnpm pack:check
       - run: pnpm docs:check
 
+  # Dependências: vulnerabilidades conhecidas (alta ou crítica reprova) e SBOM CycloneDX de cada
+  # pacote publicável, guardado como artefato.
+  seguranca:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --audit-level high
+      - run: pnpm sbom:write
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom
+          path: sbom
+          retention-days: 30
+          if-no-files-found: error
+
+  # Instalação limpa: os tarballs instalados pelo npm num projeto vazio, como quem baixa do
+  # registro. Importa cada entrada no Node e passa os tipos no tsc estrito.
+  instalacao:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm install:check
+
   # Testes de ponta a ponta (Playwright) contra o site de documentação construído, com axe-core em
   # todas as rotas. A regressão visual roda só no chromium e só quando há capturas versionadas.
   e2e:
@@ -45,6 +81,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Site completo: build dos pacotes e do site, mais as demonstrações dos templates (/demos).
       - run: pnpm site:build
+      - name: Links do site
+        if: matrix.browser == 'chromium'
+        run: pnpm links:check
       - name: Instalar o navegador (${{ matrix.browser }})
         run: pnpm --filter @efds-ui/e2e exec playwright install --with-deps ${{ matrix.browser }}
       - name: E2E e axe-core (${{ matrix.browser }})

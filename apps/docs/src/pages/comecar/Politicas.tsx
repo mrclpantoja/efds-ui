@@ -235,12 +235,22 @@ export default function Politicas() {
             ainda pode mudar numa versão menor, com aviso no CHANGELOG. Use e dê retorno; evite
             depender dele onde uma troca de API seria cara.
           </li>
+          <li>
+            <Badge tone="danger">Depreciado na 1.x</Badge> Continua funcionando, mas sai na próxima
+            versão maior. O selo diz a versão da depreciação e aponta o substituto. O mesmo selo
+            aparece ao lado de props, classes e atributos depreciados nas tabelas de API.
+          </li>
         </ul>
+        <p>
+          Itens <strong>removidos</strong> saem da documentação na versão maior que os remove e
+          ficam registrados no CHANGELOG e no guia de migração, com o que usar no lugar.
+        </p>
         <p>
           Um componente experimental passa a estável quando tem a API revisada, testes de teclado e
           leitor de tela, e validação nos navegadores suportados. A mudança é anunciada no
           CHANGELOG. Hoje são experimentais: Editor de conteúdo, Agenda, Paleta de comandos,
-          Galeria, Corte de imagem, Árvore, Arrastar e soltar e Lookup.
+          Galeria, Corte de imagem, Árvore, Arrastar e soltar, Lookup, Table avançada, Visualizador
+          de arquivos e Gerenciador de arquivos.
         </p>
       </Section>
 

@@ -140,9 +140,12 @@ export interface DocRoute {
   page?: ComponentType;
   /**
    * Só nas páginas de componente: `stable` segue o SemVer; `experimental` pode mudar a API numa
-   * versão menor (ver a página Políticas). Preenchido por `experimentalComponents` abaixo.
+   * versão menor; `deprecated` sai na próxima versão maior (ver a página Políticas). Preenchido
+   * por `experimentalComponents` e `deprecatedComponents` abaixo.
    */
-  stability?: 'stable' | 'experimental';
+  stability?: 'stable' | 'experimental' | 'deprecated';
+  /** Só com `stability: 'deprecated'`: versão da depreciação e o caminho do substituto. */
+  deprecation?: { since: string; replacement?: string };
 }
 
 export const sections: readonly { id: SectionId; title: string }[] = [
@@ -266,6 +269,13 @@ const experimentalComponents: ReadonlySet<string> = new Set([
   'file-viewer',
   'files',
 ]);
+
+/**
+ * Componentes depreciados (pelo fim do caminho): versão da depreciação e caminho do substituto.
+ * Vazio desde a 1.0.0. Na versão maior seguinte, a página sai e o caminho entra no guia de migração.
+ */
+const deprecatedComponents: ReadonlyMap<string, { since: string; replacement?: string }> =
+  new Map();
 
 const allRoutes: readonly DocRoute[] = [
   // Começar
@@ -651,10 +661,16 @@ export const routes: readonly DocRoute[] = allRoutes
   .map((r): DocRoute => {
     if (!r.path.startsWith('/componentes/')) return r;
     const slug = r.path.slice('/componentes/'.length);
+    const deprecation = deprecatedComponents.get(slug);
     return {
       ...r,
       section: componentCategory[slug] ?? r.section,
-      stability: experimentalComponents.has(slug) ? 'experimental' : 'stable',
+      stability: deprecation
+        ? 'deprecated'
+        : experimentalComponents.has(slug)
+          ? 'experimental'
+          : 'stable',
+      ...(deprecation ? { deprecation } : {}),
     };
   })
   .sort((a, b) => {

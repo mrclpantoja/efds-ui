@@ -1,0 +1,48 @@
+# Atualizações de dependências. Uma PR por semana por ecossistema, agrupada, com espera de 7 dias
+# depois do lançamento (pacote recém-publicado é o alvo preferido de ataques à cadeia de
+# suprimentos). Versões maiores vêm em PR separada.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    versioning-strategy: increase
+    commit-message:
+      prefix: 'chore(deps)'
+    groups:
+      menores:
+        update-types: [minor, patch]
+      maiores:
+        update-types: [major]
+    ignore:
+      # TypeScript fica em 6.0 e ESLint em 9 até typescript-eslint e eslint-plugin-jsx-a11y
+      # suportarem as versões seguintes (notas técnicas do projeto).
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: eslint
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@eslint/js'
+        update-types: ['version-update:semver-major']
+    # Os servidores de referência ficam fora do workspace e não entram aqui.
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: America/Sao_Paulo
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: 'ci(deps)'
+    groups:
+      actions:
+        patterns: ['*']

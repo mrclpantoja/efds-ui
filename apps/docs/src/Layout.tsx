@@ -57,15 +57,36 @@ function BrandMark() {
 }
 
 /** Selo de estabilidade do componente: o texto diz a situação, a cor só reforça. */
-function StabilityBadge({ stability }: { stability: NonNullable<DocRoute['stability']> }) {
-  const stable = stability === 'stable';
+function StabilityBadge({ route }: { route: DocRoute }) {
+  const replacement = route.deprecation?.replacement
+    ? findRoute(route.deprecation.replacement)
+    : undefined;
+  const badge =
+    route.stability === 'deprecated' ? (
+      <Badge tone="danger">Depreciado na {route.deprecation?.since}</Badge>
+    ) : route.stability === 'experimental' ? (
+      <Badge tone="warning">Experimental</Badge>
+    ) : (
+      <Badge tone="success">Estável</Badge>
+    );
   return (
     <Stack direction="row" gap={2} wrap>
-      <Badge tone={stable ? 'success' : 'warning'}>{stable ? 'Estável' : 'Experimental'}</Badge>
+      {badge}
       <span className="eds-text-small docs-muted">
-        {stable
-          ? 'A API segue o versionamento semântico. '
-          : 'A API ainda pode mudar numa versão menor. '}
+        {route.stability === 'deprecated' ? (
+          <>
+            Continua funcionando e sai na próxima versão maior.{' '}
+            {replacement ? (
+              <>
+                Use <a href={toHref(replacement.path)}>{replacement.title}</a>.{' '}
+              </>
+            ) : null}
+          </>
+        ) : route.stability === 'experimental' ? (
+          'A API ainda pode mudar numa versão menor. '
+        ) : (
+          'A API segue o versionamento semântico. '
+        )}
         <a href={toHref('/comecar/politicas')}>Veja as políticas</a>
       </span>
     </Stack>
@@ -118,7 +139,7 @@ function PageFrame({ path, title, route, children }: PageFrameProps) {
           <h1 className="eds-text-h1" ref={h1Ref} tabIndex={-1}>
             {title}
           </h1>
-          {route?.stability ? <StabilityBadge stability={route.stability} /> : null}
+          {route?.stability ? <StabilityBadge route={route} /> : null}
         </Stack>
         {children}
       </Stack>

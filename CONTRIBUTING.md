@@ -29,6 +29,7 @@ pnpm typecheck
 pnpm test
 pnpm docs:check     # proíbe style= e cor literal na documentação
 pnpm pack:check     # valida os tarballs (no Windows, use o PowerShell)
+pnpm links:check    # links internos do site (depois de pnpm site:build)
 ```
 
 O CI roda a mesma sequência. Mudança de comportamento leva teste. Componente novo leva exemplo HTML, wrapper React, testes e página na documentação.

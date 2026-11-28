@@ -36,4 +36,8 @@ Fora do escopo: uso incorreto da biblioteca; problemas já conhecidos em depend�
 
 ## Integridade dos pacotes
 
-Os pacotes saem do GitHub Actions com proveniência (SLSA) e aprovação manual com 2FA no npm. Para os arquivos por CDN, a documentação traz os hashes de integridade (SRI): [Instalação](https://efds-ui.com.br/comecar/instalacao).
+Os pacotes saem do GitHub Actions pela publicação confiável do npm (OIDC, nenhum token guardado), com proveniência (SLSA) e aprovação manual da publicação no GitHub. Cada versão gera um SBOM CycloneDX por pacote, guardado como artefato da execução que a publicou. Para os arquivos por CDN, a documentação traz os hashes de integridade (SRI): [Instalação](https://efds-ui.com.br/comecar/instalacao).
+
+## Dependências
+
+O Dependabot propõe atualizações toda semana, só de versões lançadas há pelo menos 7 dias. O CI reprova vulnerabilidades conhecidas de gravidade alta ou crítica (`pnpm audit`) e instala os pacotes empacotados num projeto vazio antes de cada publicação.

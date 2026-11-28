@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "typecheck": "tsc --noEmit",
-    "check:visual": "node scripts/check-visual.mjs"
+    "check:visual": "node scripts/check-visual.mjs",
+    "check:links": "node scripts/check-links.mjs"
   },
   "dependencies": {
     "@efds-ui/behavior": "workspace:*",

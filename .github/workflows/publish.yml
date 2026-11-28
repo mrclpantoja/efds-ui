@@ -37,6 +37,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --audit-level high
       - run: pnpm tokens:check
       - run: pnpm format:check
       - run: pnpm lint
@@ -52,6 +53,14 @@ jobs:
           name: tarballs
           path: tarballs
           retention-days: 7
+          if-no-files-found: error
+      # SBOM CycloneDX de cada pacote da versão, guardado junto da execução.
+      - run: pnpm sbom:write
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom
+          path: sbom
+          retention-days: 90
           if-no-files-found: error
 
   publish:

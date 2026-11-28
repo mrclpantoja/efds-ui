@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { DeprecationBadge, type Deprecation } from './Deprecation';
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from '@efds-ui/react';
 
 export interface PropRow {
@@ -9,6 +10,8 @@ export interface PropRow {
   default?: string;
   required?: boolean;
   description: ReactNode;
+  /** Prop depreciada: mostra o selo com a versão e o substituto. */
+  deprecated?: Deprecation;
 }
 
 interface PropsTableProps {
@@ -34,6 +37,7 @@ export function PropsTable({ caption, rows }: PropsTableProps) {
           <TableRow key={row.name}>
             <TableHeaderCell scope="row">
               <code>{row.name}</code>
+              {row.deprecated ? <DeprecationBadge {...row.deprecated} /> : null}
               {row.required ? <span className="eds-visually-hidden"> (obrigatória)</span> : null}
             </TableHeaderCell>
             <TableCell className="eds-table-wrap-text">

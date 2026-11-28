@@ -20,3 +20,4 @@ templates/license/dist/
 docs/Plano-1.0.md
 docs/MelhoriasFuturas.md
 docs/*.pdf
+/sbom/

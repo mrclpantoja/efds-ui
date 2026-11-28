@@ -4,7 +4,12 @@ import { errorSummaryBehavior } from './components/error-summary';
 import { validateBehavior, validateFormBehavior } from './components/form-validation';
 import { initValidate } from './components/validate-init';
 import type { BehaviorOptions } from './setup';
-// Table avançada (só na compilação completa): colunas, preferências e edição na célula
+// Table avançada (só na compilação completa): filtro por coluna, colunas, preferências e edição
+import {
+  columnFilterBehavior,
+  initTableColumnFilter,
+  tableChipsBehavior,
+} from './components/table-column-filter';
 import {
   columnsPanelBehavior,
   columnsResetBehavior,
@@ -40,6 +45,8 @@ export * from './setup';
 export function init(root: ParentNode = document, options?: BehaviorOptions): () => void {
   return initWith(root, options, [
     tableExportBehavior,
+    columnFilterBehavior,
+    tableChipsBehavior,
     tableColumnsBehavior,
     columnsPanelBehavior,
     columnsResetBehavior,
@@ -70,7 +77,7 @@ export type {
   ExportOptions,
 } from './export';
 export type { ExportScope } from './components/table-export';
-export { initTableExport, initTableColumns, initTableEdit };
+export { initTableExport, initTableColumnFilter, initTableColumns, initTableEdit };
 // Validação de formulários e validadores brasileiros
 export { initValidate };
 export {

@@ -35,7 +35,6 @@ import { initModal } from './components/modal';
 import { initSidebar } from './components/sidebar';
 import { initTable, tableController } from './components/table';
 import { initTableBulk } from './components/table-bulk';
-import { initTableColumnFilter } from './components/table-column-filter';
 import { initTableRemote } from './components/table-remote';
 import { initTableFilter } from './components/table-filter';
 import { initTabs } from './components/tabs';
@@ -185,7 +184,6 @@ export {
   initSidebar,
   initTable,
   initTableBulk,
-  initTableColumnFilter,
   initTableFilter,
   initTableRemote,
   initTabs,

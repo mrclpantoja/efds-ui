@@ -21,7 +21,7 @@ O `behavior` não depende de nenhum pacote. O `@efds-ui/react` usa só o subcami
 
 Tabs, Modal e Drawer (sobre `<dialog>`), Dropdown, Toast, Alert fechável, Button em carregamento (`aria-busy` não ativa por Enter/Espaço), Table (ordenação, seleção, filtro local e exportação para CSV, Excel, JSON e PDF), Sidebar, Combobox (simples e múltiplo), DatePicker e DateRangePicker (calendário próprio, máscara dd/mm/aaaa), FileUpload (arrastar e soltar), máscara de entrada (CPF, CNPJ, telefone, moeda), diálogos rápidos (`alert`, `confirm`, `prompt`), Sortable, Tree, PageLoader automático, alterações não salvas, sessão por inatividade, campos condicionais, paleta de comandos e agenda.
 
-Tamanhos: `eds-behavior.js` completo (cerca de 88 kB comprimido com gzip) e `eds-behavior-core.js` (cerca de 60 kB com gzip), sem exportador, CEP, formatadores, tema, paleta, agenda, galeria e cortador de imagem.
+Tamanhos: `eds-behavior.js` completo (cerca de 88 kB comprimido com gzip) e `eds-behavior-core.js` (cerca de 60 kB com gzip), sem exportador, filtro por coluna da Table, CEP, formatadores, tema, paleta, agenda, galeria e cortador de imagem.
 
 ## Acessibilidade e testes
 

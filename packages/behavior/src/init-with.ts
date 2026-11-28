@@ -16,7 +16,6 @@ import {
 } from './components/sidebar';
 import { sortClearBehavior, tableBehavior } from './components/table';
 import { tableBulkBehavior } from './components/table-bulk';
-import { columnFilterBehavior, tableChipsBehavior } from './components/table-column-filter';
 import { tablePaginationBehavior, tableRemoteBehavior } from './components/table-remote';
 import { tableFilterBehavior } from './components/table-filter';
 import { tabsBehavior } from './components/tabs';
@@ -70,9 +69,7 @@ export function initWith(
       tableBehavior,
       sortClearBehavior,
       tableFilterBehavior,
-      // Table avançada (núcleo): filtro por coluna, lote e consulta remota
-      columnFilterBehavior,
-      tableChipsBehavior,
+      // Table avançada (núcleo): lote e consulta remota
       tableBulkBehavior,
       tableRemoteBehavior,
       tablePaginationBehavior,

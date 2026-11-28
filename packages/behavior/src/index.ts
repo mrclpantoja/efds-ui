@@ -35,6 +35,8 @@ import { cropperBehavior, initCropper } from './components/cropper';
 import { initViewer, viewer, viewerBehavior } from './components/viewer';
 // Gerenciador de arquivos (só na compilação completa)
 import { filesBehavior, filesHandle, initFiles } from './components/files';
+// Modo menu do Dropdown (só na compilação completa)
+import { dropdownMenuBehavior, initDropdownMenu } from './components/dropdown-menu';
 
 export * from './setup';
 
@@ -64,6 +66,7 @@ export function init(root: ParentNode = document, options?: BehaviorOptions): ()
     cropperBehavior,
     viewerBehavior,
     filesBehavior,
+    dropdownMenuBehavior,
   ]);
 }
 
@@ -136,7 +139,7 @@ export { initGallery, initCropper };
 export { initViewer, viewer };
 export type { ViewerController, ViewerOpenDetail } from './components/viewer';
 // Gerenciador de arquivos: `EDS.files(el)`; o cliente e os adaptadores estão em `@efds-ui/behavior/files`
-export { initFiles, filesHandle as files };
+export { initFiles, filesHandle as files, initDropdownMenu };
 export type { FilesHandle } from './components/files';
 export type { FilesConfig } from './files/config';
 export type { ViewerItem, ViewerTrack } from './core/viewer-logic';

@@ -14,6 +14,7 @@ export {
   supportsAnchorPositioning,
   supportsAnchorScope,
 } from './core/position';
+export { bindMenuKeys } from './core/menu';
 export type { Behavior } from './core/registry';
 export type { Placement } from './core/position';
 // Erros de formulário e resumo de erros

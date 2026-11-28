@@ -272,7 +272,7 @@ export { Modal } from './components/Modal';
 export type { ModalProps, ModalSize, ModalTexts, DialogShellTexts } from './components/Modal';
 export { Drawer } from './components/Drawer';
 export type { DrawerProps, DrawerPlacement, DrawerTexts } from './components/Drawer';
-export { Dropdown, DropdownItem, DropdownSeparator } from './components/Dropdown';
+export { Dropdown, DropdownGroup, DropdownItem, DropdownSeparator } from './components/Dropdown';
 export type {
   DropdownProps,
   DropdownItemProps,
@@ -280,6 +280,8 @@ export type {
   DropdownItemAsLinkProps,
   DropdownItemVariant,
   DropdownSeparatorProps,
+  DropdownGroupProps,
+  DropdownItemKind,
 } from './components/Dropdown';
 export { Tabs, TabList, Tab, TabPanel } from './components/Tabs';
 export type { TabsProps, TabListProps, TabProps, TabPanelProps } from './components/Tabs';

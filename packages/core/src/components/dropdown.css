@@ -2,7 +2,7 @@
    aria-expanded; menu com popover e aria-labelledby apontando para o gatilho; itens são
    <button>. Abrir/fechar, Esc, clique fora e retorno do foco são nativos. Em HTML puro o
    aria-expanded não se atualiza sozinho: React/JS o sincroniza no evento toggle. Navegação por
-   setas (role="menu") fica para quando houver o pacote de comportamento. */
+   setas existe no modo menu opcional (role="menu", APG Menu Button): mesmo visual, foco feito pelo JS. */
 @layer eds.components {
   .eds-dropdown {
     --_dropdown-padding: var(--eds-space-1);
@@ -120,6 +120,47 @@
       color: var(--eds-color-text-muted);
       cursor: not-allowed;
     }
+  }
+
+  /* Modo menu (role="menu"): o foco é movido por JS, então o item ativo sempre mostra o fundo do
+     foco (o :focus-visible não vale depois de um clique). */
+  .eds-dropdown[role='menu'] .eds-dropdown-item:focus:not([aria-disabled='true']) {
+    background: var(--eds-color-bg-subtle);
+  }
+
+  /* Item marcável (menuitemcheckbox/menuitemradio): marca no fim, por forma (visto ou ponto). */
+  .eds-dropdown-item[aria-checked='true']::after {
+    content: '';
+    flex: none;
+    margin-inline-start: auto;
+  }
+
+  .eds-dropdown-item[role='menuitemcheckbox'][aria-checked='true']::after {
+    inline-size: 0.35em;
+    block-size: 0.65em;
+    border-inline-end: 0.125em solid currentColor;
+    border-block-end: 0.125em solid currentColor;
+    rotate: 45deg;
+    translate: 0 -0.1em;
+  }
+
+  .eds-dropdown-item[role='menuitemradio'][aria-checked='true']::after {
+    inline-size: 0.5em;
+    block-size: 0.5em;
+    border-radius: var(--eds-radius-full);
+    background: currentColor;
+  }
+
+  /* Rótulo de grupo no menu (não é item nem foco). */
+  .eds-dropdown-label {
+    padding-block: var(--eds-space-1);
+    padding-inline: var(--eds-space-3);
+    color: var(--eds-color-text-muted);
+    font-size: var(--eds-font-size-overline);
+    font-weight: var(--eds-font-weight-semibold);
+    line-height: var(--eds-line-height-small);
+    letter-spacing: var(--eds-letter-spacing-caps);
+    text-transform: uppercase;
   }
 
   .eds-dropdown-item-danger {

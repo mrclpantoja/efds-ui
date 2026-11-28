@@ -17,12 +17,23 @@ import {
   type Ref,
   type SyntheticEvent,
 } from 'react';
-import { placeMenuFallback } from '@efds-ui/behavior/internal';
+import { bindMenuKeys, placeMenuFallback } from '@efds-ui/behavior/internal';
 import { cx } from '../../utils/cx';
 
-const MenuContext = createContext<string | undefined>(undefined);
+interface MenuContextValue {
+  menuId: string;
+  /** Modo menu (APG Menu Button): itens com papel de menu e foco por setas. */
+  menu: boolean;
+}
 
-type TriggerProps = { id?: string; popoverTarget?: string; 'aria-expanded'?: boolean };
+const MenuContext = createContext<MenuContextValue | undefined>(undefined);
+
+type TriggerProps = {
+  id?: string;
+  popoverTarget?: string;
+  'aria-expanded'?: boolean;
+  'aria-haspopup'?: 'menu';
+};
 
 export interface DropdownProps extends Omit<HTMLAttributes<HTMLDivElement>, 'popover'> {
   /**
@@ -36,6 +47,11 @@ export interface DropdownProps extends Omit<HTMLAttributes<HTMLDivElement>, 'pop
   defaultOpen?: boolean;
   /** Chamado quando o popover abre ou fecha (inclusive por Esc e clique fora). */
   onOpenChange?: (open: boolean) => void;
+  /**
+   * Modo menu (padrão APG Menu Button): `role="menu"`, itens `menuitem*`, foco nos itens por
+   * setas, Home/End e digitação; Tab fecha. Sem ele vale o padrão disclosure (navegável por Tab).
+   */
+  menu?: boolean;
 }
 
 /** Estado do popover pelo evento `toggle` (ToggleEvent.newState; `:popover-open` como reserva). */
@@ -61,6 +77,7 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(function Dropd
     open: openProp,
     defaultOpen = false,
     onOpenChange,
+    menu: menuMode = false,
     className,
     children,
     id,
@@ -108,6 +125,16 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(function Dropd
     return () => document.removeEventListener('focusin', onFocusIn);
   }, [open, menuId, triggerId]);
 
+  // Modo menu: setas, Home/End, digitação e Tab (código comum ao HTML, em @efds-ui/behavior).
+  useEffect(() => {
+    const menu = menuRef.current;
+    if (!menuMode || !menu) return undefined;
+    return bindMenuKeys(menu, () => {
+      const el = document.getElementById(triggerId);
+      return el ? [el] : [];
+    });
+  }, [menuMode, triggerId]);
+
   // Sem anchor positioning (Firefox), coloca o menu junto ao gatilho; com suporte não faz nada.
   useEffect(() => {
     const menu = menuRef.current;
@@ -128,13 +155,14 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(function Dropd
         id: triggerId,
         popoverTarget: menuId,
         'aria-expanded': open,
+        ...(menuMode ? { 'aria-haspopup': 'menu' as const } : {}),
       })}
       <div
         {...rest}
         ref={setRefs}
         id={menuId}
         className={cx('eds-dropdown', className)}
-        role="group"
+        role={menuMode ? 'menu' : 'group'}
         aria-labelledby={triggerId}
         popover="auto"
         onToggle={(event) => {
@@ -144,7 +172,7 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(function Dropd
           onToggle?.(event);
         }}
       >
-        <MenuContext.Provider value={menuId}>{children}</MenuContext.Provider>
+        <MenuContext.Provider value={{ menuId, menu: menuMode }}>{children}</MenuContext.Provider>
       </div>
     </>
   );
@@ -153,9 +181,20 @@ Dropdown.displayName = 'Dropdown';
 
 export type DropdownItemVariant = 'default' | 'danger';
 
+export type DropdownItemKind = 'checkbox' | 'radio';
+
 interface DropdownItemOwnProps {
   /** `danger` para ações destrutivas. Padrão: `default`. */
   variant?: DropdownItemVariant;
+  /**
+   * Só no modo menu: item marcável (`menuitemcheckbox` ou `menuitemradio`); marcar não fecha o
+   * menu. Use com `checked`.
+   */
+  kind?: DropdownItemKind;
+  /** Estado de um item `kind` (controlado: atualize-o em `onCheckedChange`). */
+  checked?: boolean;
+  /** Chamado ao acionar um item `kind`, com o novo estado (rádio: sempre `true`). */
+  onCheckedChange?: (checked: boolean) => void;
 }
 
 export type DropdownItemAsButtonProps = DropdownItemOwnProps &
@@ -189,17 +228,31 @@ function hideMenu(menuId: string | undefined) {
  * `disabled` vira `aria-disabled` (continua focável, não age e não fecha o menu).
  */
 export const DropdownItem = forwardRef<HTMLElement, DropdownItemImplProps>(function DropdownItem(
-  { variant = 'default', disabled = false, href, className, onClick, ...rest },
+  {
+    variant = 'default',
+    disabled = false,
+    href,
+    className,
+    onClick,
+    kind,
+    checked,
+    onCheckedChange,
+    ...rest
+  },
   ref,
 ) {
-  const menuId = useContext(MenuContext);
+  const ctx = useContext(MenuContext);
+  const menuId = ctx?.menuId;
+  const inMenu = ctx?.menu ?? false;
+  const checkable = inMenu && kind !== undefined;
   const isLink = href !== undefined;
   const handleClick = (event: MouseEvent<HTMLElement>) => {
     if (disabled) {
       event.preventDefault();
       return;
     }
-    hideMenu(menuId);
+    if (checkable) onCheckedChange?.(kind === 'radio' ? true : !checked);
+    else hideMenu(menuId);
     onClick?.(event);
   };
   return createElement(isLink ? 'a' : 'button', {
@@ -211,6 +264,18 @@ export const DropdownItem = forwardRef<HTMLElement, DropdownItemImplProps>(funct
       className,
     ),
     'aria-disabled': disabled || undefined,
+    ...(inMenu
+      ? {
+          role:
+            kind === 'checkbox'
+              ? 'menuitemcheckbox'
+              : kind === 'radio'
+                ? 'menuitemradio'
+                : 'menuitem',
+          'aria-checked': checkable ? Boolean(checked) : undefined,
+          tabIndex: -1,
+        }
+      : {}),
     ...(isLink
       ? disabled
         ? // Sem href o <a> não é focável nem link: role + tabIndex mantêm o item alcançável.
@@ -218,8 +283,8 @@ export const DropdownItem = forwardRef<HTMLElement, DropdownItemImplProps>(funct
         : { href }
       : {
           type: 'button',
-          popoverTarget: disabled ? undefined : menuId,
-          popoverTargetAction: disabled || !menuId ? undefined : 'hide',
+          popoverTarget: disabled || checkable ? undefined : menuId,
+          popoverTargetAction: disabled || checkable || !menuId ? undefined : 'hide',
         }),
     onClick: handleClick,
   });
@@ -238,3 +303,25 @@ export const DropdownSeparator = forwardRef<HTMLHRElement, DropdownSeparatorProp
   },
 );
 DropdownSeparator.displayName = 'DropdownSeparator';
+
+export interface DropdownGroupProps extends HTMLAttributes<HTMLDivElement> {
+  /** Rótulo visível do grupo (nomeia o `role="group"`). */
+  label: string;
+}
+
+/** Grupo de itens com rótulo visível (`role="group"` nomeado). */
+export const DropdownGroup = forwardRef<HTMLDivElement, DropdownGroupProps>(function DropdownGroup(
+  { label, children, ...rest },
+  ref,
+) {
+  const labelId = useId();
+  return (
+    <div {...rest} ref={ref} role="group" aria-labelledby={labelId}>
+      <div id={labelId} className="eds-dropdown-label">
+        {label}
+      </div>
+      {children}
+    </div>
+  );
+});
+DropdownGroup.displayName = 'DropdownGroup';

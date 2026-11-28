@@ -1,0 +1,15 @@
+<button type="button" class="eds-button eds-button-secondary" id="menu-exibir-gatilho" popovertarget="menu-exibir" aria-haspopup="menu">Exibir</button>
+<div id="menu-exibir" class="eds-dropdown" data-eds-menu aria-labelledby="menu-exibir-gatilho" popover="auto">
+  <div role="group" aria-labelledby="menu-exibir-ordem">
+    <div id="menu-exibir-ordem" class="eds-dropdown-label">Ordenar por</div>
+    <button type="button" class="eds-dropdown-item" role="menuitemradio" aria-checked="true">Nome</button>
+    <button type="button" class="eds-dropdown-item" role="menuitemradio" aria-checked="false">Data</button>
+    <button type="button" class="eds-dropdown-item" role="menuitemradio" aria-checked="false">Valor</button>
+  </div>
+  <hr class="eds-dropdown-separator" />
+  <button type="button" class="eds-dropdown-item" role="menuitemcheckbox" aria-checked="true">Mostrar totais</button>
+  <button type="button" class="eds-dropdown-item" role="menuitemcheckbox" aria-checked="false">Mostrar cancelados</button>
+  <hr class="eds-dropdown-separator" />
+  <button type="button" class="eds-dropdown-item" aria-disabled="true">Exportar (indisponível)</button>
+  <button type="button" class="eds-dropdown-item" popovertarget="menu-exibir" popovertargetaction="hide">Restaurar padrão</button>
+</div>

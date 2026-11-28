@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { flush, installDomPolyfills } from '../test-utils/dom-polyfills';
 import { initAlert } from './alert';
 import { initDropdown } from './dropdown';
+import { initDropdownMenu } from './dropdown-menu';
 import { initSidebar } from './sidebar';
 
 const byId = (id: string) => document.getElementById(id) as HTMLElement;
@@ -100,6 +101,113 @@ describe('dropdown', () => {
     await user.click(byId('gatilho'));
     await user.click(byId('duplicar'));
     expect(onClick).toHaveBeenCalled();
+  });
+});
+
+describe('dropdown em modo menu (data-eds-menu)', () => {
+  let restore: () => void;
+  let destroy: () => void;
+  beforeEach(() => {
+    restore = installDomPolyfills();
+    document.body.innerHTML = `
+      <button type="button" id="gatilho" popovertarget="menu" aria-expanded="false">Ações</button>
+      <div id="menu" class="eds-dropdown" data-eds-menu popover="auto" aria-labelledby="gatilho">
+        <button type="button" id="editar" class="eds-dropdown-item" popovertarget="menu" popovertargetaction="hide">Editar</button>
+        <button type="button" id="duplicar" class="eds-dropdown-item" aria-disabled="true">Duplicar</button>
+        <hr class="eds-dropdown-separator" />
+        <button type="button" id="negrito" class="eds-dropdown-item" role="menuitemcheckbox" popovertarget="menu">Negrito</button>
+        <div role="group" aria-labelledby="ord">
+          <div id="ord" class="eds-dropdown-label">Ordem</div>
+          <button type="button" id="asc" class="eds-dropdown-item" role="menuitemradio" aria-checked="true">Crescente</button>
+          <button type="button" id="desc" class="eds-dropdown-item" role="menuitemradio" aria-checked="false">Decrescente</button>
+        </div>
+      </div>
+      <button type="button" id="fora">Fora</button>`;
+    const stops = [initDropdown(document), initDropdownMenu(document)];
+    destroy = () => stops.forEach((stop) => stop());
+  });
+  afterEach(() => {
+    destroy();
+    restore();
+    document.body.innerHTML = '';
+  });
+
+  it('aplica role="menu" e menuitem, com itens fora da ordem de Tab', () => {
+    expect(byId('menu')).toHaveAttribute('role', 'menu');
+    expect(byId('editar')).toHaveAttribute('role', 'menuitem');
+    expect(byId('duplicar')).toHaveAttribute('role', 'menuitem');
+    expect(byId('negrito')).toHaveAttribute('aria-checked', 'false');
+    expect(byId('negrito')).not.toHaveAttribute('popovertarget');
+    expect(byId('editar')).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('abrir pelo gatilho foca o primeiro item; setas andam com volta; Home/End', async () => {
+    const user = userEvent.setup();
+    await user.click(byId('gatilho'));
+    await flush();
+    expect(byId('editar')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(byId('duplicar')).toHaveFocus(); // desabilitado continua focável
+    await user.keyboard('{End}');
+    expect(byId('desc')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(byId('editar')).toHaveFocus();
+    await user.keyboard('{ArrowUp}');
+    expect(byId('desc')).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(byId('editar')).toHaveFocus();
+  });
+
+  it('seta no gatilho abre; ArrowUp foca o último item', async () => {
+    const user = userEvent.setup();
+    byId('gatilho').focus();
+    await user.keyboard('{ArrowUp}');
+    await flush();
+    expect(byId('desc')).toHaveFocus();
+  });
+
+  it('digitar foca o próximo item que começa com as letras', async () => {
+    const user = userEvent.setup();
+    await user.click(byId('gatilho'));
+    await flush();
+    await user.keyboard('n');
+    expect(byId('negrito')).toHaveFocus();
+    await user.keyboard('{Home}dec');
+    expect(byId('desc')).toHaveFocus();
+  });
+
+  it('Tab fecha o menu', async () => {
+    const user = userEvent.setup();
+    await user.click(byId('gatilho'));
+    await flush();
+    await user.keyboard('{Tab}');
+    await flush();
+    expect(byId('gatilho')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('checkbox alterna aria-checked, rádio troca no grupo, ambos emitem dropdown-select sem fechar', async () => {
+    const user = userEvent.setup();
+    const log: Array<{ id: string; checked: boolean | undefined }> = [];
+    byId('menu').addEventListener('eds:dropdown-select', (e) => {
+      const d = (e as CustomEvent<{ item: HTMLElement; checked?: boolean }>).detail;
+      log.push({ id: d.item.id, checked: d.checked });
+    });
+    await user.click(byId('gatilho'));
+    await flush();
+    await user.click(byId('negrito'));
+    expect(byId('negrito')).toHaveAttribute('aria-checked', 'true');
+    await user.click(byId('desc'));
+    expect(byId('desc')).toHaveAttribute('aria-checked', 'true');
+    expect(byId('asc')).toHaveAttribute('aria-checked', 'false');
+    await flush();
+    expect(byId('gatilho')).toHaveAttribute('aria-expanded', 'true');
+    await user.click(byId('editar'));
+    await user.click(byId('duplicar'));
+    expect(log).toEqual([
+      { id: 'negrito', checked: true },
+      { id: 'desc', checked: true },
+      { id: 'editar', checked: undefined },
+    ]);
   });
 });
 

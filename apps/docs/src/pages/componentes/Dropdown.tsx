@@ -7,6 +7,9 @@ import { UseCases } from '../../components/UseCases';
 import Dividido from '../../examples/dropdown/dividido';
 import divididoHtml from '../../examples/dropdown/dividido.html?raw';
 import divididoSource from '../../examples/dropdown/dividido.tsx?raw';
+import ModoMenu from '../../examples/dropdown/modo-menu';
+import modoMenuHtml from '../../examples/dropdown/modo-menu.html?raw';
+import modoMenuSource from '../../examples/dropdown/modo-menu.tsx?raw';
 import Menu from '../../examples/dropdown/menu';
 import menuHtml from '../../examples/dropdown/menu.html?raw';
 import menuSource from '../../examples/dropdown/menu.tsx?raw';
@@ -45,6 +48,12 @@ export default function DropdownPage() {
           description="Botão principal e gatilho do menu num ButtonGroup. O gatilho só de ícone exige aria-label."
           html={divididoHtml}
           react={{ Component: Dividido, source: divididoSource }}
+        />
+        <Example
+          title="Modo menu"
+          description="Opcional: role=menu no padrão APG Menu Button, com setas, Home/End e digitação, itens marcáveis (checkbox e rádio) e grupo com rótulo."
+          html={modoMenuHtml}
+          react={{ Component: ModoMenu, source: modoMenuSource }}
         />
         <p className="docs-muted">
           Em HTML puro o <code>aria-expanded</code> do gatilho não se atualiza sozinho: o navegador
@@ -88,9 +97,32 @@ export default function DropdownPage() {
               description: 'Chamado quando o menu abre ou fecha, inclusive por Esc e clique fora.',
             },
             {
+              name: 'menu',
+              type: 'boolean',
+              default: 'false',
+              description: (
+                <>
+                  Liga o modo menu (<code>role=&quot;menu&quot;</code>, APG Menu Button): itens com
+                  papel de menu, foco por setas, Home/End e digitação; Tab fecha. Sem ele vale o
+                  padrão disclosure.
+                </>
+              ),
+            },
+            {
               name: 'id',
               type: 'string',
               description: 'id do menu (padrão: gerado com useId).',
+            },
+          ]}
+        />
+        <PropsTable
+          caption="Props de DropdownGroup (modo menu)"
+          rows={[
+            {
+              name: 'label',
+              type: 'string',
+              required: true,
+              description: 'Rótulo visível do grupo; nomeia o role=group (aria-labelledby).',
             },
           ]}
         />
@@ -124,6 +156,22 @@ export default function DropdownPage() {
               ),
             },
             {
+              name: 'kind',
+              type: "'checkbox' | 'radio'",
+              description: (
+                <>
+                  Só no modo menu: item marcável (<code>menuitemcheckbox</code> ou{' '}
+                  <code>menuitemradio</code>); marcar não fecha o menu.
+                </>
+              ),
+            },
+            {
+              name: 'checked / onCheckedChange',
+              type: 'boolean / (checked: boolean) => void',
+              description:
+                'Estado do item marcável (controlado) e aviso do novo estado (rádio: sempre true).',
+            },
+            {
               name: 'onClick',
               type: 'MouseEventHandler',
               description:
@@ -148,6 +196,19 @@ export default function DropdownPage() {
             },
             { name: '.eds-dropdown-item-danger', effect: 'Ação destrutiva, na cor de perigo.' },
             { name: '.eds-dropdown-separator', effect: 'Linha que separa grupos de itens.' },
+            {
+              name: '.eds-dropdown-label',
+              effect: 'Rótulo de um grupo (role=group) no modo menu.',
+            },
+            {
+              name: '[aria-checked="true"]',
+              effect: 'Item marcável marcado: visto (checkbox) ou ponto (rádio) no fim do item.',
+            },
+            {
+              name: '[data-eds-menu]',
+              effect:
+                'No .eds-dropdown, liga o modo menu no HTML: o behavior aplica role=menu, menuitem e aria-haspopup. Só na compilação completa (eds-behavior.js), não na eds-behavior-core.js.',
+            },
             {
               name: '[aria-disabled="true"]',
               effect: 'Item desabilitado: texto esmaecido, sem hover.',
@@ -174,6 +235,11 @@ export default function DropdownPage() {
               name: 'eds:dropdown-close',
               effect: 'O menu fecha (Esc, clique fora, foco que sai ou o item escolhido).',
             },
+            {
+              name: 'eds:dropdown-select',
+              effect:
+                'Modo menu: um item foi escolhido. detail.item é o item e detail.checked, o novo estado se for checkbox ou rádio (o checkbox alterna e o rádio troca no grupo sozinhos). Sem cancelamento.',
+            },
           ]}
         />
       </Section>
@@ -181,6 +247,17 @@ export default function DropdownPage() {
       <Section title="Acessibilidade">
         <Stack gap={3}>
           <ul className="docs-list">
+            <li>
+              <strong>Modo menu (opcional):</strong> com <code>menu</code> (React) ou{' '}
+              <code>data-eds-menu</code> (HTML) o menu segue o padrão APG Menu Button:{' '}
+              <code>role=&quot;menu&quot;</code> e itens <code>menuitem</code>,{' '}
+              <code>menuitemcheckbox</code> e <code>menuitemradio</code>. Ao abrir, o foco vai ao
+              primeiro item; Seta para baixo ou para cima no gatilho abre no primeiro ou no último.
+              Setas movem com volta, Home e End vão às pontas, digitar letras acha o item, Esc fecha
+              e devolve o foco ao gatilho, Tab fecha e segue a ordem da página. Itens desabilitados
+              continuam focáveis. Marcar um item não fecha o menu. Use o modo menu para comandos de
+              aplicação; para ações simples o disclosure basta.
+            </li>
             <li>
               <strong>Padrão disclosure:</strong> o menu não usa <code>role=&quot;menu&quot;</code>.
               É um grupo (<code>role=&quot;group&quot;</code>) nomeado pelo gatilho (

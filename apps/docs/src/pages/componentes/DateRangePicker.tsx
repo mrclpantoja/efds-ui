@@ -14,6 +14,9 @@ import maxdiasSource from '../../examples/date-range-picker/maxdias.tsx?raw';
 import Nomes from '../../examples/date-range-picker/nomes';
 import nomesHtml from '../../examples/date-range-picker/nomes.html?raw';
 import nomesSource from '../../examples/date-range-picker/nomes.tsx?raw';
+import UmMes from '../../examples/date-range-picker/um-mes';
+import umMesHtml from '../../examples/date-range-picker/um-mes.html?raw';
+import umMesSource from '../../examples/date-range-picker/um-mes.tsx?raw';
 import Validacao from '../../examples/date-range-picker/validacao';
 import validacaoHtml from '../../examples/date-range-picker/validacao.html?raw';
 import validacaoSource from '../../examples/date-range-picker/validacao.tsx?raw';
@@ -53,9 +56,9 @@ export default function DateRangePickerPage() {
     <>
       <p className="eds-text-body-lg docs-muted">
         Campo para escolher um <strong>período</strong>: duas datas (início e fim) em campos de
-        texto com máscara e um calendário de um mês por vez, onde o primeiro dia escolhido é o
-        início e o segundo é o fim. É o <a href={toHref('/componentes/date-picker')}>DatePicker</a>{' '}
-        com dois valores.
+        texto com máscara e um calendário com <strong>dois meses lado a lado</strong> (um só em tela
+        estreita), onde o primeiro dia escolhido é o início e o segundo é o fim. É o{' '}
+        <a href={toHref('/componentes/date-picker')}>DatePicker</a> com dois valores.
       </p>
 
       <UseCases
@@ -107,6 +110,18 @@ export default function DateRangePickerPage() {
         <CodeBlock code={hiddenHtml} label="Código HTML: os valores enviados" />
         <CodeBlock code={phpCode} label="Código PHP: receber o período" />
         <CodeBlock code={javaCode} label="Código Java: receber o período" />
+        <Example
+          title="Um mês só"
+          description={
+            <>
+              O calendário mostra dois meses quando a tela tem pelo menos 768 px e um abaixo disso.
+              Para ficar sempre com um mês, use <code>data-eds-months=&quot;1&quot;</code> (HTML) ou{' '}
+              <code>months=&#123;1&#125;</code> (React).
+            </>
+          }
+          html={umMesHtml}
+          react={{ Component: UmMes, source: umMesSource }}
+        />
         <Example
           title="Período máximo"
           description={
@@ -208,6 +223,13 @@ export default function DateRangePickerPage() {
               ),
             },
             {
+              name: 'months',
+              type: '1 | 2',
+              default: '2',
+              description:
+                'Meses lado a lado no calendário. 2 só vale a partir de 768 px de largura; abaixo disso, ou com 1, o calendário mostra um mês.',
+            },
+            {
               name: 'size',
               type: "'sm' | 'md' | 'lg'",
               default: "'md'",
@@ -267,6 +289,15 @@ export default function DateRangePickerPage() {
             {
               name: 'data-eds-max-days',
               effect: 'Período máximo em dias corridos, contando início e fim.',
+            },
+            {
+              name: 'data-eds-months',
+              effect: (
+                <>
+                  <code>2</code> (padrão do período) ou <code>1</code>: meses lado a lado. Dois só
+                  valem a partir de 768 px de largura; abaixo disso, um.
+                </>
+              ),
             },
             {
               name: 'data-eds-min / -max / -disabled-dates / -disable-weekends',
@@ -335,8 +366,10 @@ export default function DateRangePickerPage() {
           <li>
             <strong>Teclado:</strong> o mesmo da grade do{' '}
             <a href={toHref('/componentes/date-picker')}>DatePicker</a> (setas, Home/End,
-            PageUp/PageDown, Shift+PageUp/PageDown, Enter ou Espaço, Esc). A prévia segue o foco.
-            Dias além do período máximo ficam indisponíveis e avisam.
+            PageUp/PageDown, Shift+PageUp/PageDown, Enter ou Espaço, Esc). Com dois meses, as setas
+            atravessam de um mês para o outro (o foco é um só entre as duas grades) e
+            PageUp/PageDown movem os dois painéis juntos. A prévia segue o foco e a faixa continua
+            de um mês para o outro. Dias além do período máximo ficam indisponíveis e avisam.
           </li>
           <li>
             <strong>Validação:</strong> campo inválido, fim antes do início, fora de min/max ou além

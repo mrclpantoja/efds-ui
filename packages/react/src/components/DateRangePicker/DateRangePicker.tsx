@@ -96,6 +96,11 @@ export interface DateRangePickerProps extends Omit<
   readOnly?: boolean;
   /** Padrão: `md`. */
   size?: DateRangePickerSize;
+  /**
+   * Meses lado a lado no calendário. `2` (padrão) mostra dois quando a viewport tem pelo menos
+   * 768 px e um abaixo disso; `1` mantém sempre um só.
+   */
+  months?: 1 | 2;
   invalid?: boolean;
   valid?: boolean;
   /** Idioma dos nomes de mês e dia (`Intl`). Padrão: o do `LocaleProvider` (`pt-BR`). */
@@ -106,7 +111,7 @@ export interface DateRangePickerProps extends Omit<
 const EMPTY: DateRangeValue = { start: null, end: null };
 
 /**
- * Período com dois campos de texto (dd/mm/aaaa) e um calendário de um mês por vez: o primeiro
+ * Período com dois campos de texto (dd/mm/aaaa) e um calendário (dois meses lado a lado em telas largas): o primeiro
  * dia escolhido é o início, o segundo é o fim. O `ref` vai para o grupo (`role="group"`).
  * Dentro de um `Field`, o rótulo nomeia o grupo e o clique nele foca o campo inicial.
  */
@@ -128,6 +133,7 @@ export const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
       disabled,
       readOnly,
       size = 'md',
+      months = 2,
       invalid,
       valid,
       locale: localeProp,
@@ -400,6 +406,8 @@ export const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
             open={open}
             anchorRef={wrapRef}
             initialIso={initialIso}
+            months={months}
+            alsoShowIso={openFrom === 'end' && shownStart ? shownStart : undefined}
             locale={locale}
             texts={t}
             min={min}

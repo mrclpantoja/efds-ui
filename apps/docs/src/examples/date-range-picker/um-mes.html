@@ -1,0 +1,16 @@
+<div class="eds-field">
+  <span class="eds-label" id="dr-1-l">Vigência</span>
+  <div class="eds-datepicker eds-daterange" data-eds-daterange data-eds-months="1" role="group"
+    aria-labelledby="dr-1-l">
+    <input class="eds-input eds-datepicker-input" type="text" inputmode="numeric" maxlength="10" aria-label="Data inicial"
+      placeholder="dd/mm/aaaa" autocomplete="off" />
+    <span class="eds-daterange-sep" aria-hidden="true">até</span>
+    <input class="eds-input eds-datepicker-input" type="text" inputmode="numeric" maxlength="10" aria-label="Data final"
+      placeholder="dd/mm/aaaa" autocomplete="off" />
+    <button type="button" class="eds-datepicker-toggle" aria-label="Escolher período"></button>
+    <input type="hidden" name="vigencia_inicio" />
+    <input type="hidden" name="vigencia_fim" />
+    <div class="eds-calendar" popover="manual"></div>
+    <span class="eds-visually-hidden" role="status"></span>
+  </div>
+</div>

@@ -84,6 +84,11 @@ export interface DatePickerProps extends Omit<
   name?: string;
   /** Padrão: `md`. */
   size?: DatePickerSize;
+  /**
+   * Meses lado a lado no calendário. `2` mostra dois quando a viewport tem pelo menos 768 px
+   * (abaixo disso, um). Padrão: `1`.
+   */
+  months?: 1 | 2;
   /** Erro: `aria-invalid="true"`. Dentro de um Field com `error` já é automático. */
   invalid?: boolean;
   /** Sucesso: `data-valid`. */
@@ -110,6 +115,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
     disableWeekends = false,
     name,
     size = 'md',
+    months = 1,
     invalid,
     valid,
     locale: localeProp,
@@ -280,6 +286,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(function
           open={open}
           anchorRef={wrapRef}
           initialIso={initialIso}
+          months={months}
           locale={locale}
           texts={t}
           min={min}

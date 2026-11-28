@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore, type RefObject } from 'react';
 import { setPopoverOpen } from './combobox-shared';
 
 /*
@@ -165,4 +165,24 @@ export function useCalendarPosition(
       window.removeEventListener('resize', place);
     };
   }, [popupRef, anchorRef, open, layoutKey]);
+}
+
+/**
+ * `true` quando a viewport tem pelo menos `px` de largura (`matchMedia`). Sem `matchMedia` (jsdom,
+ * renderização no servidor) vale `false`: o calendário fica com um mês.
+ */
+export function useMinWidth(px: number): boolean {
+  const query = `(min-width: ${px}px)`;
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (typeof window.matchMedia !== 'function') return () => undefined;
+      const list = window.matchMedia(query);
+      list.addEventListener('change', notify);
+      return () => list.removeEventListener('change', notify);
+    },
+    [query],
+  );
+  const snapshot = () =>
+    typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+  return useSyncExternalStore(subscribe, snapshot, () => false);
 }

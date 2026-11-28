@@ -10,6 +10,7 @@ import {
   toIso,
   useCalendarPosition,
   useDateNames,
+  useMinWidth,
   type CalendarTexts,
 } from './calendar-shared';
 import { ChevronLeftGlyph, ChevronRightGlyph } from './glyphs';
@@ -30,6 +31,13 @@ export interface CalendarPanelProps {
   anchorRef: RefObject<HTMLElement | null>;
   /** Dia que recebe o foco ao abrir. */
   initialIso: string;
+  /**
+   * Meses lado a lado. Dois só valem a partir de 768 px de largura; abaixo disso a grade mostra um.
+   * Padrão: 1.
+   */
+  months?: 1 | 2;
+  /** Com dois meses, um dia que deve ficar à vista ao abrir se estiver no mês anterior ao de `initialIso`. */
+  alsoShowIso?: string;
   locale: string;
   texts: CalendarTexts;
   min: string;
@@ -41,6 +49,18 @@ export interface CalendarPanelProps {
   onClose: (returnFocus: boolean) => void;
   announce: (message: string) => void;
 }
+
+/** Largura mínima da viewport para mostrar dois meses lado a lado (breakpoint md do projeto). */
+const TWO_MONTHS_MIN_WIDTH = 768;
+
+const monthIdx = (d: Date) => d.getFullYear() * 12 + d.getMonth();
+const fromIdx = (idx: number) => {
+  const y = Math.floor(idx / 12);
+  return { y, m: idx - y * 12 };
+};
+/** Ajusta o primeiro mês para que o mês do foco esteja entre os `count` visíveis. */
+const keepVisible = (first: number, focus: number, count: number) =>
+  focus < first ? focus : focus > first + count - 1 ? focus - (count - 1) : first;
 
 const FOCUSABLE = 'button:not(:disabled), select:not(:disabled), td[tabindex="0"]';
 
@@ -54,6 +74,8 @@ export function CalendarPanel({
   open,
   anchorRef,
   initialIso,
+  months = 1,
+  alsoShowIso,
   locale,
   texts,
   min,
@@ -69,26 +91,51 @@ export function CalendarPanel({
   const focusRequest = useRef(false);
   const wasOpen = useRef(false);
 
+  const wide = useMinWidth(TWO_MONTHS_MIN_WIDTH);
+  const count = months === 2 && wide ? 2 : 1;
+
   const [focusIso, setFocusIso] = useState(initialIso);
   const [previewIso, setPreviewIso] = useState(initialIso);
   const [prevOpen, setPrevOpen] = useState(false);
+  const [prevCount, setPrevCount] = useState(count);
+  // Primeiro mês visível, como índice (ano * 12 + mês). O foco sempre fica entre os visíveis.
+  const [viewIdx, setViewIdx] = useState(() => monthIdx(parseIso(initialIso) ?? new Date()));
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {
-      setFocusIso(clampIso(initialIso, min, max));
-      setPreviewIso(clampIso(initialIso, min, max));
+      const start = clampIso(initialIso, min, max);
+      const focus = parseIso(start) ?? new Date();
+      const also = parseIso(alsoShowIso);
+      setFocusIso(start);
+      setPreviewIso(start);
+      setViewIdx(
+        count === 2 && also && monthIdx(also) === monthIdx(focus) - 1
+          ? monthIdx(also)
+          : monthIdx(focus),
+      );
     }
+  }
+  if (count !== prevCount) {
+    setPrevCount(count);
+    setViewIdx(keepVisible(viewIdx, monthIdx(parseIso(focusIso) ?? new Date()), count));
   }
 
   const focusDate = parseIso(focusIso) ?? new Date();
-  const viewYear = focusDate.getFullYear();
-  const viewMonth = focusDate.getMonth();
-  const monthDays = daysInMonth(viewYear, viewMonth);
-  const offset = new Date(viewYear, viewMonth, 1).getDay();
-  const rows = Math.ceil((offset + monthDays) / 7);
+  const focusIdx = monthIdx(focusDate);
+  const firstIdx = keepVisible(viewIdx, focusIdx, count);
+  const panels = Array.from({ length: count }, (_, i) => {
+    const { y, m } = fromIdx(firstIdx + i);
+    const monthDays = daysInMonth(y, m);
+    const offset = new Date(y, m, 1).getDay();
+    const rows = Math.ceil((offset + monthDays) / 7);
+    return { y, m, monthDays, offset, rows };
+  });
+  const viewYear = panels[0]?.y ?? focusDate.getFullYear();
+  const viewMonth = panels[0]?.m ?? focusDate.getMonth();
   const todayIso = toIso(new Date());
+  const maxRows = Math.max(...panels.map((panel) => panel.rows));
 
-  useCalendarPosition(popupRef, anchorRef, open, rows);
+  useCalendarPosition(popupRef, anchorRef, open, `${count}-${maxRows}`);
 
   // Foco inicial no dia e acompanhamento do roving tabindex (só por teclado).
   useEffect(() => {
@@ -99,6 +146,18 @@ export function CalendarPanel({
     focusRequest.current = false;
     popupRef.current?.querySelector<HTMLElement>(`[data-date="${focusIso}"]`)?.focus();
   }, [open, focusIso]);
+
+  // Com a largura mudando entre um e dois meses, o foco acompanha o dia (se estava na grade).
+  const lastCount = useRef(count);
+  useEffect(() => {
+    if (lastCount.current === count) return;
+    lastCount.current = count;
+    if (!open) return;
+    const active = document.activeElement;
+    if (!active || active === document.body || popupRef.current?.contains(active)) {
+      popupRef.current?.querySelector<HTMLElement>(`[data-date="${focusIso}"]`)?.focus();
+    }
+  }, [count, open, focusIso]);
 
   // Clique fora fecha (sem tirar o foco de onde o usuário clicou).
   useEffect(() => {
@@ -111,11 +170,14 @@ export function CalendarPanel({
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [open, anchorRef, onClose]);
 
-  const goTo = (date: Date, focus: boolean) => {
+  /** Leva o foco a `date`; `shift` (PageUp/PageDown) move todos os painéis juntos. */
+  const goTo = (date: Date, focus: boolean, shift = 0) => {
     const next = clampIso(toIso(date), min, max);
     if (focus) focusRequest.current = true;
     setFocusIso(next);
     setPreviewIso(next);
+    const nextFocus = parseIso(next) ?? date;
+    setViewIdx(keepVisible(firstIdx + shift, monthIdx(nextFocus), count));
   };
 
   const pick = (iso: string) => {
@@ -128,18 +190,34 @@ export function CalendarPanel({
     onPick(iso);
   };
 
-  const prevBlocked = !!min && toIso(new Date(viewYear, viewMonth, 0)) < min;
-  const nextBlocked = !!max && toIso(new Date(viewYear, viewMonth + 1, 1)) > max;
-
-  const setView = (y: number, m: number) => {
+  /** Mostra o mês `idx` como primeiro; o foco fica num mês visível, no mesmo dia. */
+  const showMonth = (idx: number) => {
+    const at = Math.min(Math.max(focusIdx, idx), idx + count - 1);
+    const { y, m } = fromIdx(at);
     const date = makeDate(y, m, Math.min(focusDate.getDate(), daysInMonth(y, m)));
-    if (date) goTo(date, false);
+    const next = clampIso(toIso(date ?? focusDate), min, max);
+    setFocusIso(next);
+    setPreviewIso(next);
+    setViewIdx(keepVisible(idx, monthIdx(parseIso(next) ?? focusDate), count));
   };
+
+  const lastIdx = firstIdx + count - 1;
+  const prevBlocked = (() => {
+    const { y, m } = fromIdx(firstIdx - 1);
+    return !!min && toIso(new Date(y, m + 1, 0)) < min;
+  })();
+  const nextBlocked = (() => {
+    const { y, m } = fromIdx(lastIdx + 1);
+    return !!max && toIso(new Date(y, m, 1)) > max;
+  })();
+
+  const setView = (y: number, m: number) => showMonth(y * 12 + m);
 
   const onGridKeyDown = (event: KeyboardEvent<HTMLTableElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const weekday = focusDate.getDay();
     let target: Date;
+    let shift = 0;
     switch (event.key) {
       case 'ArrowLeft':
         target = addDays(focusDate, -1);
@@ -160,10 +238,12 @@ export function CalendarPanel({
         target = addDays(focusDate, 6 - weekday);
         break;
       case 'PageUp':
-        target = addMonths(focusDate, event.shiftKey ? -12 : -1);
+        shift = event.shiftKey ? -12 : -1;
+        target = addMonths(focusDate, shift);
         break;
       case 'PageDown':
-        target = addMonths(focusDate, event.shiftKey ? 12 : 1);
+        shift = event.shiftKey ? 12 : 1;
+        target = addMonths(focusDate, shift);
         break;
       case 'Enter':
       case ' ':
@@ -174,7 +254,7 @@ export function CalendarPanel({
         return;
     }
     event.preventDefault();
-    goTo(target, true);
+    goTo(target, true, shift);
   };
 
   const onDialogKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -204,11 +284,7 @@ export function CalendarPanel({
   const minYear = parseIso(min)?.getFullYear() ?? Math.min(currentYear - 100, viewYear);
   const maxYear = parseIso(max)?.getFullYear() ?? Math.max(currentYear + 50, viewYear);
   const years = Array.from({ length: maxYear - minYear + 1 }, (_, i) => minYear + i);
-  const titleId = `${id}-title`;
-
-  const weeks = Array.from({ length: rows }, (_, row) =>
-    Array.from({ length: 7 }, (_, col) => row * 7 + col - offset + 1),
-  );
+  const titleId = (i: number) => (i === 0 ? `${id}-title` : `${id}-title${i + 1}`);
 
   return (
     // O diálogo só intercepta Esc e Tab (armadilha de foco); os controles tratam o resto.
@@ -221,129 +297,154 @@ export function CalendarPanel({
       aria-label={label}
       aria-modal="true"
       popover="manual"
+      data-months={open ? count : undefined}
       onKeyDown={onDialogKeyDown}
     >
       {open ? (
         <>
-          <div className="eds-calendar-header">
-            <button
-              type="button"
-              className="eds-calendar-nav"
-              aria-label={texts.previousMonth}
-              aria-disabled={prevBlocked || undefined}
-              onClick={() => !prevBlocked && goTo(addMonths(focusDate, -1), false)}
-            >
-              <ChevronLeftGlyph />
-            </button>
-            <h2 className="eds-calendar-title" id={titleId} aria-live="polite">
-              {names.formatTitle(focusDate)}
-            </h2>
-            <button
-              type="button"
-              className="eds-calendar-nav"
-              aria-label={texts.nextMonth}
-              aria-disabled={nextBlocked || undefined}
-              onClick={() => !nextBlocked && goTo(addMonths(focusDate, 1), false)}
-            >
-              <ChevronRightGlyph />
-            </button>
-          </div>
-          <div className="eds-calendar-jump">
-            <select
-              className="eds-select eds-select-sm"
-              aria-label={texts.month}
-              value={viewMonth}
-              onChange={(event) => setView(viewYear, Number(event.target.value))}
-            >
-              {names.months.map((name, m) => (
-                <option
-                  key={name}
-                  value={m}
-                  disabled={
-                    (!!min && toIso(new Date(viewYear, m + 1, 0)) < min) ||
-                    (!!max && toIso(new Date(viewYear, m, 1)) > max)
-                  }
-                >
-                  {name}
-                </option>
-              ))}
-            </select>
-            <select
-              className="eds-select eds-select-sm"
-              aria-label={texts.year}
-              value={viewYear}
-              onChange={(event) => setView(Number(event.target.value), viewMonth)}
-            >
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </div>
-          <table
-            className="eds-calendar-grid"
-            role="grid"
-            aria-labelledby={titleId}
-            onKeyDown={onGridKeyDown}
-          >
-            <thead>
-              <tr>
-                {names.weekdaysShort.map((short, i) => (
-                  <th
-                    key={i}
-                    scope="col"
-                    abbr={names.weekdaysLong[i]}
-                    className="eds-calendar-weekday"
-                  >
-                    {short}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {weeks.map((week, row) => (
-                <tr key={row}>
-                  {week.map((day, col) => {
-                    if (day < 1 || day > monthDays) return <td key={col} />;
-                    const date = new Date(viewYear, viewMonth, day);
-                    const iso = toIso(date);
-                    const state = dayState(iso, previewIso);
-                    const disabled = isDisabled(iso, date);
-                    const full = [names.formatLong(date), names.formatWeekday(date), state.suffix]
-                      .filter(Boolean)
-                      .join(', ');
-                    // 2.5.3: o número visível vem primeiro no nome acessível.
-                    const name = full.startsWith(String(day)) ? full : `${day}, ${full}`;
-                    return (
-                      // Teclado: tratado na grade (roving tabindex); a célula só recebe o clique.
-                      <td
-                        key={col}
-                        role="gridcell"
-                        className="eds-calendar-day"
-                        tabIndex={iso === focusIso ? 0 : -1}
-                        data-date={iso}
-                        aria-label={name}
-                        aria-selected={state.selected ? true : undefined}
-                        aria-current={iso === todayIso ? 'date' : undefined}
-                        aria-disabled={disabled || undefined}
-                        data-range={state.range}
-                        data-range-preview={state.preview ? '' : undefined}
-                        onClick={() => {
-                          setFocusIso(iso);
-                          setPreviewIso(iso);
-                          pick(iso);
-                        }}
-                        onPointerMove={() => previewIso !== iso && setPreviewIso(iso)}
+          <div className="eds-calendar-months">
+            {panels.map((panel, i) => {
+              const first = i === 0;
+              const last = i === count - 1;
+              const titleDate = new Date(panel.y, panel.m, 1);
+              const weeks = Array.from({ length: panel.rows }, (_, row) =>
+                Array.from({ length: 7 }, (_, col) => row * 7 + col - panel.offset + 1),
+              );
+              return (
+                <div className="eds-calendar-month" key={i}>
+                  <div className="eds-calendar-header">
+                    {first ? (
+                      <button
+                        type="button"
+                        className="eds-calendar-nav"
+                        aria-label={texts.previousMonth}
+                        aria-disabled={prevBlocked || undefined}
+                        onClick={() => !prevBlocked && showMonth(firstIdx - 1)}
                       >
-                        {day}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                        <ChevronLeftGlyph />
+                      </button>
+                    ) : null}
+                    <h2 className="eds-calendar-title" id={titleId(i)} aria-live="polite">
+                      {names.formatTitle(titleDate)}
+                    </h2>
+                    {last ? (
+                      <button
+                        type="button"
+                        className="eds-calendar-nav"
+                        aria-label={texts.nextMonth}
+                        aria-disabled={nextBlocked || undefined}
+                        onClick={() => !nextBlocked && showMonth(firstIdx + 1)}
+                      >
+                        <ChevronRightGlyph />
+                      </button>
+                    ) : null}
+                  </div>
+                  {first ? (
+                    <div className="eds-calendar-jump">
+                      <select
+                        className="eds-select eds-select-sm"
+                        aria-label={texts.month}
+                        value={viewMonth}
+                        onChange={(event) => setView(viewYear, Number(event.target.value))}
+                      >
+                        {names.months.map((name, m) => (
+                          <option
+                            key={name}
+                            value={m}
+                            disabled={
+                              (!!min && toIso(new Date(viewYear, m + 1, 0)) < min) ||
+                              (!!max && toIso(new Date(viewYear, m, 1)) > max)
+                            }
+                          >
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        className="eds-select eds-select-sm"
+                        aria-label={texts.year}
+                        value={viewYear}
+                        onChange={(event) => setView(Number(event.target.value), viewMonth)}
+                      >
+                        {years.map((y) => (
+                          <option key={y} value={y}>
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : null}
+                  <table
+                    className="eds-calendar-grid"
+                    role="grid"
+                    aria-labelledby={titleId(i)}
+                    onKeyDown={onGridKeyDown}
+                  >
+                    <thead>
+                      <tr>
+                        {names.weekdaysShort.map((short, w) => (
+                          <th
+                            key={w}
+                            scope="col"
+                            abbr={names.weekdaysLong[w]}
+                            className="eds-calendar-weekday"
+                          >
+                            {short}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {weeks.map((week, row) => (
+                        <tr key={row}>
+                          {week.map((day, col) => {
+                            if (day < 1 || day > panel.monthDays) return <td key={col} />;
+                            const date = new Date(panel.y, panel.m, day);
+                            const iso = toIso(date);
+                            const state = dayState(iso, previewIso);
+                            const disabled = isDisabled(iso, date);
+                            const full = [
+                              names.formatLong(date),
+                              names.formatWeekday(date),
+                              state.suffix,
+                            ]
+                              .filter(Boolean)
+                              .join(', ');
+                            // 2.5.3: o número visível vem primeiro no nome acessível.
+                            const name = full.startsWith(String(day)) ? full : `${day}, ${full}`;
+                            return (
+                              // Teclado: tratado na grade (roving tabindex); a célula só recebe o clique.
+                              <td
+                                key={col}
+                                role="gridcell"
+                                className="eds-calendar-day"
+                                tabIndex={iso === focusIso ? 0 : -1}
+                                data-date={iso}
+                                aria-label={name}
+                                aria-selected={state.selected ? true : undefined}
+                                aria-current={iso === todayIso ? 'date' : undefined}
+                                aria-disabled={disabled || undefined}
+                                data-range={state.range}
+                                data-range-preview={state.preview ? '' : undefined}
+                                onClick={() => {
+                                  setFocusIso(iso);
+                                  setPreviewIso(iso);
+                                  pick(iso);
+                                }}
+                                onPointerMove={() => previewIso !== iso && setPreviewIso(iso)}
+                              >
+                                {day}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })}
+          </div>
           <div className="eds-calendar-footer">
             <button
               type="button"

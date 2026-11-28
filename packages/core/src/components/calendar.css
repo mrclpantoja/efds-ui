@@ -1,6 +1,9 @@
 /* Calendário (popup do DatePicker/DateRangePicker). Superfície do Dropdown/Combobox.
-   Estrutura: .eds-calendar > .eds-calendar-header (nav + título) · .eds-calendar-jump (selects) ·
-   table.eds-calendar-grid (th.eds-calendar-weekday, td.eds-calendar-day) · .eds-calendar-footer.
+   Estrutura: .eds-calendar > .eds-calendar-months > .eds-calendar-month (um por mês visível) ·
+   .eds-calendar-footer. Cada mês: .eds-calendar-header (título; "anterior" só no primeiro mês e
+   "próximo" só no último) · .eds-calendar-jump (selects, só no primeiro) ·
+   table.eds-calendar-grid (th.eds-calendar-weekday, td.eds-calendar-day), nomeada pelo seu título.
+   data-months="2" no .eds-calendar: dois meses lado a lado (o JS só liga a partir de 768 px).
    Estado por atributo, no td do dia:
      aria-selected="true"  escolhido (ou parte do período)
      aria-current="date"   hoje (anel + peso, não só cor)
@@ -18,9 +21,12 @@
     --_calendar-padding: var(--eds-space-2);
     --_day-size: var(--eds-control-height-md);
     --_calendar-width: calc(
-      var(--_day-size) * 7 + var(--_calendar-padding) * 2 + 2 * var(--eds-border-width)
+      var(--_day-size) * 7 * var(--_calendar-months) + var(--_calendar-month-gap) *
+        (var(--_calendar-months) - 1) + var(--_calendar-padding) * 2 + 2 * var(--eds-border-width)
     );
     --_calendar-gutter: var(--eds-space-2);
+    --_calendar-months: 1;
+    --_calendar-month-gap: var(--eds-space-4);
 
     /* O UA define display:none para popover fechado; só declaramos display no aberto. */
     box-sizing: border-box;
@@ -62,6 +68,10 @@
       opacity: 1;
     }
 
+    &[data-months='2'] {
+      --_calendar-months: 2;
+    }
+
     /* Abre para cima: o y é a borda superior do campo; o popup sobe pela própria altura. */
     &[data-placement='top'] {
       top: calc(var(--_calendar-y) - var(--_calendar-offset));
@@ -72,6 +82,40 @@
   @starting-style {
     .eds-calendar:popover-open {
       opacity: 0;
+    }
+  }
+
+  /* ---- Meses ---- */
+
+  /* Uma coluna por mês. Os meses dividem as três linhas (cabeçalho, seletores, grade) por subgrid:
+     o segundo mês não tem seletores e, mesmo assim, a grade dele começa na altura da primeira. */
+  .eds-calendar-months {
+    display: grid;
+    grid-template-columns: repeat(var(--_calendar-months), minmax(0, 1fr));
+    column-gap: var(--_calendar-month-gap);
+  }
+
+  .eds-calendar-month {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+
+    @supports (grid-template-rows: subgrid) {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+
+      & > .eds-calendar-header {
+        grid-row: 1;
+      }
+
+      & > .eds-calendar-jump {
+        grid-row: 2;
+      }
+
+      & > .eds-calendar-grid {
+        grid-row: 3;
+      }
     }
   }
 
@@ -96,6 +140,29 @@
 
     &::first-letter {
       text-transform: uppercase;
+    }
+  }
+
+  /* Dois meses: o título fica no meio da coluna do mês e o botão (anterior à esquerda no primeiro,
+     próximo à direita no último) ocupa a ponta, sem deslocar o título do segundo mês. */
+  .eds-calendar[data-months='2'] .eds-calendar-header {
+    display: grid;
+    grid-template-columns: var(--eds-control-height-sm) minmax(0, 1fr) var(--eds-control-height-sm);
+
+    & > * {
+      grid-row: 1;
+    }
+
+    & > .eds-calendar-title {
+      grid-column: 2;
+    }
+
+    & > .eds-calendar-nav:first-child {
+      grid-column: 1;
+    }
+
+    & > .eds-calendar-nav:last-child {
+      grid-column: 3;
     }
   }
 

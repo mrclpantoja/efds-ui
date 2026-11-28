@@ -147,7 +147,15 @@ function ComboboxDemo({
    @efds-ui/behavior fará (--_calendar-x/-y em px, recalculadas em scroll/resize). */
 type RangeMode = 'done' | 'preview';
 
-const MES = 'março de 2026';
+/* Meses do demo (2026): março começa no domingo, abril na quarta. */
+const MESES = [
+  { n: 2, nome: 'março', inicio: 0, total: 31 },
+  { n: 3, nome: 'abril', inicio: 3, total: 30 },
+];
+/** Dia do intervalo: até 99 = dia de março; senão mês * 100 + dia (abril = 300 + dia). */
+const chave = (n: number) => (n < 100 ? 200 + n : n);
+const texto = (n: number) =>
+  `${String(chave(n) % 100).padStart(2, '0')}/${String(Math.floor(chave(n) / 100) + 1).padStart(2, '0')}/2026`;
 const DIAS_SEMANA: [string, string][] = [
   ['D', 'domingo'],
   ['S', 'segunda-feira'],
@@ -189,6 +197,7 @@ function CalendarDemo({
   disabled,
   size,
   open = true,
+  months,
   live,
 }: {
   id: string;
@@ -202,6 +211,8 @@ function CalendarDemo({
   disabled?: boolean;
   size?: 'sm' | 'lg';
   open?: boolean;
+  /** Dois meses lado a lado (março e abril). */
+  months?: 2;
   /** Fechado e interativo: o @efds-ui/behavior monta o calendário. */
   live?: boolean;
 }) {
@@ -230,40 +241,43 @@ function CalendarDemo({
     };
   }, [isOpen, placement]);
 
-  const start = 0; // 1º de março de 2026 é domingo
-  const total = 31;
-  const rows = Math.ceil((start + total) / 7);
-  const iso = (d: number) => `2026-03-${String(d).padStart(2, '0')}`;
-  const dayCell = (d: number) => {
-    const weekday = NOME_DIA[(start + d - 1) % 7];
-    let selected = d === chosen;
+  const iso = (mes: (typeof MESES)[number], d: number) =>
+    `2026-${String(mes.n + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const dayCell = (mes: (typeof MESES)[number], d: number) => {
+    const weekday = NOME_DIA[(mes.inicio + d - 1) % 7];
+    const key = mes.n * 100 + d;
+    let selected = mes.n === 2 && d === chosen;
     let dataRange: string | undefined;
     if (range) {
-      const last = range.mode === 'done' ? range.end : range.start;
-      selected = d >= range.start && d <= last;
+      const first = chave(range.start);
+      const end = chave(range.end);
+      const last = range.mode === 'done' ? end : first;
+      selected = key >= first && key <= last;
       if (selected) {
         dataRange =
           range.mode === 'preview'
             ? 'single'
-            : d === range.start
+            : key === first
               ? 'start'
-              : d === range.end
+              : key === end
                 ? 'end'
                 : 'middle';
       }
     }
-    const preview = range?.mode === 'preview' && d > range.start && d <= range.end;
-    const blocked = BLOQUEADOS.includes(d);
+    const preview =
+      range?.mode === 'preview' && key > chave(range.start) && key <= chave(range.end);
+    const blocked = mes.n === 2 && BLOQUEADOS.includes(d);
+    const focusKey = chave(focusDay ?? chosen ?? range?.start ?? HOJE);
     return (
       <td
         key={d}
         className="eds-calendar-day"
-        data-date={iso(d)}
-        tabIndex={d === (focusDay ?? chosen ?? range?.start ?? HOJE) ? 0 : -1}
+        data-date={iso(mes, d)}
+        tabIndex={key === focusKey ? 0 : -1}
         aria-selected={selected ? 'true' : undefined}
-        aria-current={d === HOJE ? 'date' : undefined}
+        aria-current={mes.n === 2 && d === HOJE ? 'date' : undefined}
         aria-disabled={blocked ? 'true' : undefined}
-        aria-label={`${d} de março de 2026, ${weekday}${blocked ? ', indisponível' : ''}`}
+        aria-label={`${d} de ${mes.nome} de 2026, ${weekday}${blocked ? ', indisponível' : ''}`}
         data-range={dataRange}
         data-range-preview={preview ? '' : undefined}
       >
@@ -271,15 +285,20 @@ function CalendarDemo({
       </td>
     );
   };
-  const cells: ReactNode[] = [];
-  for (let r = 0; r < rows; r++) {
-    const tds: ReactNode[] = [];
-    for (let c = 0; c < 7; c++) {
-      const d = r * 7 + c - start + 1;
-      tds.push(d < 1 || d > total ? <td key={c} /> : dayCell(d));
+  const weeksOf = (mes: (typeof MESES)[number]) => {
+    const rows = Math.ceil((mes.inicio + mes.total) / 7);
+    const list: ReactNode[] = [];
+    for (let r = 0; r < rows; r++) {
+      const tds: ReactNode[] = [];
+      for (let c = 0; c < 7; c++) {
+        const d = r * 7 + c - mes.inicio + 1;
+        tds.push(d < 1 || d > mes.total ? <td key={c} /> : dayCell(mes, d));
+      }
+      list.push(<tr key={r}>{tds}</tr>);
     }
-    cells.push(<tr key={r}>{tds}</tr>);
-  }
+    return list;
+  };
+  const meses = MESES.slice(0, months ?? 1);
 
   const sizeCls = size ? ` eds-input-${size}` : '';
   const toggle = (
@@ -325,7 +344,7 @@ function CalendarDemo({
               aria-label="Data inicial"
               placeholder="dd/mm/aaaa"
               autoComplete="off"
-              defaultValue={range ? '09/03/2026' : ''}
+              defaultValue={range ? texto(range.start) : ''}
               disabled={disabled}
             />
             <span className="eds-daterange-sep" aria-hidden="true">
@@ -339,7 +358,7 @@ function CalendarDemo({
               aria-label="Data final"
               placeholder="dd/mm/aaaa"
               autoComplete="off"
-              defaultValue={range?.mode === 'done' ? `${range.end}/03/2026` : ''}
+              defaultValue={range?.mode === 'done' ? texto(range.end) : ''}
               disabled={disabled}
             />
             {toggle}
@@ -374,40 +393,77 @@ function CalendarDemo({
           popover="manual"
           ref={pop}
           data-placement={placement}
+          data-months={months}
         >
           {!live && (
             <>
-              <div className="eds-calendar-header">
-                <button type="button" className="eds-calendar-nav" aria-label="Mês anterior" />
-                <h2 className="eds-calendar-title" id={`${id}-cal-t`} aria-live="polite">
-                  {MES}
-                </h2>
-                <button type="button" className="eds-calendar-nav" aria-label="Próximo mês" />
+              <div className="eds-calendar-months">
+                {meses.map((mes, i) => (
+                  <div className="eds-calendar-month" key={mes.n}>
+                    <div className="eds-calendar-header">
+                      {i === 0 ? (
+                        <button
+                          type="button"
+                          className="eds-calendar-nav"
+                          aria-label="Mês anterior"
+                        />
+                      ) : null}
+                      <h2
+                        className="eds-calendar-title"
+                        id={`${id}-cal-t${i === 0 ? '' : i + 1}`}
+                        aria-live="polite"
+                      >
+                        {mes.nome} de 2026
+                      </h2>
+                      {i === meses.length - 1 ? (
+                        <button
+                          type="button"
+                          className="eds-calendar-nav"
+                          aria-label="Próximo mês"
+                        />
+                      ) : null}
+                    </div>
+                    {i === 0 ? (
+                      <div className="eds-calendar-jump">
+                        <select
+                          className="eds-select eds-select-sm"
+                          aria-label="Mês"
+                          defaultValue="2"
+                        >
+                          <option value="1">fevereiro</option>
+                          <option value="2">março</option>
+                          <option value="3">abril</option>
+                        </select>
+                        <select
+                          className="eds-select eds-select-sm"
+                          aria-label="Ano"
+                          defaultValue="2026"
+                        >
+                          <option value="2025">2025</option>
+                          <option value="2026">2026</option>
+                          <option value="2027">2027</option>
+                        </select>
+                      </div>
+                    ) : null}
+                    <table
+                      className="eds-calendar-grid"
+                      role="grid"
+                      aria-labelledby={`${id}-cal-t${i === 0 ? '' : i + 1}`}
+                    >
+                      <thead>
+                        <tr>
+                          {DIAS_SEMANA.map(([letra, nome]) => (
+                            <th key={nome} scope="col" abbr={nome} className="eds-calendar-weekday">
+                              {letra}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>{weeksOf(mes)}</tbody>
+                    </table>
+                  </div>
+                ))}
               </div>
-              <div className="eds-calendar-jump">
-                <select className="eds-select eds-select-sm" aria-label="Mês" defaultValue="2">
-                  <option value="1">fevereiro</option>
-                  <option value="2">março</option>
-                  <option value="3">abril</option>
-                </select>
-                <select className="eds-select eds-select-sm" aria-label="Ano" defaultValue="2026">
-                  <option value="2025">2025</option>
-                  <option value="2026">2026</option>
-                  <option value="2027">2027</option>
-                </select>
-              </div>
-              <table className="eds-calendar-grid" role="grid" aria-labelledby={`${id}-cal-t`}>
-                <thead>
-                  <tr>
-                    {DIAS_SEMANA.map(([letra, nome]) => (
-                      <th key={nome} scope="col" abbr={nome} className="eds-calendar-weekday">
-                        {letra}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>{cells}</tbody>
-              </table>
               <div className="eds-calendar-footer">
                 <button type="button" className="eds-button eds-button-ghost eds-button-sm">
                   Hoje
@@ -1253,6 +1309,15 @@ export function FormsDemo() {
             mode="range"
             range={{ mode: 'preview', start: 9, end: 14 }}
             focusDay={14}
+          />
+        </div>
+        <div style={{ ...cols, minBlockSize: '27rem' }}>
+          <CalendarDemo
+            id="dr-dois"
+            label="Dois meses (26/03 a 03/04)"
+            mode="range"
+            months={2}
+            range={{ mode: 'done', start: 26, end: 303 }}
           />
         </div>
         <div style={cols}>

@@ -37,6 +37,8 @@ import { createAnnouncer } from '../core/status';
 
 const YEARS_BACK = 100;
 const YEARS_AHEAD = 50;
+/** Largura mínima da viewport para mostrar dois meses lado a lado (breakpoint md do projeto). */
+const TWO_MONTHS_MIN_WIDTH = 768;
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -59,7 +61,10 @@ interface Cell {
  * Núcleo dos dois comportamentos: campo de texto com máscara dd/mm/aaaa, campo hidden ISO,
  * validação nativa (`setCustomValidity`) e o calendário (APG "Date Picker Dialog") montado pelo JS
  * dentro do `.eds-calendar` (`popover="manual"`, posicionado por `--_calendar-x/-y`).
- * `range` = dois campos (início e fim), um mês por vez, primeiro clique = início, segundo = fim.
+ * `range` = dois campos (início e fim), primeiro clique = início, segundo = fim.
+ * Meses visíveis (`data-eds-months`): `2` mostra dois lado a lado quando a viewport tem pelo menos
+ * 768 px (abaixo disso volta para um); `1` mantém um só; sem o atributo, o período mostra dois e o
+ * DatePicker um.
  */
 function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
   const texts = Array.from(root.querySelectorAll<HTMLInputElement>('input:not([type="hidden"])'));
@@ -359,28 +364,15 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
 
   // ---- Montagem do calendário ---------------------------------------------------------------------
   calendar.textContent = '';
-  const header = el('div', 'eds-calendar-header');
   const prev = el('button', 'eds-calendar-nav', { type: 'button' });
   const next = el('button', 'eds-calendar-nav', { type: 'button' });
-  const title = el('h2', 'eds-calendar-title', { id: `${calId}-t`, 'aria-live': 'polite' });
-  header.append(prev, title, next);
 
   const jump = el('div', 'eds-calendar-jump');
   const monthSelect = el('select', 'eds-select eds-select-sm');
   const yearSelect = el('select', 'eds-select eds-select-sm');
   jump.append(monthSelect, yearSelect);
 
-  const grid = el('table', 'eds-calendar-grid', { role: 'grid', 'aria-labelledby': `${calId}-t` });
-  const thead = el('thead');
-  const headRow = el('tr');
-  for (const name of weekdayNames(locale())) {
-    const th = el('th', 'eds-calendar-weekday', { scope: 'col', abbr: name.long });
-    th.textContent = name.short;
-    headRow.append(th);
-  }
-  thead.append(headRow);
-  const tbody = el('tbody');
-  grid.append(thead, tbody);
+  const monthsBox = el('div', 'eds-calendar-months');
 
   const footer = el('div', 'eds-calendar-footer');
   const todayButton = el('button', 'eds-button eds-button-ghost eds-button-sm', { type: 'button' });
@@ -388,7 +380,59 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
     type: 'button',
   });
   footer.append(todayButton, closeButton);
-  calendar.append(header, jump, grid, footer);
+  calendar.append(monthsBox, footer);
+
+  /** Quantos meses o autor quer (padrão: 2 no período, 1 no simples) e quantos cabem agora. */
+  const wantedMonths = (): 1 | 2 => {
+    const raw = root.getAttribute('data-eds-months');
+    return raw === '2' || (raw === null && range) ? 2 : 1;
+  };
+  const monthCount = (): 1 | 2 => {
+    if (wantedMonths() === 1) return 1;
+    const wide =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia(`(min-width: ${TWO_MONTHS_MIN_WIDTH}px)`).matches;
+    return wide ? 2 : 1;
+  };
+  let shown: 1 | 2 = 1;
+
+  interface Panel {
+    title: HTMLElement;
+    tbody: HTMLElement;
+  }
+  let panels: Panel[] = [];
+
+  /** Um painel por mês: cabeçalho (anterior só no primeiro, próximo só no último), grade nomeada pelo título. */
+  const buildPanels = (n: number) => {
+    monthsBox.textContent = '';
+    panels = [];
+    for (let i = 0; i < n; i += 1) {
+      const section = el('div', 'eds-calendar-month');
+      const header = el('div', 'eds-calendar-header');
+      const titleId = i === 0 ? `${calId}-t` : `${calId}-t${i + 1}`;
+      const title = el('h2', 'eds-calendar-title', { id: titleId, 'aria-live': 'polite' });
+      if (i === 0) header.append(prev);
+      header.append(title);
+      if (i === n - 1) header.append(next);
+      section.append(header);
+      if (i === 0) section.append(jump);
+
+      const grid = el('table', 'eds-calendar-grid', { role: 'grid', 'aria-labelledby': titleId });
+      const thead = el('thead');
+      const headRow = el('tr');
+      for (const name of weekdayNames(locale())) {
+        const th = el('th', 'eds-calendar-weekday', { scope: 'col', abbr: name.long });
+        th.textContent = name.short;
+        headRow.append(th);
+      }
+      thead.append(headRow);
+      const tbody = el('tbody');
+      grid.append(thead, tbody);
+      section.append(grid);
+      monthsBox.append(section);
+      panels.push({ title, tbody });
+    }
+  };
 
   const labelTexts = () => {
     const msg = m();
@@ -516,62 +560,90 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
     }
   };
 
+  const monthIndex = (a: { y: number; m: number }) => a.y * 12 + a.m;
+  const fromIndex = (n: number) => {
+    const y = Math.floor(n / 12);
+    return { y, m: n - y * 12 };
+  };
+
+  /** Mantém o dia do foco dentro dos meses visíveis: a grade primeiro, o último mês se for depois. */
+  const keepVisible = () => {
+    const first = monthIndex(view);
+    const at = monthIndex(focusDate);
+    if (at < first) view = { y: focusDate.y, m: focusDate.m };
+    else if (at > first + shown - 1) view = fromIndex(at - (shown - 1));
+  };
+
   const render = () => {
-    title.textContent = monthTitle(view.y, view.m, locale());
+    if (panels.length !== shown) buildPanels(shown);
+    calendar.setAttribute('data-months', String(shown));
     fillMonths();
     fillYears();
-    const prevOk = (() => {
-      const t = addMonths({ y: view.y, m: view.m, d: 1 }, -1);
+    const edge = (delta: number) => {
+      const t = addMonths({ y: view.y, m: view.m, d: 1 }, delta);
       return t !== null && monthAllowed(t.y, t.m);
-    })();
-    const nextOk = (() => {
-      const t = addMonths({ y: view.y, m: view.m, d: 1 }, 1);
-      return t !== null && monthAllowed(t.y, t.m);
-    })();
-    if (prevOk) prev.removeAttribute('aria-disabled');
+    };
+    if (edge(-1)) prev.removeAttribute('aria-disabled');
     else prev.setAttribute('aria-disabled', 'true');
-    if (nextOk) next.removeAttribute('aria-disabled');
+    if (edge(shown)) next.removeAttribute('aria-disabled');
     else next.setAttribute('aria-disabled', 'true');
 
-    tbody.textContent = '';
     cells = [];
-    const lead = weekday({ y: view.y, m: view.m, d: 1 });
-    const total = daysInMonth(view.y, view.m);
-    const weeks = Math.ceil((lead + total) / 7);
     const loc = locale();
-    for (let w = 0; w < weeks; w += 1) {
-      const row = el('tr');
-      for (let c = 0; c < 7; c += 1) {
-        const day = w * 7 + c - lead + 1;
-        if (day < 1 || day > total) {
-          row.append(el('td'));
-          continue;
-        }
-        const date: Ymd = { y: view.y, m: view.m, d: day };
-        const td = el('td', 'eds-calendar-day', {
-          tabindex: '-1',
-          'data-date': toIso(date),
-          'aria-label': longName(date, loc),
-        });
-        td.textContent = String(day);
-        cells.push({ el: td, date, label: longName(date, loc) });
-        row.append(td);
+    panels.forEach((panel, i) => {
+      panel.tbody.textContent = '';
+      const month = addMonths({ y: view.y, m: view.m, d: 1 }, i);
+      if (!month) {
+        panel.title.textContent = '';
+        return;
       }
-      tbody.append(row);
-    }
+      panel.title.textContent = monthTitle(month.y, month.m, loc);
+      const lead = weekday({ y: month.y, m: month.m, d: 1 });
+      const total = daysInMonth(month.y, month.m);
+      const weeks = Math.ceil((lead + total) / 7);
+      for (let w = 0; w < weeks; w += 1) {
+        const row = el('tr');
+        for (let c = 0; c < 7; c += 1) {
+          const dayNumber = w * 7 + c - lead + 1;
+          if (dayNumber < 1 || dayNumber > total) {
+            row.append(el('td'));
+            continue;
+          }
+          const date: Ymd = { y: month.y, m: month.m, d: dayNumber };
+          const td = el('td', 'eds-calendar-day', {
+            tabindex: '-1',
+            'data-date': toIso(date),
+            'aria-label': longName(date, loc),
+          });
+          td.textContent = String(dayNumber);
+          cells.push({ el: td, date, label: longName(date, loc) });
+          row.append(td);
+        }
+        panel.tbody.append(row);
+      }
+    });
     updateRoving();
     paint();
   };
 
   const cellOf = (a: Ymd) => cells.find((c) => same(c.date, a))?.el ?? null;
 
-  const setFocusDate = (target: Ymd | null, moveFocus = true) => {
+  /**
+   * Leva o foco para `target`. Os meses só mudam se o dia sair dos visíveis; `shift` (PageUp/PageDown)
+   * move todos os painéis juntos por tantos meses.
+   */
+  const setFocusDate = (target: Ymd | null, moveFocus = true, shift = 0) => {
     if (!target || !inYearRange(target)) return;
     const a = clampBounds(target);
     focusDate = a;
     hover = null;
-    if (a.y !== view.y || a.m !== view.m) {
-      view = { y: a.y, m: a.m };
+    const before = monthIndex(view);
+    if (shift !== 0) {
+      const moved = addMonths({ y: view.y, m: view.m, d: 1 }, shift);
+      if (moved) view = { y: moved.y, m: moved.m };
+    }
+    keepVisible();
+    if (monthIndex(view) !== before) {
       render();
     } else {
       updateRoving();
@@ -580,14 +652,17 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
     if (moveFocus) cellOf(a)?.focus();
   };
 
-  /** Troca de mês (nav, selects): o dia acompanha, ajustado ao mês e aos limites. */
-  const goToMonth = (y: number, mo: number) => {
-    const day = Math.min(focusDate.d, daysInMonth(y, mo));
-    const target = make(y, mo, day);
-    if (!target) return;
-    const a = clampBounds(target);
-    focusDate = a;
-    view = { y: a.y, m: a.m };
+  /** Mostra `y/mo` como primeiro mês (nav, selects); o foco fica num mês visível, no mesmo dia. */
+  const showMonth = (y: number, mo: number) => {
+    view = { y, m: mo };
+    const at = Math.min(
+      Math.max(monthIndex(focusDate), monthIndex(view)),
+      monthIndex(view) + shown - 1,
+    );
+    const { y: fy, m: fm } = fromIndex(at);
+    const target = make(fy, fm, Math.min(focusDate.d, daysInMonth(fy, fm)));
+    if (target) focusDate = clampBounds(target);
+    keepVisible();
     hover = null;
     render();
   };
@@ -630,10 +705,13 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
   function syncViewToText() {
     if (!isOpen) return;
     const typed = fields.map((input) => parseAny(input.value)).find((d) => d !== null) ?? null;
-    if (typed && (typed.y !== view.y || typed.m !== view.m)) {
-      focusDate = clampBounds(typed);
-      view = { y: focusDate.y, m: focusDate.m };
-      render();
+    if (typed) {
+      const at = monthIndex(typed);
+      if (at < monthIndex(view) || at > monthIndex(view) + shown - 1) {
+        focusDate = clampBounds(typed);
+        view = { y: focusDate.y, m: focusDate.m };
+        render();
+      }
     }
   }
 
@@ -650,7 +728,18 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
     if (top) calendar.setAttribute('data-placement', 'top');
     else calendar.removeAttribute('data-placement');
   };
-  const onViewportChange = () => position();
+  const onViewportChange = () => {
+    if (!isOpen) return;
+    const n = monthCount();
+    if (n !== shown) {
+      const hadFocus = calendar.contains(document.activeElement);
+      shown = n;
+      keepVisible();
+      render();
+      if (hadFocus) cellOf(focusDate)?.focus();
+    }
+    position();
+  };
 
   const onDocumentPointer = (event: Event) => {
     if (!root.contains(event.target as Node)) closeCalendar(false);
@@ -665,6 +754,12 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
     const base = values[index] ?? values[0] ?? today();
     focusDate = clampBounds(base);
     view = { y: focusDate.y, m: focusDate.m };
+    shown = monthCount();
+    // Abrindo pelo campo final com o início no mês anterior: os dois ficam à vista.
+    const start = values[0];
+    if (shown === 2 && index === 1 && start && monthIndex(start) === monthIndex(focusDate) - 1) {
+      view = { y: start.y, m: start.m };
+    }
     labelTexts();
     toggle.setAttribute('aria-expanded', 'true');
     showPopover(calendar);
@@ -700,13 +795,14 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
   );
 
   const shiftView = (delta: 1 | -1) => {
-    const t = addMonths({ y: view.y, m: view.m, d: 1 }, delta);
+    const t = addMonths({ y: view.y, m: view.m, d: 1 }, delta === 1 ? shown : delta);
     if (!t || !monthAllowed(t.y, t.m)) return;
-    goToMonth(t.y, t.m);
+    const first = addMonths({ y: view.y, m: view.m, d: 1 }, delta);
+    if (first) showMonth(first.y, first.m);
   };
   prev.addEventListener('click', () => shiftView(-1), { signal });
   next.addEventListener('click', () => shiftView(1), { signal });
-  const onJump = () => goToMonth(Number(yearSelect.value), Number(monthSelect.value));
+  const onJump = () => showMonth(Number(yearSelect.value), Number(monthSelect.value));
   monthSelect.addEventListener('change', onJump, { signal });
   yearSelect.addEventListener('change', onJump, { signal });
   todayButton.addEventListener(
@@ -729,7 +825,7 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
     return cell ? parseIso(cell.getAttribute('data-date') ?? '') : null;
   };
 
-  tbody.addEventListener(
+  monthsBox.addEventListener(
     'click',
     (event) => {
       const date = dayOf(event.target);
@@ -740,7 +836,7 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
     },
     { signal },
   );
-  tbody.addEventListener(
+  monthsBox.addEventListener(
     'pointerover',
     (event) => {
       if (!pending) return;
@@ -752,7 +848,7 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
     },
     { signal },
   );
-  tbody.addEventListener(
+  monthsBox.addEventListener(
     'pointerleave',
     () => {
       if (hover) {
@@ -763,13 +859,14 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
     { signal },
   );
 
-  tbody.addEventListener(
+  monthsBox.addEventListener(
     'keydown',
     (event) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
       const current = dayOf(event.target);
       if (!current) return;
       let target: Ymd | null = null;
+      let shift = 0;
       switch (event.key) {
         case 'ArrowLeft':
           target = addDays(current, -1);
@@ -790,10 +887,12 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
           target = addDays(current, 6 - weekday(current));
           break;
         case 'PageUp':
-          target = addMonths(current, event.shiftKey ? -12 : -1);
+          shift = event.shiftKey ? -12 : -1;
+          target = addMonths(current, shift);
           break;
         case 'PageDown':
-          target = addMonths(current, event.shiftKey ? 12 : 1);
+          shift = event.shiftKey ? 12 : 1;
+          target = addMonths(current, shift);
           break;
         case 'Enter':
         case ' ':
@@ -804,7 +903,7 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
           return;
       }
       event.preventDefault();
-      setFocusDate(target);
+      setFocusDate(target, true, shift);
     },
     { signal },
   );

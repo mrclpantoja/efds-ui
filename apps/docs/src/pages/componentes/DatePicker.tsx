@@ -14,6 +14,9 @@ import bloqueiosSource from '../../examples/date-picker/bloqueios.tsx?raw';
 import Desabilitado from '../../examples/date-picker/desabilitado';
 import desabilitadoHtml from '../../examples/date-picker/desabilitado.html?raw';
 import desabilitadoSource from '../../examples/date-picker/desabilitado.tsx?raw';
+import DoisMeses from '../../examples/date-picker/dois-meses';
+import doisMesesHtml from '../../examples/date-picker/dois-meses.html?raw';
+import doisMesesSource from '../../examples/date-picker/dois-meses.tsx?raw';
 import Limites from '../../examples/date-picker/limites';
 import limitesHtml from '../../examples/date-picker/limites.html?raw';
 import limitesSource from '../../examples/date-picker/limites.tsx?raw';
@@ -126,6 +129,21 @@ export default function DatePickerPage() {
         <CodeBlock code={hiddenHtml} label="Código HTML: o valor enviado" />
         <CodeBlock code={phpCode} label="Código PHP: receber a data" />
         <CodeBlock code={javaCode} label="Código Java: receber a data" />
+        <Example
+          title="Dois meses"
+          description={
+            <>
+              <code>data-eds-months=&quot;2&quot;</code> (HTML) ou <code>months=&#123;2&#125;</code>{' '}
+              (React) mostra dois meses lado a lado quando a tela tem pelo menos 768 px; em tela
+              estreita volta para um mês, sem mudar nada no código. As setas atravessam de um mês
+              para o outro e PageUp/PageDown movem os dois painéis juntos. O padrão do DatePicker é
+              um mês; o <a href={toHref('/componentes/date-range-picker')}>DateRangePicker</a> já
+              nasce com dois.
+            </>
+          }
+          html={doisMesesHtml}
+          react={{ Component: DoisMeses, source: doisMesesSource }}
+        />
         <Example
           title="Mínimo e máximo"
           description={
@@ -243,6 +261,13 @@ export default function DatePickerPage() {
               description: 'Tamanho, igual ao do Input.',
             },
             {
+              name: 'months',
+              type: '1 | 2',
+              default: '1',
+              description:
+                'Meses lado a lado no calendário. 2 só vale a partir de 768 px de largura; abaixo disso o calendário mostra um mês.',
+            },
+            {
               name: 'invalid / valid',
               type: 'boolean',
               description: (
@@ -317,6 +342,11 @@ export default function DatePickerPage() {
               ),
             },
             { name: 'data-eds-disable-weekends', effect: 'Bloqueia sábados e domingos.' },
+            {
+              name: 'data-eds-months',
+              effect:
+                '1 ou 2: meses lado a lado no calendário. 2 só vale a partir de 768 px de largura (abaixo disso, um). Padrão: 1 (no DateRangePicker, 2).',
+            },
           ]}
         />
         <p>
@@ -359,7 +389,12 @@ export default function DatePickerPage() {
               name: '.eds-calendar-header / -title / -nav',
               effect: 'Cabeçalho: botões de mês anterior e próximo e o título (mês e ano).',
             },
-            { name: '.eds-calendar-jump', effect: 'Selects de mês e ano.' },
+            {
+              name: '.eds-calendar-months / -month',
+              effect:
+                'Uma coluna por mês visível; cada .eds-calendar-month traz cabeçalho, grade e, no primeiro, os selects. No .eds-calendar, data-months="2" liga os dois meses (feito pelo JS).',
+            },
+            { name: '.eds-calendar-jump', effect: 'Selects de mês e ano (do primeiro mês).' },
             {
               name: '.eds-calendar-grid / -weekday / -day',
               effect: 'Grade de 7 colunas, cabeçalho dos dias da semana e célula de dia.',
@@ -403,6 +438,9 @@ export default function DatePickerPage() {
           <li>
             <strong>Título do mês:</strong> é uma região <code>aria-live=&quot;polite&quot;</code>:
             ao trocar de mês (botões, selects ou teclado), o leitor de tela fala o novo mês e ano.
+            Com dois meses, cada grade é nomeada pelo título do próprio mês, o botão de mês anterior
+            fica na ponta do primeiro e o de próximo mês na do último; o foco é um só (roving
+            tabindex) e as setas atravessam de um mês para o outro.
           </li>
           <li>
             <strong>Foco:</strong> ao abrir, vai para o dia escolhido, senão hoje (ou o mais próximo

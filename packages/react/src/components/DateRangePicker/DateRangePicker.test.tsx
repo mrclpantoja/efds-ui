@@ -1,7 +1,7 @@
 import { createRef, useState, type ComponentProps } from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installPopoverStyle } from '../../test-utils/dom-polyfills';
 import { Field } from '../Field';
 import { DateRangePicker, type DateRangeValue } from './DateRangePicker';
@@ -369,5 +369,141 @@ describe('DateRangePicker: auditoria UX', () => {
     await user.tab();
     await user.tab();
     expect(container.querySelectorAll('.eds-error')).toHaveLength(1);
+  });
+});
+
+describe('DateRangePicker: dois meses lado a lado', () => {
+  let wide = true;
+  const listeners = new Set<() => void>();
+  const setWide = (value: boolean) => {
+    wide = value;
+    act(() => listeners.forEach((notify) => notify()));
+  };
+  const titles = () =>
+    screen.queryAllByRole('heading', { level: 2, hidden: true }).map((h) => h.textContent);
+  const grids = () => screen.queryAllByRole('grid');
+
+  beforeEach(() => {
+    wide = true;
+    listeners.clear();
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: (query: string) => ({
+        media: query,
+        get matches() {
+          return wide && query === '(min-width: 768px)';
+        },
+        addEventListener: (_: string, notify: () => void) => listeners.add(notify),
+        removeEventListener: (_: string, notify: () => void) => listeners.delete(notify),
+      }),
+    });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'matchMedia');
+  });
+
+  const open = async (props: Partial<ComponentProps<typeof DateRangePicker>> = {}) => {
+    const utils = setup({ defaultValue: { start: '2026-03-10', end: null }, ...props });
+    await utils.user.click(utils.toggle);
+    return utils;
+  };
+
+  it('dois meses por padrão: grades nomeadas pelos títulos, nav nas pontas, seletores uma vez', async () => {
+    await open();
+    expect(document.querySelector('.eds-calendar')).toHaveAttribute('data-months', '2');
+    expect(titles()).toEqual(['março de 2026', 'abril de 2026']);
+    const [first, second] = grids();
+    const headings = screen.getAllByRole('heading', { level: 2 });
+    expect(first).toHaveAttribute('aria-labelledby', headings[0]?.id);
+    expect(second).toHaveAttribute('aria-labelledby', headings[1]?.id);
+    expect(screen.getAllByRole('button', { name: 'Mês anterior' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Próximo mês' })).toHaveLength(1);
+    expect(screen.getAllByRole('combobox')).toHaveLength(2);
+    expect(document.querySelectorAll('.eds-calendar-day[tabindex="0"]')).toHaveLength(1);
+    expect(focusedDate()).toBe('2026-03-10');
+  });
+
+  it('months={1} mantém um mês; sem espaço (< 768 px) também', async () => {
+    const { unmount } = await open({ months: 1 });
+    expect(grids()).toHaveLength(1);
+    unmount();
+    wide = false;
+    await open();
+    expect(grids()).toHaveLength(1);
+    expect(document.querySelector('.eds-calendar')).toHaveAttribute('data-months', '1');
+  });
+
+  it('setas atravessam os meses; PageDown anda os dois painéis juntos', async () => {
+    const { user } = await open();
+    await user.keyboard('{ArrowDown>3/}');
+    expect(focusedDate()).toBe('2026-03-31');
+    await user.keyboard('{ArrowRight}');
+    expect(focusedDate()).toBe('2026-04-01');
+    expect(titles()).toEqual(['março de 2026', 'abril de 2026']);
+    await user.keyboard('{PageDown}');
+    expect(titles()).toEqual(['abril de 2026', 'maio de 2026']);
+    expect(focusedDate()).toBe('2026-05-01');
+    await user.keyboard('{PageUp}{PageUp}');
+    expect(titles()).toEqual(['fevereiro de 2026', 'março de 2026']);
+    expect(focusedDate()).toBe('2026-03-01');
+  });
+
+  it('próximo e anterior andam um mês e respeitam min/max', async () => {
+    const { user } = await open({ min: '2026-02-10', max: '2026-05-20' });
+    const next = () => screen.getByRole('button', { name: 'Próximo mês' });
+    const prev = () => screen.getByRole('button', { name: 'Mês anterior' });
+    await user.click(next());
+    expect(titles()).toEqual(['abril de 2026', 'maio de 2026']);
+    expect(next()).toHaveAttribute('aria-disabled', 'true');
+    await user.click(next());
+    expect(titles()).toEqual(['abril de 2026', 'maio de 2026']);
+    await user.click(prev());
+    await user.click(prev());
+    expect(titles()).toEqual(['fevereiro de 2026', 'março de 2026']);
+    expect(prev()).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('período entre os meses: faixa contínua e valor', async () => {
+    const onValueChange = vi.fn();
+    const { user, start, end } = await open({
+      defaultValue: { start: '2026-03-30', end: null },
+      onValueChange,
+    });
+    await user.click(screen.getByRole('gridcell', { name: /^30 de março/ }));
+    await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+    expect(focusedDate()).toBe('2026-04-02');
+    expect(document.querySelector('[data-date="2026-03-31"]')).toHaveAttribute(
+      'data-range-preview',
+    );
+    expect(document.querySelector('[data-date="2026-04-01"]')).toHaveAttribute(
+      'data-range-preview',
+    );
+    await user.keyboard('{Enter}');
+    expect(start).toHaveValue('30/03/2026');
+    expect(end).toHaveValue('02/04/2026');
+    expect(onValueChange).toHaveBeenLastCalledWith({ start: '2026-03-30', end: '2026-04-02' });
+  });
+
+  it('abrir pelo campo final com o início no mês anterior mostra os dois', async () => {
+    const { user, end } = setup({ defaultValue: { start: '2026-03-25', end: '2026-04-08' } });
+    await user.click(end);
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(titles()).toEqual(['março de 2026', 'abril de 2026']);
+    expect(focusedDate()).toBe('2026-04-08');
+  });
+
+  it('a largura mudando troca entre um e dois meses e mantém o foco no dia', async () => {
+    const { user } = await open();
+    await user.keyboard('{PageDown}');
+    expect(titles()).toEqual(['abril de 2026', 'maio de 2026']);
+    await user.keyboard('{ArrowDown>4/}');
+    expect(focusedDate()).toBe('2026-05-08');
+    setWide(false);
+    expect(grids()).toHaveLength(1);
+    expect(titles()).toEqual(['maio de 2026']);
+    await waitFor(() => expect(focusedDate()).toBe('2026-05-08'));
+    setWide(true);
+    expect(titles()).toEqual(['maio de 2026', 'junho de 2026']);
   });
 });

@@ -670,3 +670,45 @@ describe('DatePicker: auditoria UX', () => {
     expect(input.validationMessage).toBe('15/03/2026: data indisponível.');
   });
 });
+
+describe('DatePicker: months', () => {
+  const stubWidth = (wide: boolean) =>
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: (query: string) => ({
+        media: query,
+        matches: wide && query === '(min-width: 768px)',
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }),
+    });
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'matchMedia');
+  });
+
+  it('um mês por padrão, mesmo em tela larga', async () => {
+    stubWidth(true);
+    const { user, toggle } = setup({ defaultValue: '2026-03-10' });
+    await user.click(toggle);
+    expect(screen.getAllByRole('grid')).toHaveLength(1);
+    expect(dialog()).toHaveAttribute('data-months', '1');
+  });
+
+  it('months={2}: dois meses a partir de 768 px, um abaixo disso', async () => {
+    stubWidth(true);
+    const wide = setup({ defaultValue: '2026-03-10', months: 2 });
+    await wide.user.click(wide.toggle);
+    expect(screen.getAllByRole('grid')).toHaveLength(2);
+    expect(dialog()).toHaveAttribute('data-months', '2');
+    await wide.user.keyboard('{PageDown}');
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['abril de 2026', 'maio de 2026']);
+    wide.unmount();
+    stubWidth(false);
+    const narrow = setup({ defaultValue: '2026-03-10', months: 2 });
+    await narrow.user.click(narrow.toggle);
+    expect(screen.getAllByRole('grid')).toHaveLength(1);
+  });
+});

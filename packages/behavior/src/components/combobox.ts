@@ -8,10 +8,14 @@ import {
   hidePopover,
   normalizeText,
   safeMatches,
-  showPopover,
   uid,
 } from '../core/dom';
 import { bindAll, type Behavior } from '../core/registry';
+import {
+  LISTBOX_LOADING_STATUS_MS,
+  createListboxPopup,
+  resultsStatusText,
+} from '../core/listbox-popup';
 import { createAnnouncer } from '../core/status';
 
 export interface ComboboxOption {
@@ -24,8 +28,6 @@ const DEBOUNCE_MS = 300;
 /** Acima desta quantidade de opções locais, o filtro espera a pausa da digitação. */
 const LOCAL_DEBOUNCE_OPTIONS = 200;
 const LOCAL_DEBOUNCE_MS = 80;
-const STATUS_MS = 500;
-const LOADING_STATUS_MS = 400;
 const DEFAULT_MIN_CHARS = 2;
 
 /** `fetch` aceita só o que a especificação define; `edsLoader` é lido pelo PageLoader. */
@@ -67,10 +69,7 @@ export const comboboxBehavior: Behavior = {
     input.setAttribute('aria-controls', ensureId(listbox, 'combobox-list'));
     if (!input.hasAttribute('autocomplete')) input.setAttribute('autocomplete', 'off');
 
-    let open = false;
-    let highlighted: HTMLElement | null = null;
     let debounce: ReturnType<typeof setTimeout> | null = null;
-    let statusTimer: ReturnType<typeof setTimeout> | null = null;
     let controller: AbortController | null = null;
     let currentValue = hidden?.value ?? '';
     let errored = false;
@@ -154,102 +153,32 @@ export const comboboxBehavior: Behavior = {
       }
     };
 
-    const setHighlight = (option: HTMLElement | null, scroll = true) => {
-      if (highlighted && highlighted !== option) highlighted.removeAttribute(highlightAttr);
-      highlighted = option;
-      if (option) {
-        option.setAttribute(highlightAttr, multiple ? '' : 'true');
-        input.setAttribute('aria-activedescendant', option.id);
-        if (scroll && typeof option.scrollIntoView === 'function')
-          option.scrollIntoView({ block: 'nearest' });
-      } else {
-        input.removeAttribute('aria-activedescendant');
-      }
-    };
-
     const announcer = createAnnouncer(status);
     const announce = announcer.say;
 
-    const resultsText = () => {
-      const m = getMessages();
-      const count = enabledOptions().length;
-      return count === 0
-        ? m.comboboxResultsNone
-        : count === 1
-          ? m.comboboxResultsOne
-          : format(m.comboboxResultsMany, { count });
-    };
+    // Lista/popup do padrão APG (abrir, posição, destaque, status): núcleo comum com o Lookup.
+    const popupCtl = createListboxPopup({
+      input,
+      popup,
+      anchor,
+      highlightAttr,
+      announce,
+    });
+    const setHighlight = popupCtl.highlight;
+    const openPopup = popupCtl.open;
+    const closePopup = popupCtl.close;
+    const position = popupCtl.position;
+
+    const resultsText = () => resultsStatusText(enabledOptions().length);
 
     /** Anuncia a contagem depois de uma pausa na digitação (nada ao navegar por setas). */
-    const scheduleStatus = () => {
-      if (statusTimer) clearTimeout(statusTimer);
-      statusTimer = setTimeout(() => {
-        statusTimer = null;
-        if (open) announce(resultsText());
-      }, STATUS_MS);
-    };
+    const scheduleStatus = () => popupCtl.scheduleStatus(resultsText);
 
     const refreshEmpty = () => {
       if (!empty) return;
       if (!errored) empty.textContent = emptyText;
       const loadingNow = loading ? !loading.hidden : false;
       empty.hidden = errored ? false : visibleOptions().length > 0 || loadingNow;
-    };
-
-    // ---- Posição ---------------------------------------------------------------------------
-    const position = () => {
-      if (!open) return;
-      const rect = anchor.getBoundingClientRect();
-      const height = popup.getBoundingClientRect().height;
-      const below = window.innerHeight - rect.bottom;
-      const above = rect.top;
-      const top = height > below && above > below;
-      popup.style.setProperty('--_combobox-x', `${Math.round(rect.left)}px`);
-      popup.style.setProperty('--_combobox-width', `${Math.round(rect.width)}px`);
-      popup.style.setProperty('--_combobox-y', `${Math.round(top ? rect.top : rect.bottom)}px`);
-      if (top) popup.setAttribute('data-placement', 'top');
-      else popup.removeAttribute('data-placement');
-    };
-
-    // scroll/resize disparam em rajada: no máximo uma reposição por quadro.
-    let positionFrame = 0;
-    const onViewportChange = () => {
-      if (typeof requestAnimationFrame !== 'function') return position();
-      if (positionFrame) return;
-      positionFrame = requestAnimationFrame(() => {
-        positionFrame = 0;
-        position();
-      });
-    };
-    const cancelPositionFrame = () => {
-      if (positionFrame && typeof cancelAnimationFrame === 'function')
-        cancelAnimationFrame(positionFrame);
-      positionFrame = 0;
-    };
-
-    const openPopup = () => {
-      // Somente leitura: o campo segue focável e lido, mas a lista não abre.
-      if (open || input.readOnly) return;
-      open = true;
-      input.setAttribute('aria-expanded', 'true');
-      showPopover(popup);
-      position();
-      window.addEventListener('resize', onViewportChange);
-      window.addEventListener('scroll', onViewportChange, true);
-    };
-
-    const closePopup = () => {
-      if (statusTimer) clearTimeout(statusTimer);
-      statusTimer = null;
-      if (!open) return;
-      open = false;
-      setHighlight(null);
-      input.setAttribute('aria-expanded', 'false');
-      hidePopover(popup);
-      announce('');
-      window.removeEventListener('resize', onViewportChange);
-      window.removeEventListener('scroll', onViewportChange, true);
-      cancelPositionFrame();
     };
 
     // ---- Dados -----------------------------------------------------------------------------
@@ -317,7 +246,7 @@ export const comboboxBehavior: Behavior = {
       loadingTimer = setTimeout(() => {
         loadingTimer = null;
         if (controller === current) announce(getMessages().comboboxLoading);
-      }, LOADING_STATUS_MS);
+      }, LISTBOX_LOADING_STATUS_MS);
       try {
         const init: FetchInit = {
           signal: current.signal,
@@ -572,7 +501,7 @@ export const comboboxBehavior: Behavior = {
       if (option.getAttribute('aria-disabled') === 'true') return;
       toggle(valueOf(option), labelOf(option));
       clearText();
-      if (!open) openPopup();
+      openPopup();
       position();
     };
 
@@ -603,14 +532,7 @@ export const comboboxBehavior: Behavior = {
       announce(format(getMessages().comboboxSelected, { label }));
     };
 
-    const move = (delta: 1 | -1) => {
-      const list = enabledOptions();
-      if (list.length === 0) return;
-      const index = highlighted ? list.indexOf(highlighted) : -1;
-      // Sem dar a volta: para no primeiro/último.
-      const next = index < 0 ? (delta > 0 ? 0 : list.length - 1) : index + delta;
-      setHighlight(list[Math.min(Math.max(next, 0), list.length - 1)] ?? null);
-    };
+    const move = (delta: 1 | -1) => popupCtl.move(enabledOptions(), delta);
 
     /** Abre sem digitar (setas): com o texto igual à escolha atual mostra todas as opções. */
     const openFromArrow = (): boolean => {
@@ -659,7 +581,7 @@ export const comboboxBehavior: Behavior = {
           case 'ArrowDown':
             event.preventDefault();
             if (input.readOnly) break;
-            if (!open) {
+            if (!popupCtl.isOpen()) {
               if (openFromArrow() && !event.altKey) move(1);
             } else if (!event.altKey) move(1);
             break;
@@ -669,7 +591,7 @@ export const comboboxBehavior: Behavior = {
               closePopup();
             } else if (input.readOnly) {
               event.preventDefault();
-            } else if (!open) {
+            } else if (!popupCtl.isOpen()) {
               event.preventDefault();
               if (openFromArrow()) move(-1);
             } else {
@@ -678,10 +600,10 @@ export const comboboxBehavior: Behavior = {
             }
             break;
           case 'Enter':
-            if (open && highlighted) {
+            if (popupCtl.isOpen() && popupCtl.highlighted()) {
               event.preventDefault();
-              select(highlighted);
-            } else if (open) {
+              select(popupCtl.highlighted() as HTMLElement);
+            } else if (popupCtl.isOpen()) {
               // Sem destaque: fecha a lista e deixa o formulário seguir, como fechada.
               closePopup();
               flagUnchosen();
@@ -690,7 +612,7 @@ export const comboboxBehavior: Behavior = {
             }
             break;
           case 'Escape':
-            if (open) {
+            if (popupCtl.isOpen()) {
               event.preventDefault();
               event.stopPropagation();
               abortRemote();
@@ -726,7 +648,7 @@ export const comboboxBehavior: Behavior = {
     input.addEventListener(
       'click',
       () => {
-        if (!open && !input.disabled && !input.readOnly) openFromArrow();
+        if (!popupCtl.isOpen() && !input.disabled && !input.readOnly) openFromArrow();
       },
       { signal },
     );
@@ -757,7 +679,7 @@ export const comboboxBehavior: Behavior = {
       'pointermove',
       (event) => {
         const option = (event.target as Element).closest<HTMLElement>('[role="option"]');
-        if (!option || !listbox.contains(option) || option === highlighted) return;
+        if (!option || !listbox.contains(option) || option === popupCtl.highlighted()) return;
         if (option.getAttribute('aria-disabled') === 'true') return;
         setHighlight(option, false);
       },
@@ -830,10 +752,7 @@ export const comboboxBehavior: Behavior = {
       clearError();
       ac.abort();
       abortRemote();
-      if (statusTimer) clearTimeout(statusTimer);
-      closePopup();
-      window.removeEventListener('resize', onViewportChange);
-      window.removeEventListener('scroll', onViewportChange, true);
+      popupCtl.dispose();
     };
   },
 };

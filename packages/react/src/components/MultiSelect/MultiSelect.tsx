@@ -27,9 +27,9 @@ import {
 } from '../../internal/combobox-shared';
 import { CloseGlyph } from '../../internal/glyphs';
 import { useAnnouncer } from '../../internal/announcer';
+import { ListboxPopup } from '../../internal/ListboxPopup';
 import { mergeRefs } from '../../internal/refs-d';
 import { useControllable } from '../../internal/useControllable';
-import { Spinner } from '../Spinner';
 
 export type MultiSelectSize = 'sm' | 'md' | 'lg';
 
@@ -474,51 +474,42 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
             <input key={v} type="hidden" name={name} value={v} disabled={disabled} />
           ))
         : null}
-      <div
-        ref={popupRef}
-        className="eds-combobox-popup"
-        popover="manual"
-        aria-busy={loading || undefined}
+      <ListboxPopup
+        popupRef={popupRef}
+        listId={listId}
+        multiselectable
+        label={listLabel ?? rest['aria-label']}
+        labelledBy={labelledBy}
+        listHidden={visible.length === 0}
+        busy={loading}
+        message={showError ? error : emptyMessage}
+        messageHidden={!(showEmpty || showError)}
+        loadingText={loadingMessage}
+        loadingHidden={!showLoading}
       >
-        <ul
-          id={listId}
-          className="eds-combobox-listbox"
-          role="listbox"
-          aria-multiselectable="true"
-          aria-label={listLabel ?? rest['aria-label']}
-          aria-labelledby={labelledBy}
-          hidden={visible.length === 0}
-        >
-          {visible.map((option, i) => (
-            // Teclado: tratado no input (aria-activedescendant); a opção só recebe o clique.
-            // eslint-disable-next-line jsx-a11y/click-events-have-key-events
-            <li
-              key={option.value}
-              id={optionId(i)}
-              className="eds-combobox-option"
-              role="option"
-              aria-selected={values.includes(option.value)}
-              aria-disabled={isBlocked(option) || undefined}
-              data-max={!option.disabled && isBlocked(option) ? '' : undefined}
-              data-value={option.value}
-              data-active={i === activeIndex ? '' : undefined}
-              onPointerDown={(event) => event.preventDefault()}
-              onPointerMove={() => {
-                if (!isBlocked(option) && active !== i) setActive(i);
-              }}
-              onClick={() => toggle(option)}
-            >
-              {option.label}
-            </li>
-          ))}
-        </ul>
-        <p className="eds-combobox-empty" hidden={!(showEmpty || showError)}>
-          {showError ? error : emptyMessage}
-        </p>
-        <p className="eds-combobox-loading" hidden={!showLoading}>
-          <Spinner size="sm" decorative /> {loadingMessage}
-        </p>
-      </div>
+        {visible.map((option, i) => (
+          // Teclado: tratado no input (aria-activedescendant); a opção só recebe o clique.
+          // eslint-disable-next-line jsx-a11y/click-events-have-key-events
+          <li
+            key={option.value}
+            id={optionId(i)}
+            className="eds-combobox-option"
+            role="option"
+            aria-selected={values.includes(option.value)}
+            aria-disabled={isBlocked(option) || undefined}
+            data-max={!option.disabled && isBlocked(option) ? '' : undefined}
+            data-value={option.value}
+            data-active={i === activeIndex ? '' : undefined}
+            onPointerDown={(event) => event.preventDefault()}
+            onPointerMove={() => {
+              if (!isBlocked(option) && active !== i) setActive(i);
+            }}
+            onClick={() => toggle(option)}
+          >
+            {option.label}
+          </li>
+        ))}
+      </ListboxPopup>
       <span className="eds-visually-hidden" role="status">
         {showError ? error : status}
       </span>

@@ -231,8 +231,8 @@ export default function TableAvancadaPage() {
         />
         <p>
           A exportação (<a href="/componentes/table">Table</a>) ignora as colunas ocultas pelo
-          usuário e segue a ordem visual; <code>data-eds-export-hidden-columns</code> inclui tudo.
-          O filtro por coluna, as colunas, as preferências e a edição fazem parte do{' '}
+          usuário e segue a ordem visual; <code>data-eds-export-hidden-columns</code> inclui tudo. O
+          filtro por coluna, as colunas, as preferências e a edição fazem parte do{' '}
           <code>eds-behavior.js</code> completo (não do <code>eds-behavior-core.js</code>).
         </p>
       </Section>

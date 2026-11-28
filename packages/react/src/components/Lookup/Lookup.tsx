@@ -17,13 +17,13 @@ import {
   useScrollActiveIntoView,
 } from '../../internal/combobox-shared';
 import { SearchGlyph } from '../../internal/glyphs-c1';
+import { ListboxPopup } from '../../internal/ListboxPopup';
 import { mergeRefs } from '../../internal/refs-d';
 import { cx } from '../../utils/cx';
 import { mergeTexts } from '../../utils/texts';
 import { Button } from '../Button';
 import { Input, type InputProps, type InputSize } from '../Input';
 import { Modal } from '../Modal';
-import { Spinner } from '../Spinner';
 
 export interface LookupItem {
   code: string;
@@ -547,63 +547,54 @@ export const Lookup = forwardRef<HTMLInputElement, LookupProps>(function Lookup(
         </output>
         {autocomplete && (
           <>
-            <div
-              ref={popupRef}
-              className="eds-combobox-popup"
-              popover="manual"
-              aria-busy={acLoading || undefined}
+            <ListboxPopup
+              popupRef={popupRef}
+              listId={`${uid}-list`}
+              label={rest['aria-label'] ?? t.title}
+              listHidden={optionCount === 0}
+              busy={acLoading}
+              message={acError ? t.error : t.none}
+              messageHidden={!(showEmpty || acError)}
+              loadingText={t.loading}
+              loadingHidden={!acLoading}
             >
-              <ul
-                id={`${uid}-list`}
-                className="eds-combobox-listbox"
-                role="listbox"
-                aria-label={rest['aria-label'] ?? t.title}
-                hidden={optionCount === 0}
-              >
-                {suggestions.map((item, i) => (
-                  // Teclado: tratado no input (aria-activedescendant); a opção só recebe o clique.
-                  // eslint-disable-next-line jsx-a11y/click-events-have-key-events
-                  <li
-                    key={item.code}
-                    id={optionId(i)}
-                    className="eds-combobox-option"
-                    role="option"
-                    aria-selected={i === activeIndex}
-                    data-value={item.code}
-                    onPointerDown={(event) => event.preventDefault()}
-                    onPointerMove={() => {
-                      if (acActive !== i) setAcActive(i);
-                    }}
-                    onClick={() => chooseSuggestion(i)}
-                  >
-                    <span className="eds-combobox-option-code">{item.code}</span>
-                    <span className="eds-combobox-option-text">{item.description}</span>
-                  </li>
-                ))}
-                {showCreate && (
-                  // eslint-disable-next-line jsx-a11y/click-events-have-key-events
-                  <li
-                    id={optionId(suggestions.length)}
-                    className="eds-combobox-option eds-combobox-option-create"
-                    role="option"
-                    aria-selected={suggestions.length === activeIndex}
-                    onPointerDown={(event) => event.preventDefault()}
-                    onPointerMove={() => {
-                      if (acActive !== suggestions.length) setAcActive(suggestions.length);
-                    }}
-                    onClick={() => chooseSuggestion(suggestions.length)}
-                  >
-                    {t.create}
-                  </li>
-                )}
-              </ul>
-              <p className="eds-combobox-empty" hidden={!(showEmpty || acError)}>
-                {acError ? t.error : t.none}
-              </p>
-              <p className="eds-combobox-loading" hidden={!acLoading}>
-                <Spinner size="sm" decorative /> {t.loading}
-              </p>
-            </div>
+              {suggestions.map((item, i) => (
+                // Teclado: tratado no input (aria-activedescendant); a opção só recebe o clique.
+                // eslint-disable-next-line jsx-a11y/click-events-have-key-events
+                <li
+                  key={item.code}
+                  id={optionId(i)}
+                  className="eds-combobox-option"
+                  role="option"
+                  aria-selected={i === activeIndex}
+                  data-value={item.code}
+                  onPointerDown={(event) => event.preventDefault()}
+                  onPointerMove={() => {
+                    if (acActive !== i) setAcActive(i);
+                  }}
+                  onClick={() => chooseSuggestion(i)}
+                >
+                  <span className="eds-combobox-option-code">{item.code}</span>
+                  <span className="eds-combobox-option-text">{item.description}</span>
+                </li>
+              ))}
+              {showCreate && (
+                // eslint-disable-next-line jsx-a11y/click-events-have-key-events
+                <li
+                  id={optionId(suggestions.length)}
+                  className="eds-combobox-option eds-combobox-option-create"
+                  role="option"
+                  aria-selected={suggestions.length === activeIndex}
+                  onPointerDown={(event) => event.preventDefault()}
+                  onPointerMove={() => {
+                    if (acActive !== suggestions.length) setAcActive(suggestions.length);
+                  }}
+                  onClick={() => chooseSuggestion(suggestions.length)}
+                >
+                  {t.create}
+                </li>
+              )}
+            </ListboxPopup>
             <span className="eds-visually-hidden" role="status">
               {acStatus}
             </span>

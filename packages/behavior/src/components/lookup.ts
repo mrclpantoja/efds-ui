@@ -6,19 +6,20 @@ import {
   ensureId,
   flag,
   focusEl,
-  hidePopover,
   normalizeText,
-  showPopover,
   uid,
 } from '../core/dom';
 import { bindAll, type Behavior } from '../core/registry';
 import { toLookupItem, type LookupItem } from '../core/fields';
 import { createErrorSlot } from '../core/error-slot';
+import {
+  LISTBOX_LOADING_STATUS_MS,
+  createListboxPopup,
+  resultsStatusText,
+} from '../core/listbox-popup';
 import { createAnnouncer } from '../core/status';
 
 const SEARCH_DEBOUNCE_MS = 250;
-const STATUS_MS = 500;
-const LOADING_STATUS_MS = 400;
 /** Teto de opções no autocompletar (a busca avançada do diálogo não tem teto). */
 const MAX_SUGGESTIONS = 50;
 
@@ -391,14 +392,7 @@ export const lookupBehavior: Behavior = {
         const items = await search(searchField.value, controller.signal);
         if (controller.signal.aborted) return;
         render(items);
-        const msgs = getMessages();
-        announcer.say(
-          items.length === 0
-            ? msgs.comboboxResultsNone
-            : items.length === 1
-              ? msgs.comboboxResultsOne
-              : format(msgs.comboboxResultsMany, { count: items.length }),
-        );
+        announcer.say(resultsStatusText(items.length));
       } catch (error) {
         if (
           controller.signal.aborted ||
@@ -511,77 +505,28 @@ export const lookupBehavior: Behavior = {
       input.setAttribute('aria-controls', listId);
 
       const suggestions = new Map<string, LookupItem>();
-      let open = false;
-      let highlighted: HTMLElement | null = null;
       let ctl: AbortController | null = null;
       let debounceTimer: ReturnType<typeof setTimeout> | null = null;
-      let statusTimer: ReturnType<typeof setTimeout> | null = null;
       let loadingTimer: ReturnType<typeof setTimeout> | null = null;
 
       const optionEls = () => Array.from(listbox.querySelectorAll<HTMLElement>('[role="option"]'));
 
-      const setHighlight = (option: HTMLElement | null, scroll = true) => {
-        if (highlighted && highlighted !== option) highlighted.removeAttribute('aria-selected');
-        highlighted = option;
-        if (option) {
-          option.setAttribute('aria-selected', 'true');
-          input.setAttribute('aria-activedescendant', option.id);
-          if (scroll && typeof option.scrollIntoView === 'function')
-            option.scrollIntoView({ block: 'nearest' });
-        } else input.removeAttribute('aria-activedescendant');
-      };
-
-      const position = () => {
-        if (!open) return;
-        const box = root.getBoundingClientRect();
-        const field = input.getBoundingClientRect();
-        const height = popup.getBoundingClientRect().height;
-        const below = window.innerHeight - field.bottom;
-        const top = height > below && field.top > below;
-        const popupWidth = popup.offsetWidth;
-        const x =
-          popupWidth > 0
-            ? Math.max(0, Math.min(box.left, window.innerWidth - popupWidth))
-            : box.left;
-        popup.style.setProperty('--_combobox-x', `${Math.round(x)}px`);
-        popup.style.setProperty('--_combobox-width', `${Math.round(box.width)}px`);
-        popup.style.setProperty('--_combobox-y', `${Math.round(top ? field.top : field.bottom)}px`);
-        if (top) popup.setAttribute('data-placement', 'top');
-        else popup.removeAttribute('data-placement');
-      };
-      let frame = 0;
-      const onViewport = () => {
-        if (typeof requestAnimationFrame !== 'function') return position();
-        if (frame) return;
-        frame = requestAnimationFrame(() => {
-          frame = 0;
-          position();
-        });
-      };
-
-      const openPopup = () => {
-        if (open || input.readOnly || input.disabled) return;
-        open = true;
-        input.setAttribute('aria-expanded', 'true');
-        showPopover(popup);
-        position();
-        window.addEventListener('resize', onViewport);
-        window.addEventListener('scroll', onViewport, true);
-      };
-      const closePopup = () => {
-        if (statusTimer) clearTimeout(statusTimer);
-        statusTimer = null;
-        if (!open) return;
-        open = false;
-        setHighlight(null);
-        input.setAttribute('aria-expanded', 'false');
-        hidePopover(popup);
-        say.say('');
-        window.removeEventListener('resize', onViewport);
-        window.removeEventListener('scroll', onViewport, true);
-        if (frame && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame);
-        frame = 0;
-      };
+      // Lista/popup do padrão APG (abrir, posição, destaque, status): núcleo comum com o Combobox.
+      // O popup acompanha a largura de todo o Lookup (campo, botão e descrição).
+      const popupCtl = createListboxPopup({
+        input,
+        popup,
+        anchor: root,
+        field: input,
+        clamp: true,
+        highlightAttr: 'aria-selected',
+        announce: say.say,
+        canOpen: () => !input.readOnly && !input.disabled,
+      });
+      const setHighlight = popupCtl.highlight;
+      const openPopup = popupCtl.open;
+      const closePopup = popupCtl.close;
+      const position = popupCtl.position;
       const abortSearch = () => {
         if (debounceTimer) clearTimeout(debounceTimer);
         debounceTimer = null;
@@ -629,15 +574,6 @@ export const lookupBehavior: Behavior = {
         emptyEl.hidden = listbox.children.length > 0;
       };
 
-      const resultsText = (count: number) => {
-        const msgs = getMessages();
-        return count === 0
-          ? msgs.comboboxResultsNone
-          : count === 1
-            ? msgs.comboboxResultsOne
-            : format(msgs.comboboxResultsMany, { count });
-      };
-
       const run = async () => {
         ctl?.abort();
         const text = input.value.trim();
@@ -654,7 +590,7 @@ export const lookupBehavior: Behavior = {
           loadingTimer = setTimeout(() => {
             loadingTimer = null;
             if (ctl === current) say.say(getMessages().lookupLoading);
-          }, LOADING_STATUS_MS);
+          }, LISTBOX_LOADING_STATUS_MS);
         }
         try {
           const found = await search(text, current.signal);
@@ -663,11 +599,7 @@ export const lookupBehavior: Behavior = {
           if (document.activeElement === input) {
             openPopup();
             position();
-            if (statusTimer) clearTimeout(statusTimer);
-            statusTimer = setTimeout(() => {
-              statusTimer = null;
-              if (open) say.say(resultsText(suggestions.size));
-            }, STATUS_MS);
+            popupCtl.scheduleStatus(() => resultsStatusText(suggestions.size));
           }
         } catch (error) {
           if (
@@ -706,13 +638,7 @@ export const lookupBehavior: Behavior = {
         applyItem(item);
       };
 
-      const move = (delta: 1 | -1) => {
-        const list = optionEls();
-        if (list.length === 0) return;
-        const index = highlighted ? list.indexOf(highlighted) : -1;
-        const next = index < 0 ? (delta > 0 ? 0 : list.length - 1) : index + delta;
-        setHighlight(list[Math.min(Math.max(next, 0), list.length - 1)] ?? null);
-      };
+      const move = (delta: 1 | -1) => popupCtl.move(optionEls(), delta);
 
       autoKey = (event) => {
         const busy = popup.getAttribute('aria-busy') === 'true';
@@ -722,7 +648,7 @@ export const lookupBehavior: Behavior = {
             event.preventDefault();
             if (input.readOnly || busy) return true;
             const down = event.key === 'ArrowDown';
-            if (!open) {
+            if (!popupCtl.isOpen()) {
               if (optionEls().length === 0) {
                 void run();
                 return true;
@@ -735,19 +661,19 @@ export const lookupBehavior: Behavior = {
             return true;
           }
           case 'Enter':
-            if (open && busy) {
+            if (popupCtl.isOpen() && busy) {
               event.preventDefault();
               return true;
             }
-            if (open && highlighted) {
+            if (popupCtl.isOpen() && popupCtl.highlighted()) {
               event.preventDefault();
-              choose(highlighted);
+              choose(popupCtl.highlighted() as HTMLElement);
               return true;
             }
-            if (open) closeAuto();
+            if (popupCtl.isOpen()) closeAuto();
             return false;
           case 'Escape':
-            if (open) {
+            if (popupCtl.isOpen()) {
               event.preventDefault();
               event.stopPropagation();
               closeAuto();
@@ -795,7 +721,7 @@ export const lookupBehavior: Behavior = {
         'pointermove',
         (event) => {
           const option = (event.target as Element).closest<HTMLElement>('[role="option"]');
-          if (option && listbox.contains(option) && option !== highlighted)
+          if (option && listbox.contains(option) && option !== popupCtl.highlighted())
             setHighlight(option, false);
         },
         { signal },
@@ -803,6 +729,7 @@ export const lookupBehavior: Behavior = {
 
       undo.push(() => {
         closeAuto();
+        popupCtl.dispose();
         say.dispose();
         popup.remove();
         statusEl.remove();

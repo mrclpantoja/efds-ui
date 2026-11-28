@@ -110,8 +110,8 @@ try {
       const spec = key === '.' ? manifest.name : `${manifest.name}/${key.slice(2)}`;
       const file = typeof target === 'string' ? target : target.default;
       if (!file) continue;
-      // IIFE (eds-*.js) e CSS são de navegador: só precisam existir.
-      if (file.endsWith('.css') || /\/eds-[\w-]+\.js$/.test(file)) fileSpecs.push(spec);
+      // IIFE (eds-*.js), CSS e JSON não são módulos para o Node: só precisam existir.
+      if (/\.(?:css|json)$/.test(file) || /\/eds-[\w-]+\.js$/.test(file)) fileSpecs.push(spec);
       else jsSpecs.push(spec);
       if (typeof target !== 'string' && target.types) typedSpecs.push(spec);
     }

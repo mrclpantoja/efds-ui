@@ -318,9 +318,15 @@ for (const camada of camadas) {
       test.skip(browserName === 'firefox', 'Firefox do Playwright: Page crashed no axe repetido');
       const { bloco } = await abrir(page);
       const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-      const auditar = async () =>
-        (await new AxeBuilder({ page }).include('.docs-preview').withTags(tags).analyze())
+      // Espera as transições (cor do botão, entrada do diálogo) terminarem: no meio delas o axe lê
+      // uma cor intermediária e acusa contraste que não existe no estado final.
+      const auditar = async () => {
+        await page.waitForFunction(() =>
+          document.getAnimations().every((a) => a.playState !== 'running'),
+        );
+        return (await new AxeBuilder({ page }).include('.docs-preview').withTags(tags).analyze())
           .violations;
+      };
 
       await bloco.getByRole('button', { name: 'Buscar e substituir', exact: true }).click();
       expect(await auditar()).toEqual([]);

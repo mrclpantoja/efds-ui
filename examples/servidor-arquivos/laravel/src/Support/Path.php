@@ -96,7 +96,10 @@ final class Path
 
     public static function basename(string $path): string
     {
-        return substr($path, (int) strrpos($path, '/') + 1);
+        $i = strrpos($path, '/');
+
+        // Sem barra (o Flysystem devolve "contratos" na raiz): o nome é o caminho inteiro.
+        return $i === false ? $path : substr($path, $i + 1);
     }
 
     public static function parent(string $path): string

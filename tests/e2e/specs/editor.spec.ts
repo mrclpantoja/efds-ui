@@ -142,7 +142,7 @@ for (const camada of camadas) {
 
       await area.click();
       await page.keyboard.press('Control+F');
-      const painel = bloco.getByRole('search', { name: 'Buscar e substituir' });
+      const painel = bloco.getByRole('group', { name: 'Buscar e substituir' });
       await expect(painel).toBeVisible();
       await expect(painel.getByLabel('Buscar')).toBeFocused();
       await page.keyboard.type('gato');
@@ -234,6 +234,19 @@ for (const camada of camadas) {
       await page.keyboard.press('Escape');
       await expect(editor).not.toHaveAttribute('data-fullscreen', '');
       await expect(bloco.getByRole('button', { name: 'Tela cheia', exact: true })).toBeFocused();
+    });
+
+    test('tela cheia isola a página (inert) e o Esc na barra sai dela', async ({ page }) => {
+      const { bloco } = await abrir(page);
+      const botao = bloco.getByRole('button', { name: 'Tela cheia', exact: true });
+      await botao.click();
+      await expect(botao).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('[inert]').first()).toBeAttached();
+      await botao.focus();
+      await page.keyboard.press('Escape');
+      await expect(bloco.locator('.eds-editor')).not.toHaveAttribute('data-fullscreen', '');
+      await expect(page.locator('[inert]')).toHaveCount(0);
+      await expect(botao).toBeFocused();
     });
 
     test('código-fonte passa pelo esquema; Markdown importa de volta', async ({ page }) => {

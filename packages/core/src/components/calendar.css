@@ -1,7 +1,7 @@
 /* Calendário (popup do DatePicker/DateRangePicker). Superfície do Dropdown/Combobox.
    Estrutura: .eds-calendar > .eds-calendar-months > .eds-calendar-month (um por mês visível) ·
-   .eds-calendar-footer. Cada mês: .eds-calendar-header (título; "anterior" só no primeiro mês e
-   "próximo" só no último) · .eds-calendar-jump (selects, só no primeiro) ·
+   .eds-calendar-footer. Cada mês: .eds-calendar-header (título; "anterior" e
+   "próximo" ficam nele com um mês e, com dois, são os dois primeiros filhos de .eds-calendar-months) · .eds-calendar-jump (selects, só no primeiro) ·
    table.eds-calendar-grid (th.eds-calendar-weekday, td.eds-calendar-day), nomeada pelo seu título.
    data-months="2" no .eds-calendar: dois meses lado a lado (o JS só liga a partir de 768 px).
    Estado por atributo, no td do dia:
@@ -143,26 +143,52 @@
     }
   }
 
-  /* Dois meses: o título fica no meio da coluna do mês e o botão (anterior à esquerda no primeiro,
-     próximo à direita no último) ocupa a ponta, sem deslocar o título do segundo mês. */
+  /* Dois meses: "anterior" e "próximo" são os dois primeiros filhos de .eds-calendar-months (antes
+     das grades, para a ordem de foco) e ficam nas pontas da linha do cabeçalho, sobre as colunas
+     reservadas do título (anterior à esquerda do primeiro mês, próximo à direita do segundo). */
   .eds-calendar[data-months='2'] .eds-calendar-header {
     display: grid;
     grid-template-columns: var(--eds-control-height-sm) minmax(0, 1fr) var(--eds-control-height-sm);
 
-    & > * {
-      grid-row: 1;
-    }
-
     & > .eds-calendar-title {
       grid-column: 2;
     }
+  }
 
-    & > .eds-calendar-nav:first-child {
+  .eds-calendar[data-months='2'] .eds-calendar-months {
+    & > .eds-calendar-nav {
+      grid-row: 1;
+      align-self: start;
+      position: relative; /* acima do cabeçalho do mês, que ocupa a mesma célula */
+    }
+
+    & > .eds-calendar-nav:nth-child(1) {
+      grid-column: 1;
+      justify-self: start;
+    }
+
+    & > .eds-calendar-nav:nth-child(2) {
+      grid-column: 2;
+      justify-self: end;
+    }
+
+    & > .eds-calendar-month:nth-child(3) {
       grid-column: 1;
     }
 
-    & > .eds-calendar-nav:last-child {
-      grid-column: 3;
+    & > .eds-calendar-month:nth-child(4) {
+      grid-column: 2;
+    }
+
+    /* Os meses ocupam as três linhas (subgrid) ou a primeira (sem subgrid), sob os botões. */
+    & > .eds-calendar-month {
+      grid-row: 1;
+    }
+
+    @supports (grid-template-rows: subgrid) {
+      & > .eds-calendar-month {
+        grid-row: 1 / span 3;
+      }
     }
   }
 

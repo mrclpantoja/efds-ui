@@ -26,6 +26,15 @@ for (const camada of camadas) {
       await expect(calendario.getByRole('grid', { name: 'março de 2026' })).toBeVisible();
       await expect(calendario.getByRole('grid', { name: 'abril de 2026' })).toBeVisible();
 
+      // Ordem de foco: anterior e próximo vêm antes das grades e ficam nas pontas do topo.
+      const anterior = await calendario.getByRole('button', { name: 'Mês anterior' }).boundingBox();
+      const proximo = await calendario.getByRole('button', { name: 'Próximo mês' }).boundingBox();
+      const grade = await calendario.getByRole('grid', { name: 'março de 2026' }).boundingBox();
+      expect(anterior && proximo && grade && anterior.y < grade.y && proximo.y < grade.y).toBe(
+        true,
+      );
+      expect(anterior && proximo && anterior.x < proximo.x).toBe(true);
+
       // Lado a lado: a grade de abril começa à direita da de março.
       const marco = await calendario.getByRole('grid', { name: 'março de 2026' }).boundingBox();
       const abril = await calendario.getByRole('grid', { name: 'abril de 2026' }).boundingBox();

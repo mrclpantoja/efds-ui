@@ -398,9 +398,32 @@ export function mountEditor(
   const insertTemplate = (template: EditorTemplate): boolean =>
     insertTemplateContent(htmlToDoc(template.html, schema).content)(view.state, view.dispatch);
 
+  /**
+   * Tela cheia sem a API Fullscreen: o resto da página fica `inert` (foco e leitor de tela não
+   * escapam por trás do editor, WCAG 2.4.3/2.4.11). Guarda quem já era `inert` para não desfazer.
+   */
+  let inerted: HTMLElement[] = [];
+  const releaseBackground = () => {
+    for (const el of inerted) el.removeAttribute('inert');
+    inerted = [];
+  };
+  const isolateBackground = () => {
+    releaseBackground();
+    for (let node: HTMLElement = root; node.parentElement; node = node.parentElement) {
+      for (const sibling of Array.from(node.parentElement.children)) {
+        if (sibling === node || !(sibling instanceof HTMLElement) || sibling.hasAttribute('inert'))
+          continue;
+        sibling.setAttribute('inert', '');
+        inerted.push(sibling);
+      }
+    }
+  };
+
   const setFullscreen = (on: boolean) => {
     if (fullscreen === on) return;
     fullscreen = on;
+    if (on) isolateBackground();
+    else releaseBackground();
     if (on) {
       root.setAttribute('data-fullscreen', '');
       doc.documentElement.setAttribute('data-eds-editor-fullscreen', '');
@@ -559,8 +582,15 @@ export function mountEditor(
         return;
       }
     }
-    // Esc no texto sai da tela cheia (captura: o ProseMirror usaria o Esc para selecionar o bloco pai).
-    if (event.key === 'Escape' && fullscreen && event.target.closest('.eds-editor-content')) {
+    // Esc no texto ou na barra sai da tela cheia (captura: o ProseMirror usaria o Esc para
+    // selecionar o bloco pai). Dentro de um menu aberto, o Esc é só dele.
+    const where = event.target.closest('.eds-editor-content, .eds-editor-toolbar');
+    if (
+      event.key === 'Escape' &&
+      fullscreen &&
+      where &&
+      !event.target.closest('.eds-dropdown, dialog')
+    ) {
       event.preventDefault();
       event.stopPropagation();
       setFullscreen(false);
@@ -604,6 +634,7 @@ export function mountEditor(
       if (destroyed) return;
       destroyed = true;
       if (timer) clearTimeout(timer);
+      releaseBackground();
       if (fullscreen) doc.documentElement.removeAttribute('data-eds-editor-fullscreen');
       root.removeEventListener('keydown', onRootKeydown, true);
       announcer.dispose();

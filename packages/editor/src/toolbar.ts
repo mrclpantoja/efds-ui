@@ -1,3 +1,4 @@
+import { bindMenuKeys } from '@efds-ui/behavior/internal';
 import { redo, redoDepth, undo, undoDepth } from 'prosemirror-history';
 import type { Command, EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
@@ -351,7 +352,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     trigger.type = 'button';
     trigger.id = triggerId;
     trigger.className = 'eds-editor-button';
-    trigger.setAttribute('aria-haspopup', 'true');
+    trigger.setAttribute('aria-haspopup', 'menu');
     trigger.setAttribute('aria-expanded', 'false');
     trigger.setAttribute('aria-controls', menuId);
     trigger.append(createIcon(icon));
@@ -364,7 +365,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     const menu = doc.createElement('div');
     menu.id = menuId;
     menu.className = 'eds-dropdown';
-    menu.setAttribute('role', 'group');
+    menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-labelledby', triggerId);
     if (supportsPopover) {
       menu.setAttribute('popover', 'auto');
@@ -409,22 +410,29 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
         focusFirstItem();
       }
     }
+    // APG Menu Button: com popover, setas/Home/End/digitação e o foco ao abrir vêm do behavior.
+    const unbindKeys = supportsPopover ? bindMenuKeys(menu, () => []) : () => undefined;
+    let wantLast = false;
     const onToggle = (event: Event) => {
       const opened = (event as ToggleEvent).newState === 'open';
       trigger.setAttribute('aria-expanded', String(opened));
       if (opened) {
         sync(view.state);
-        focusFirstItem();
+        if (!supportsPopover) focusFirstItem();
+        else if (wantLast) enabledItems().at(-1)?.focus();
       }
+      wantLast = false;
     };
     menu.addEventListener('toggle', onToggle);
     if (!supportsPopover) {
       trigger.addEventListener('click', () => (isOpen() ? close(false) : open()));
     }
     trigger.addEventListener('keydown', (event) => {
-      if (event.key === 'ArrowDown' && !disabled) {
+      if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !disabled) {
         event.preventDefault();
-        if (isOpen()) focusFirstItem();
+        const down = event.key === 'ArrowDown';
+        wantLast = !down;
+        if (isOpen()) (down ? enabledItems()[0] : enabledItems().at(-1))?.focus();
         // Pelo `popovertarget` (clique) o menu ganha a âncora implícita; `showPopover()` sem o
         // gatilho o deixaria solto no canto da janela.
         else if (supportsPopover) trigger.click();
@@ -439,6 +447,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     menu.addEventListener('keydown', (event) => {
       const enabled = enabledItems();
       const index = enabled.indexOf(doc.activeElement as HTMLButtonElement);
+      if (supportsPopover && event.key !== 'Escape') return;
       if (event.key === 'ArrowDown') {
         event.preventDefault();
         enabled[(index + 1) % enabled.length]?.focus();
@@ -463,6 +472,8 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
       item(spec) {
         const el = doc.createElement('button');
         el.type = 'button';
+        el.setAttribute('role', 'menuitem');
+        el.tabIndex = -1;
         el.className = spec.danger
           ? 'eds-dropdown-item eds-dropdown-item-danger'
           : 'eds-dropdown-item';
@@ -485,7 +496,10 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
       sync,
       isOpen,
       close,
-      destroy: () => menu.removeEventListener('toggle', onToggle),
+      destroy: () => {
+        unbindKeys();
+        menu.removeEventListener('toggle', onToggle);
+      },
     };
     menus.push(api);
     return api;
@@ -717,11 +731,10 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     }
     for (const m of menus) if (m.isOpen()) m.sync(state);
     if (fullscreenButton && full) {
-      const on = full.isFullscreen();
-      const label = on ? t.fullscreenExit : t.fullscreen;
-      fullscreenButton.setAttribute('aria-label', label);
-      fullscreenButton.title = label;
-      fullscreenButton.replaceChildren(createIcon(on ? 'fullscreenExit' : 'fullscreen'));
+      // Rótulo fixo + aria-pressed (APG Toggle Button); só o ícone muda.
+      fullscreenButton.replaceChildren(
+        createIcon(full.isFullscreen() ? 'fullscreenExit' : 'fullscreen'),
+      );
     }
   };
 

@@ -1009,11 +1009,14 @@ describe('datepicker: dois meses lado a lado', () => {
     const ids = Array.from(calendar().querySelectorAll('.eds-calendar-title')).map((t) => t.id);
     expect(new Set(ids).size).toBe(2);
     grids().forEach((grid, i) => expect(grid).toHaveAttribute('aria-labelledby', ids[i]));
-    // Anterior só no primeiro cabeçalho, próximo só no último; seletores de mês e ano uma vez.
-    const headers = calendar().querySelectorAll('.eds-calendar-header');
-    expect(headers[0]?.querySelectorAll('.eds-calendar-nav')).toHaveLength(1);
-    expect(headers[0]?.firstElementChild).toHaveAttribute('aria-label', 'Mês anterior');
-    expect(headers[1]?.lastElementChild).toHaveAttribute('aria-label', 'Próximo mês');
+    // Anterior e próximo vêm antes das grades (ordem de foco); só o primeiro título é região viva.
+    const box = calendar().querySelector('.eds-calendar-months')!;
+    expect(box.children[0]).toHaveAttribute('aria-label', 'Mês anterior');
+    expect(box.children[1]).toHaveAttribute('aria-label', 'Próximo mês');
+    expect(calendar().querySelectorAll('.eds-calendar-header .eds-calendar-nav')).toHaveLength(0);
+    const live = calendar().querySelectorAll('.eds-calendar-title[aria-live]');
+    expect(live).toHaveLength(1);
+    expect(live[0]).toBe(calendar().querySelector('.eds-calendar-title'));
     expect(calendar().querySelectorAll('.eds-calendar-jump')).toHaveLength(1);
     expect(calendar().querySelectorAll('.eds-calendar-day')).toHaveLength(31 + 30);
     // Foco único (roving) entre as duas grades.

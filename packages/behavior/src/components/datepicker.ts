@@ -402,18 +402,24 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
   }
   let panels: Panel[] = [];
 
-  /** Um painel por mês: cabeçalho (anterior só no primeiro, próximo só no último), grade nomeada pelo título. */
+  /**
+   * Um painel por mês, com a grade nomeada pelo título. Com um mês, o cabeçalho leva anterior e
+   * próximo; com dois, os dois botões vêm antes das grades (ordem de foco: anterior, próximo,
+   * seletores, grades) e o CSS os põe nas pontas do topo. Só o primeiro título é região viva.
+   */
   const buildPanels = (n: number) => {
     monthsBox.textContent = '';
     panels = [];
+    if (n > 1) monthsBox.append(prev, next);
     for (let i = 0; i < n; i += 1) {
       const section = el('div', 'eds-calendar-month');
       const header = el('div', 'eds-calendar-header');
       const titleId = i === 0 ? `${calId}-t` : `${calId}-t${i + 1}`;
-      const title = el('h2', 'eds-calendar-title', { id: titleId, 'aria-live': 'polite' });
-      if (i === 0) header.append(prev);
+      const title = el('h2', 'eds-calendar-title', { id: titleId });
+      if (i === 0) title.setAttribute('aria-live', 'polite');
+      if (n === 1) header.append(prev);
       header.append(title);
-      if (i === n - 1) header.append(next);
+      if (n === 1) header.append(next);
       section.append(header);
       if (i === 0) section.append(jump);
 

@@ -185,6 +185,11 @@
     }
   }
 
+  /* Modo menu: o foco por JS não pode apagar o tom de perigo do item. */
+  .eds-dropdown[role='menu'] .eds-dropdown-item-danger:focus:not([aria-disabled='true']) {
+    background: var(--eds-color-status-danger-subtle);
+  }
+
   .eds-dropdown-separator {
     block-size: 0;
     margin-block: var(--eds-space-1);

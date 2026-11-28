@@ -398,10 +398,16 @@ function CalendarDemo({
           {!live && (
             <>
               <div className="eds-calendar-months">
+                {meses.length > 1 ? (
+                  <>
+                    <button type="button" className="eds-calendar-nav" aria-label="Mês anterior" />
+                    <button type="button" className="eds-calendar-nav" aria-label="Próximo mês" />
+                  </>
+                ) : null}
                 {meses.map((mes, i) => (
                   <div className="eds-calendar-month" key={mes.n}>
                     <div className="eds-calendar-header">
-                      {i === 0 ? (
+                      {meses.length === 1 ? (
                         <button
                           type="button"
                           className="eds-calendar-nav"
@@ -411,11 +417,11 @@ function CalendarDemo({
                       <h2
                         className="eds-calendar-title"
                         id={`${id}-cal-t${i === 0 ? '' : i + 1}`}
-                        aria-live="polite"
+                        aria-live={i === 0 ? 'polite' : undefined}
                       >
                         {mes.nome} de 2026
                       </h2>
-                      {i === meses.length - 1 ? (
+                      {meses.length === 1 ? (
                         <button
                           type="button"
                           className="eds-calendar-nav"

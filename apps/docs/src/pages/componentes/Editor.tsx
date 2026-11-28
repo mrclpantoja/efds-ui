@@ -374,7 +374,7 @@ export default function EditorPage() {
             {
               name: 'Tela cheia',
               effect:
-                'O editor ocupa a janela (sem a API Fullscreen); Esc sai e o foco volta ao botão. O foco não fica preso: é um modo, não um diálogo.',
+                'O editor ocupa a janela (sem a API Fullscreen) e o resto da página fica inerte, para o foco e o leitor de tela não escaparem por trás. Esc, no texto ou na barra, sai e o foco volta ao botão, que mantém o rótulo e usa aria-pressed.',
             },
             {
               name: 'Markdown',
@@ -425,9 +425,11 @@ export default function EditorPage() {
             Ctrl+Shift+7 e 8 (lista numerada e com marcadores). Shift+Enter quebra a linha.
           </li>
           <li>
-            <strong>Tabela:</strong> o menu Tabela é um <em>disclosure</em> (insere 3×3 com linha de
-            cabeçalho, linha e coluna acima, abaixo, à esquerda e à direita, exclui). Dentro da
-            tabela, Tab e Shift+Tab navegam pelas células; fora dela o Tab sai do editor.
+            <strong>Menus da barra (Inserir, Tabela, Modelos):</strong> padrão APG Menu Button (
+            <code>role="menu"</code>, setas, Home, End, digitação e Esc). <strong>Tabela:</strong> o
+            menu Tabela (insere 3×3 com linha de cabeçalho, linha e coluna acima, abaixo, à esquerda
+            e à direita, exclui). Dentro da tabela, Tab e Shift+Tab andam entre as células; na
+            última célula (ou fora da tabela) o Tab sai do editor.
           </li>
           <li>
             <strong>Digitação rápida:</strong> <code>- </code> e <code>1. </code> criam listas;{' '}

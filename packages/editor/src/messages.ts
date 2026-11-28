@@ -80,7 +80,6 @@ export interface EditorTexts {
   source: string;
   markdown: string;
   fullscreen: string;
-  fullscreenExit: string;
   tableMerge: string;
   tableSplit: string;
   tableHeaderRow: string;
@@ -223,7 +222,7 @@ export const defaultMessages: EditorTexts = {
   groupText: 'Estilo do texto',
   groupAlign: 'Alinhamento',
   groupLists: 'Listas',
-  groupInsert: 'Inserir',
+  groupInsert: 'Inserção',
   undo: 'Desfazer',
   redo: 'Refazer',
   blockStyle: 'Estilo do bloco',
@@ -290,7 +289,6 @@ export const defaultMessages: EditorTexts = {
   source: 'Código-fonte',
   markdown: 'Markdown',
   fullscreen: 'Tela cheia',
-  fullscreenExit: 'Sair da tela cheia',
   tableMerge: 'Mesclar células',
   tableSplit: 'Dividir célula',
   tableHeaderRow: 'Alternar linha de cabeçalho',

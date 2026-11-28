@@ -420,6 +420,11 @@ describe('DateRangePicker: dois meses lado a lado', () => {
     expect(screen.getAllByRole('button', { name: 'Mês anterior' })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Próximo mês' })).toHaveLength(1);
     expect(screen.getAllByRole('combobox')).toHaveLength(2);
+    // Anterior e próximo antes das grades; só o primeiro título é região viva.
+    const box = document.querySelector('.eds-calendar-months')!;
+    expect(box.children[0]).toHaveAccessibleName('Mês anterior');
+    expect(box.children[1]).toHaveAccessibleName('Próximo mês');
+    expect(document.querySelectorAll('.eds-calendar-title[aria-live]')).toHaveLength(1);
     expect(document.querySelectorAll('.eds-calendar-day[tabindex="0"]')).toHaveLength(1);
     expect(focusedDate()).toBe('2026-03-10');
   });

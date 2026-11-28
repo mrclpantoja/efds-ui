@@ -285,6 +285,30 @@ export function CalendarPanel({
   const maxYear = parseIso(max)?.getFullYear() ?? Math.max(currentYear + 50, viewYear);
   const years = Array.from({ length: maxYear - minYear + 1 }, (_, i) => minYear + i);
   const titleId = (i: number) => (i === 0 ? `${id}-title` : `${id}-title${i + 1}`);
+  // Um mês: anterior e próximo no cabeçalho. Dois: vêm antes das grades (ordem de foco) e o CSS
+  // os põe nas pontas do topo.
+  const prevButton = (
+    <button
+      type="button"
+      className="eds-calendar-nav"
+      aria-label={texts.previousMonth}
+      aria-disabled={prevBlocked || undefined}
+      onClick={() => !prevBlocked && showMonth(firstIdx - 1)}
+    >
+      <ChevronLeftGlyph />
+    </button>
+  );
+  const nextButton = (
+    <button
+      type="button"
+      className="eds-calendar-nav"
+      aria-label={texts.nextMonth}
+      aria-disabled={nextBlocked || undefined}
+      onClick={() => !nextBlocked && showMonth(firstIdx + 1)}
+    >
+      <ChevronRightGlyph />
+    </button>
+  );
 
   return (
     // O diálogo só intercepta Esc e Tab (armadilha de foco); os controles tratam o resto.
@@ -303,9 +327,14 @@ export function CalendarPanel({
       {open ? (
         <>
           <div className="eds-calendar-months">
+            {count > 1 ? (
+              <>
+                {prevButton}
+                {nextButton}
+              </>
+            ) : null}
             {panels.map((panel, i) => {
               const first = i === 0;
-              const last = i === count - 1;
               const titleDate = new Date(panel.y, panel.m, 1);
               const weeks = Array.from({ length: panel.rows }, (_, row) =>
                 Array.from({ length: 7 }, (_, col) => row * 7 + col - panel.offset + 1),
@@ -313,31 +342,15 @@ export function CalendarPanel({
               return (
                 <div className="eds-calendar-month" key={i}>
                   <div className="eds-calendar-header">
-                    {first ? (
-                      <button
-                        type="button"
-                        className="eds-calendar-nav"
-                        aria-label={texts.previousMonth}
-                        aria-disabled={prevBlocked || undefined}
-                        onClick={() => !prevBlocked && showMonth(firstIdx - 1)}
-                      >
-                        <ChevronLeftGlyph />
-                      </button>
-                    ) : null}
-                    <h2 className="eds-calendar-title" id={titleId(i)} aria-live="polite">
+                    {count === 1 ? prevButton : null}
+                    <h2
+                      className="eds-calendar-title"
+                      id={titleId(i)}
+                      aria-live={first ? 'polite' : undefined}
+                    >
                       {names.formatTitle(titleDate)}
                     </h2>
-                    {last ? (
-                      <button
-                        type="button"
-                        className="eds-calendar-nav"
-                        aria-label={texts.nextMonth}
-                        aria-disabled={nextBlocked || undefined}
-                        onClick={() => !nextBlocked && showMonth(firstIdx + 1)}
-                      >
-                        <ChevronRightGlyph />
-                      </button>
-                    ) : null}
+                    {count === 1 ? nextButton : null}
                   </div>
                   {first ? (
                     <div className="eds-calendar-jump">

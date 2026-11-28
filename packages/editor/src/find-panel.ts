@@ -31,7 +31,7 @@ export function createFindPanel(
   const id = nextId('eds-editor-find');
   const el = doc.createElement('div');
   el.className = 'eds-editor-find';
-  el.setAttribute('role', 'search');
+  el.setAttribute('role', 'group');
   el.setAttribute('aria-label', t.findPanel);
   el.hidden = true;
 

@@ -300,7 +300,7 @@ describe('tabela', () => {
   const openMenu = () => {
     fireEvent.click(button('Tabela'));
   };
-  const item = (name: string) => screen.getByRole('button', { name });
+  const item = (name: string) => screen.getByRole('menuitem', { name });
   const count = (html: string, re: RegExp) => html.match(re)?.length ?? 0;
 
   it('insere 3x3 com cabeçalho; linhas e colunas; exclui', () => {
@@ -394,7 +394,7 @@ describe('barra por teclado (APG Toolbar)', () => {
     setup('<p>a</p>');
     expect(button('Negrito')).toHaveAttribute('aria-keyshortcuts', 'Control+B');
     const table = button('Tabela');
-    expect(table).toHaveAttribute('aria-haspopup', 'true');
+    expect(table).toHaveAttribute('aria-haspopup', 'menu');
     expect(table).toHaveAttribute('aria-expanded', 'false');
   });
 

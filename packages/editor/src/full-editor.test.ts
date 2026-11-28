@@ -55,6 +55,16 @@ describe('barra da edição Completa', () => {
     expect(document.querySelector('.eds-editor-footer')).toBeNull();
   });
 
+  it('os menus seguem o padrão Menu Button (role menu, menuitem, aria-haspopup)', () => {
+    mount();
+    expect(button('Inserir')).toHaveAttribute('aria-haspopup', 'menu');
+    openMenu('Inserir');
+    const menu = document.getElementById(button('Inserir').getAttribute('aria-controls')!)!;
+    expect(menu).toHaveAttribute('role', 'menu');
+    expect(within(menu).getAllByRole('menuitem', { hidden: true }).length).toBeGreaterThan(3);
+    expect(screen.getAllByRole('group', { name: 'Inserção' })).toHaveLength(1);
+  });
+
   it('mostra Inserir, Tabela e as ferramentas; Modelos só com modelos; Mídia só com provedor', () => {
     mount();
     for (const name of [
@@ -389,7 +399,7 @@ describe('busca e troca', () => {
     const editor = setup();
     editor.focus();
     fireEvent.keyDown(editor.content, { key: 'f', ctrlKey: true });
-    const panel = screen.getByRole('search', { name: 'Buscar e substituir' });
+    const panel = screen.getByRole('group', { name: 'Buscar e substituir' });
     expect(panel).toBeVisible();
     const find = within(panel).getByLabelText('Buscar');
     expect(document.activeElement).toBe(find);
@@ -406,7 +416,7 @@ describe('busca e troca', () => {
   it('diferencia maiúsculas quando pedido e diz quando não há resultado', () => {
     const editor = setup();
     fireEvent.keyDown(editor.content, { key: 'f', ctrlKey: true });
-    const panel = screen.getByRole('search');
+    const panel = screen.getByRole('group', { name: 'Buscar e substituir' });
     fireEvent.input(within(panel).getByLabelText('Buscar'), { target: { value: 'Gato' } });
     expect(panel).toHaveTextContent('3 resultados.');
     fireEvent.click(within(panel).getByLabelText('Diferenciar maiúsculas'));
@@ -418,7 +428,7 @@ describe('busca e troca', () => {
   it('Ctrl+H foca o campo de troca; Substituir tudo troca num só passo e Ctrl+Z desfaz', () => {
     const editor = setup();
     fireEvent.keyDown(editor.content, { key: 'h', ctrlKey: true });
-    const panel = screen.getByRole('search');
+    const panel = screen.getByRole('group', { name: 'Buscar e substituir' });
     expect(document.activeElement).toBe(within(panel).getByLabelText('Substituir por'));
     fireEvent.input(within(panel).getByLabelText('Buscar'), { target: { value: 'gato' } });
     fireEvent.input(within(panel).getByLabelText('Substituir por'), { target: { value: 'cão' } });
@@ -430,7 +440,7 @@ describe('busca e troca', () => {
   it('Substituir troca a ocorrência selecionada e passa à próxima', () => {
     const editor = setup();
     fireEvent.keyDown(editor.content, { key: 'f', ctrlKey: true });
-    const panel = screen.getByRole('search');
+    const panel = screen.getByRole('group', { name: 'Buscar e substituir' });
     fireEvent.input(within(panel).getByLabelText('Buscar'), { target: { value: 'gato' } });
     fireEvent.input(within(panel).getByLabelText('Substituir por'), { target: { value: 'X' } });
     const replace = within(panel).getByRole('button', { name: 'Substituir' });
@@ -442,7 +452,7 @@ describe('busca e troca', () => {
   it('Esc fecha o painel, limpa os destaques e devolve o foco ao texto', () => {
     const editor = setup();
     fireEvent.keyDown(editor.content, { key: 'f', ctrlKey: true });
-    const panel = screen.getByRole('search');
+    const panel = screen.getByRole('group', { name: 'Buscar e substituir' });
     fireEvent.input(within(panel).getByLabelText('Buscar'), { target: { value: 'gato' } });
     fireEvent.keyDown(within(panel).getByLabelText('Buscar'), { key: 'Escape' });
     expect(panel).not.toBeVisible();
@@ -501,8 +511,7 @@ describe('tela cheia', () => {
     fireEvent.click(button('Tela cheia'));
     expect(editor.element).toHaveAttribute('data-fullscreen');
     expect(document.documentElement).toHaveAttribute('data-eds-editor-fullscreen');
-    const exit = button('Sair da tela cheia');
-    expect(exit).toHaveAttribute('aria-pressed', 'true');
+    expect(button('Tela cheia')).toHaveAttribute('aria-pressed', 'true');
     editor.focus();
     fireEvent.keyDown(editor.content, { key: 'Escape' });
     expect(editor.element).not.toHaveAttribute('data-fullscreen');
@@ -519,10 +528,36 @@ describe('tela cheia', () => {
     expect(editor.element).toHaveAttribute('data-fullscreen');
   });
 
-  it('destruir o editor em tela cheia solta a rolagem da página', () => {
+  it('deixa o resto da página inerte (sem desfazer o que já era) e solta ao sair', () => {
+    const before = document.createElement('button');
+    const already = document.createElement('div');
+    already.setAttribute('inert', '');
+    document.body.append(before, already);
     const editor = mount();
     fireEvent.click(button('Tela cheia'));
+    expect(before).toHaveAttribute('inert');
+    expect(editor.element).not.toHaveAttribute('inert');
+    fireEvent.click(button('Tela cheia'));
+    expect(before).not.toHaveAttribute('inert');
+    expect(already).toHaveAttribute('inert');
+  });
+
+  it('Esc na barra de ferramentas também sai da tela cheia', () => {
+    const editor = mount();
+    fireEvent.click(button('Tela cheia'));
+    fireEvent.keyDown(button('Negrito'), { key: 'Escape' });
+    expect(editor.element).not.toHaveAttribute('data-fullscreen');
+    expect(document.activeElement).toBe(button('Tela cheia'));
+  });
+
+  it('destruir o editor em tela cheia solta a página (inerte e rolagem)', () => {
+    const other = document.createElement('p');
+    document.body.append(other);
+    const editor = mount();
+    fireEvent.click(button('Tela cheia'));
+    expect(other).toHaveAttribute('inert');
     editor.destroy();
+    expect(other).not.toHaveAttribute('inert');
     expect(document.documentElement).not.toHaveAttribute('data-eds-editor-fullscreen');
   });
 });

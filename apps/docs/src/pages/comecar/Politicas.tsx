@@ -5,7 +5,7 @@ import { REPOSITORY_URL } from '../../site';
 
 /**
  * Políticas públicas do projeto: versionamento, depreciação, navegadores, suporte e estabilidade.
- * Os prazos de suporte e de resposta a falhas de segurança são uma proposta da mantenedora.
+ * Prazos de suporte e de resposta a falhas de segurança confirmados pela mantenedora (28/11/2026).
  */
 export default function Politicas() {
   return (

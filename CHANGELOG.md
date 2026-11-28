@@ -2,6 +2,32 @@
 
 Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `@efds-ui/core`, `@efds-ui/themes`, `@efds-ui/react`, `@efds-ui/icons`, `@efds-ui/behavior` e `@efds-ui/editor`.
 
+## 1.2.0 (não publicada)
+
+Versão menor, sem quebra de API pública. Duas mudanças de comportamento padrão estão em "Alterado".
+
+### Novidades
+
+- **Editor: edição Completa** (`preset="full"` no código e no React, `data-eds-editor="full"` no HTML), gratuita e MIT, no mesmo `@efds-ui/editor`. A Básica continua o padrão e não mudou.
+  - Imagens por URL ou enviadas ao endereço do próprio sistema (só se configurado: `images.uploadUrl` ou `images.upload`), com legenda (`figure`/`figcaption`), texto alternativo obrigatório ou marcação de decorativa, `srcset`/`sizes`, redução acima de 1920 px no navegador e corte com o cortador de imagem existente. SVG nunca é aceito; `src` só http(s) ou relativo.
+  - Mídia incorporada com lista de provedores permitidos **vazia por padrão** (YouTube e Vimeo prontos, provedores próprios aceitos): `iframe` com `sandbox`, `title` obrigatório, `loading="lazy"` e `referrerpolicy`; YouTube pelo domínio `youtube-nocookie` e Vimeo com `dnt=1`. No editor aparece só um espaço reservado, sem chamar o provedor.
+  - Tabela avançada (mesclar e dividir células, alinhar célula, alternar cabeçalho, legenda), bloco de código e edição do código-fonte (o HTML volta pelo esquema), busca e troca (Ctrl+F e Ctrl+H, contagem anunciada, "Substituir tudo" em um passo do desfazer), modelos fornecidos pelo autor, colunas (2 e 3, empilham sozinhas), caracteres especiais (grade navegável por setas), tela cheia sem a Fullscreen API, Markdown (importar e exportar, sem dependência), contador de palavras e caracteres e colar do Word com limpeza.
+  - API: opções `images`, `embeds`, `templates` e `counter` (React e atributos `data-eds-editor-*`); `sanitizeHtml(html, { preset, embeds })`, `createFullSchema`, `docToMarkdown`, `markdownToHtml`, `getMarkdown()` e `setMarkdown()`.
+  - Core: `.eds-prose-columns-2|3`, `.eds-prose-embed` e estilos de `figure`, `figcaption`, `pre` e `caption` no conteúdo.
+  - O servidor continua responsável por sanitizar o HTML salvo: inclua `figure`, `figcaption`, `img`, `pre`, `code`, `caption`, `div.eds-prose-*` e `iframe` só dos hosts permitidos.
+  - `@efds-ui/editor` passa a depender de `@efds-ui/behavior` (cortador de imagem). O `eds-editor.js` cresce cerca de 22 kB gzip (de 89 kB para 108 kB).
+- **Dropdown em modo menu (opcional).** Padrão APG Menu Button, sem mudar o padrão disclosure: `role="menu"` com `menuitem`, `menuitemcheckbox` e `menuitemradio`, setas com volta, Home/End, digitar para achar o item (sem acento nem caixa), Tab e Esc fecham, foco no primeiro item ao abrir e de volta ao gatilho ao fechar. Itens `aria-disabled` seguem focáveis por seta e não agem. HTML: `data-eds-menu` no `.eds-dropdown` (só no `eds-behavior.js` completo e no ESM; no `eds-behavior-core.js` o atributo fica inerte e o menu funciona como disclosure). React: `<Dropdown menu>`, `DropdownItem kind="checkbox|radio" checked onCheckedChange` e o novo `DropdownGroup label`. Evento `eds:dropdown-select` (`detail.item`, `detail.checked`). CSS: `.eds-dropdown-label` e marca nos itens `[aria-checked="true"]`.
+- **Calendário com dois meses lado a lado.** O DateRangePicker mostra dois meses a partir de 768 px de largura da janela e um só em tela estreita; o DatePicker continua com um mês e liga dois por opção. HTML: `data-eds-months="1|2"` no `.eds-datepicker`; React: `months={1|2}`. Cada mês tem cabeçalho e grade próprios, nomeados pelo título; as setas atravessam de um mês para o outro, PageUp/PageDown movem os dois painéis juntos, o foco é único e a faixa do período continua entre os meses. Core: `.eds-calendar-months > .eds-calendar-month`, `data-months` no `.eds-calendar`.
+
+### Alterado
+
+- O DateRangePicker abre com dois meses por padrão em janelas de 768 px ou mais. Para manter um mês: `data-eds-months="1"` ou `months={1}`. O markup do calendário ganhou os contêineres `.eds-calendar-months > .eds-calendar-month` (com um mês, a aparência é a mesma).
+- `eds-behavior-core.js` não inclui mais o filtro por coluna da Table (`form[data-eds-column-filter]` e os chips `ul[data-eds-table-chips]`): ele fica só no `eds-behavior.js` completo e no ESM. O core cai de cerca de 78,0 kB para 75,8 kB (gzip). Quem usa o core com filtro por coluna deve passar ao completo.
+
+### Interno
+
+- O autocompletar do Lookup, o Combobox e o MultiSelect passam a compartilhar o núcleo de lista e popup (behavior e React). Sem mudança de API, classes ou atributos.
+
 ## 1.1.0 (28/11/2026)
 
 Versão menor: só acréscimos e correções, sem quebra de API. O visualizador e o gerenciador de arquivos entram como **experimentais**.

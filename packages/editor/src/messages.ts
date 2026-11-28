@@ -148,6 +148,12 @@ export interface EditorTexts {
   /** `{degrees}`. */
   cropRotated: string;
   cropRestored: string;
+  /** Mover a imagem (alternativa ao arraste) e os quatro sentidos. */
+  cropPan: string;
+  cropPanLeft: string;
+  cropPanUp: string;
+  cropPanDown: string;
+  cropPanRight: string;
   /** Mídia incorporada. */
   embedDialogTitle: string;
   embedUrl: string;
@@ -345,6 +351,11 @@ export const defaultMessages: EditorTexts = {
   cropZoomStatus: 'Zoom {percent}%.',
   cropRotated: 'Girada {degrees}°.',
   cropRestored: 'Restaurado.',
+  cropPan: 'Mover imagem',
+  cropPanLeft: 'Mover para a esquerda',
+  cropPanUp: 'Mover para cima',
+  cropPanDown: 'Mover para baixo',
+  cropPanRight: 'Mover para a direita',
   embedDialogTitle: 'Mídia incorporada',
   embedUrl: 'Endereço da mídia',
   embedTitle: 'Título (descreve o conteúdo)',

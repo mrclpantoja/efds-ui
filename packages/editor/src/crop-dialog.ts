@@ -131,12 +131,12 @@ export async function openCropDialog(
     const pan = doc.createElement('div');
     pan.className = 'eds-cropper-pan';
     pan.setAttribute('role', 'group');
-    pan.setAttribute('aria-label', t.cropArea);
+    pan.setAttribute('aria-label', t.cropPan);
     pan.append(
-      control('pan-left', '←', 'left', true),
-      control('pan-up', '↑', 'up', true),
-      control('pan-down', '↓', 'down', true),
-      control('pan-right', '→', 'right', true),
+      control('pan-left', t.cropPanLeft, 'left', true),
+      control('pan-up', t.cropPanUp, 'up', true),
+      control('pan-down', t.cropPanDown, 'down', true),
+      control('pan-right', t.cropPanRight, 'right', true),
     );
     controls.append(
       control('zoom-out', t.cropZoomOut, 'zoomOut'),

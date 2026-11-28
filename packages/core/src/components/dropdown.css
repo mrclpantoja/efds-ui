@@ -145,10 +145,11 @@
   }
 
   .eds-dropdown-item[role='menuitemradio'][aria-checked='true']::after {
+    box-sizing: border-box;
     inline-size: 0.5em;
     block-size: 0.5em;
+    border: 0.25em solid currentColor; /* borda, não fundo: sobrevive a forced-colors */
     border-radius: var(--eds-radius-full);
-    background: currentColor;
   }
 
   /* Rótulo de grupo no menu (não é item nem foco). */

@@ -128,4 +128,18 @@ describe('Dropdown em modo menu', () => {
     expect(onCheckedChange).toHaveBeenCalledWith(true);
     expect(hide).not.toHaveBeenCalled();
   });
+
+  it('link desabilitado segue menuitem (não vira role=link) e fica fora da ordem de Tab', () => {
+    render(
+      <Dropdown menu trigger={<Button>Ações</Button>}>
+        <DropdownItem href="/a" disabled>
+          Abrir
+        </DropdownItem>
+      </Dropdown>,
+    );
+    const item = screen.getByRole('menuitem', { name: 'Abrir', hidden: true });
+    expect(item).toHaveAttribute('aria-disabled', 'true');
+    expect(item).toHaveAttribute('tabindex', '-1');
+    expect(screen.queryByRole('link', { hidden: true })).toBeNull();
+  });
 });

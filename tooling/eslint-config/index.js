@@ -12,6 +12,7 @@ export default tseslint.config(
       '**/coverage/**',
       'documentos do projeto/**',
       'templates/*/html/vendor/**',
+      'examples/**/vendor/**',
     ],
   },
   js.configs.recommended,

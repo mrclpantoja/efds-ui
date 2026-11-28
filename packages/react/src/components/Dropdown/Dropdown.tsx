@@ -278,8 +278,11 @@ export const DropdownItem = forwardRef<HTMLElement, DropdownItemImplProps>(funct
       : {}),
     ...(isLink
       ? disabled
-        ? // Sem href o <a> não é focável nem link: role + tabIndex mantêm o item alcançável.
-          { role: 'link', tabIndex: 0 }
+        ? // Sem href o <a> não é focável nem link: role + tabIndex mantêm o item alcançável (no
+          // modo menu ele segue menuitem, com foco por setas).
+          inMenu
+          ? {}
+          : { role: 'link', tabIndex: 0 }
         : { href }
       : {
           type: 'button',

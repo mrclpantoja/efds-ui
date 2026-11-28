@@ -6,14 +6,28 @@ import { abrirExemplo, camadas } from '../support/docs.ts';
  * exemplo HTML (behavior) e no exemplo React.
  */
 const ROTA = '/componentes/table-avancada';
-const FIREFOX_CRASH = 'Firefox do Playwright: Page crashed ao ler o texto do exemplo';
 
 const cabecalhos = (bloco: Locator) => bloco.getByRole('columnheader');
-const ordem = async (bloco: Locator): Promise<string[]> =>
-  (await cabecalhos(bloco).evaluateAll((els) => els.map((el) => el.textContent ?? ''))).map((t) =>
-    t.replace(/\s+/g, ' ').trim(),
-  );
-const posicao = (nomes: string[], nome: string) => nomes.findIndex((n) => n.startsWith(nome));
+/** Texto que começa com `nome` (os nomes dos exemplos não têm caracteres especiais de regex). */
+const comeca = (nome: string) => new RegExp(`^\\s*${nome}`);
+
+/**
+ * Posição do cabeçalho cujo texto começa com `nome`. Sem `evaluateAll`: o Firefox do Playwright
+ * derrubava a aba ("Page crashed") ao ler o texto destes exemplos; `filter({ hasText })` não derruba.
+ */
+async function posicao(bloco: Locator, nome: string): Promise<number> {
+  const total = await cabecalhos(bloco).count();
+  for (let i = 0; i < total; i++) {
+    if (
+      (await cabecalhos(bloco)
+        .nth(i)
+        .filter({ hasText: comeca(nome) })
+        .count()) > 0
+    )
+      return i;
+  }
+  return -1;
+}
 const linhasVisiveis = (bloco: Locator) => bloco.locator('tbody tr:visible');
 
 /** O popover abre junto do gatilho: a menos de 16 px dele e com uma borda lateral alinhada. */
@@ -34,10 +48,6 @@ async function esperarJuntoDe(gatilho: Locator, popover: Locator): Promise<void>
 
 for (const camada of camadas) {
   test.describe(`Table avançada (${camada})`, () => {
-    test.beforeEach(({ browserName }) => {
-      test.fixme(browserName === 'firefox', FIREFOX_CRASH);
-    });
-
     test('ordenação múltipla: Shift+clique e Shift+Enter acrescentam, só o primário leva aria-sort', async ({
       page,
     }) => {
@@ -102,12 +112,10 @@ for (const camada of camadas) {
       await expect(page.getByRole('dialog', { name: /Filtrar Cliente/ })).toBeHidden();
       await expect(botao).toBeFocused();
       await expect(botao).toHaveAccessibleName(/filtro ativo/);
-      const textos = await linhasVisiveis(bloco).evaluateAll((els) =>
-        els.map((el) => el.textContent ?? ''),
-      );
-      expect(textos.length).toBeGreaterThan(0);
-      expect(textos.length).toBeLessThan(antes);
-      expect(textos.every((t) => t.includes('Atelier'))).toBe(true);
+      const filtradas = await linhasVisiveis(bloco).count();
+      expect(filtradas).toBeGreaterThan(0);
+      expect(filtradas).toBeLessThan(antes);
+      await expect(linhasVisiveis(bloco).filter({ hasNotText: 'Atelier' })).toHaveCount(0);
 
       // O chip do filtro aplicado remove o filtro e devolve o foco.
       const chip = bloco
@@ -116,7 +124,7 @@ for (const camada of camadas) {
         .first();
       if ((await chip.count()) > 0) {
         await chip.click();
-        await expect.poll(() => linhasVisiveis(bloco).count()).toBeGreaterThan(textos.length - 1);
+        await expect.poll(() => linhasVisiveis(bloco).count()).toBeGreaterThan(filtradas - 1);
       }
     });
 
@@ -131,18 +139,19 @@ for (const camada of camadas) {
         .getByRole('button', { name: /^Ajustar coluna (Fornecedor|Cliente)/ })
         .first();
       const nome = (await alca.getAttribute('aria-label'))?.replace('Ajustar coluna ', '') ?? '';
-      const inicial = await ordem(bloco);
-      const i0 = posicao(inicial, nome);
+      const colunas = await cabecalhos(bloco).count();
+      const i0 = await posicao(bloco, nome);
+      expect(i0).toBeGreaterThanOrEqual(0);
 
       await alca.focus();
       await page.keyboard.press('Space');
       await expect(alca).toHaveAttribute('aria-pressed', 'true');
       await page.keyboard.press('ArrowRight');
       await expect(alca).toBeFocused();
-      const movida = await ordem(bloco);
-      expect(posicao(movida, nome)).toBe(i0 + 1);
+      expect(await posicao(bloco, nome)).toBe(i0 + 1);
       await page.keyboard.press('Escape');
-      expect(await ordem(bloco)).toEqual(inicial);
+      expect(await posicao(bloco, nome)).toBe(i0);
+      await expect(cabecalhos(bloco)).toHaveCount(colunas);
       await expect(alca).toHaveAttribute('aria-pressed', 'false');
       await expect(alca).toBeFocused();
 
@@ -150,14 +159,9 @@ for (const camada of camadas) {
       await page.keyboard.press('Space');
       await page.keyboard.press('ArrowRight');
       await page.keyboard.press('Space');
-      expect(posicao(await ordem(bloco), nome)).toBe(i0 + 1);
-      // A célula do corpo acompanha o cabeçalho (mesma ordem de Tab e de leitura).
-      const celulas = await bloco
-        .locator('tbody tr')
-        .first()
-        .locator('th, td')
-        .evaluateAll((els) => els.map((el) => (el.textContent ?? '').trim()));
-      expect(celulas.length).toBeGreaterThan(3);
+      expect(await posicao(bloco, nome)).toBe(i0 + 1);
+      // A linha do corpo continua com uma célula por coluna.
+      await expect(bloco.locator('tbody tr').first().locator('th, td')).toHaveCount(colunas);
     });
 
     test('colunas: Shift+setas redimensionam', async ({ page }) => {
@@ -198,17 +202,14 @@ for (const camada of camadas) {
       const caixas = painel.getByRole('checkbox');
       const total = await caixas.count();
       expect(total).toBeGreaterThan(3);
-      const nomeColuna = (
-        (await caixas.nth(1).evaluate((el) => el.parentElement?.textContent)) ?? ''
-      ).trim();
-      const visiveisAntes = (await ordem(bloco)).length;
+      const visiveisAntes = await cabecalhos(bloco).count();
 
       await caixas.nth(1).uncheck();
       await expect(caixas.nth(1)).not.toBeChecked();
       await expect
         .poll(async () => await bloco.getByRole('columnheader').count())
         .toBeLessThan(visiveisAntes);
-      expect((await ordem(bloco)).some((t) => t.startsWith(nomeColuna))).toBe(false);
+      await expect(cabecalhos(bloco)).toHaveCount(visiveisAntes - 1);
 
       // Mover pelo painel mantém o foco no botão acionado.
       await painel
@@ -221,7 +222,7 @@ for (const camada of camadas) {
       // Restaurar padrão.
       await painel.getByRole('button', { name: 'Restaurar padrão' }).click();
       await expect(caixas.nth(1)).toBeChecked();
-      await expect.poll(async () => (await ordem(bloco)).length).toBe(visiveisAntes);
+      await expect(cabecalhos(bloco)).toHaveCount(visiveisAntes);
     });
 
     test('colunas: as preferências ficam no localStorage e voltam ao recarregar', async ({
@@ -236,8 +237,9 @@ for (const camada of camadas) {
       await bloco.getByRole('button', { name: 'Colunas', exact: true }).click();
       const painel = page.getByRole('dialog', { name: /Colunas/ });
       const caixa = painel.getByRole('checkbox').nth(1);
-      const nome = ((await caixa.evaluate((el) => el.parentElement?.textContent)) ?? '').trim();
+      const colunas = await cabecalhos(bloco).count();
       await caixa.uncheck();
+      await expect(cabecalhos(bloco)).toHaveCount(colunas - 1);
       await expect
         .poll(() =>
           page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('eds:table:'))),
@@ -250,7 +252,8 @@ for (const camada of camadas) {
         'Colunas fixas, largura, ordem e visibilidade',
         camada,
       );
-      expect((await ordem(depois)).some((t) => t.startsWith(nome))).toBe(false);
+      // A coluna oculta continua oculta depois de recarregar.
+      await expect(cabecalhos(depois)).toHaveCount(colunas - 1);
       // Restaurar padrão apaga a chave.
       await depois.getByRole('button', { name: 'Colunas', exact: true }).click();
       await page
@@ -354,10 +357,6 @@ for (const camada of camadas) {
 }
 
 test.describe('Table avançada: consulta no servidor', () => {
-  test.beforeEach(({ browserName }) => {
-    test.fixme(browserName === 'firefox', FIREFOX_CRASH);
-  });
-
   test('HTML: ordenar, filtrar e paginar emitem eds:table-query sem navegar', async ({ page }) => {
     const bloco = await abrirExemplo(
       page,

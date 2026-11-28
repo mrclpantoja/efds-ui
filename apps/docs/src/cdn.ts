@@ -2,14 +2,14 @@
  * Endereços públicos da versão publicada (npm + jsDelivr), fonte única das páginas de instalação.
  * Ao publicar uma versão nova: trocar VERSION e recalcular os hashes SRI (sha384 do arquivo do CDN).
  */
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 
 const base = (pkg: string) => `https://cdn.jsdelivr.net/npm/@efds-ui/${pkg}@${VERSION}/dist`;
 
 export const cdn = {
   coreCss: {
     url: `${base('core')}/index.css`,
-    sri: 'sha384-4UAeDsdEKIhVbBornCz3x5geUugzeOCr05TOfqK/8tlcWYX/TEnfxw1OXYvyJK60',
+    sri: 'sha384-3ei8KRdVFgU3kXRz1Rj4YMDS8V9w3rg24RJnmKnkRY8o5nlseluS/A2K82yd1keI',
   },
   themesCss: {
     url: `${base('themes')}/index.css`,
@@ -17,15 +17,15 @@ export const cdn = {
   },
   behavior: {
     url: `${base('behavior')}/eds-behavior.js`,
-    sri: 'sha384-7djyhUTLrcyiLlCfHfFKgHiZ2XR0F7FiLPmL81at2sns/mSaGCL0FDuQ2BXuR6cO',
+    sri: 'sha384-L7ufO1njFayxV0GkBVUqzRnG7wdpJgr8DyyOXhgTJgCehEDFAu1Y1+sdHJRsl40J',
   },
   behaviorCore: {
     url: `${base('behavior')}/eds-behavior-core.js`,
-    sri: 'sha384-QLSEmFW1jqAqxTu8rJ+t386kw6Xo/x3386DeZ1UN5KJiAMAM2t54X15iB01xePAa',
+    sri: 'sha384-8QXE9wMEbuG+V8UclIARDFTCubrZgJAeV01vTo/giU+2NWAEPvENMu53UeHVrEg6',
   },
   editor: {
     url: `${base('editor')}/eds-editor.js`,
-    sri: 'sha384-96lHkle0R6axzRVtgh9TAa7QJ9kclLfnrD8hyk165JAFAbziD5CP2rapBvmixlFz',
+    sri: 'sha384-vvVFJUYADDG558xYwpFs+8Y9ljVRpwt2bso8OeJYkRpoLS3PhtwjYRy9j7Edrt+o',
   },
 } as const;
 

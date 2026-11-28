@@ -435,6 +435,9 @@ importers:
 
   packages/editor:
     dependencies:
+      '@efds-ui/behavior':
+        specifier: workspace:*
+        version: link:../behavior
       prosemirror-commands:
         specifier: 'catalog:'
         version: 1.7.2

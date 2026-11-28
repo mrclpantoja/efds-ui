@@ -62,6 +62,152 @@ export interface EditorTexts {
   linkInvalid: string;
   /** Campo obrigatório vazio no envio. */
   required: string;
+  // ---- Edição Completa ----
+  groupTools: string;
+  /** Menu "Inserir". */
+  insertMenu: string;
+  image: string;
+  imageEdit: string;
+  embed: string;
+  embedEdit: string;
+  codeBlock: string;
+  columns2: string;
+  columns3: string;
+  columnsRemove: string;
+  specialChars: string;
+  templates: string;
+  find: string;
+  source: string;
+  markdown: string;
+  fullscreen: string;
+  fullscreenExit: string;
+  tableMerge: string;
+  tableSplit: string;
+  tableHeaderRow: string;
+  tableAlignLeft: string;
+  tableAlignCenter: string;
+  tableAlignRight: string;
+  tableCaption: string;
+  imageInserted: string;
+  imageUpdated: string;
+  embedInserted: string;
+  embedUpdated: string;
+  codeBlockOn: string;
+  codeBlockOff: string;
+  columnsInserted: string;
+  columnsRemoved: string;
+  /** `{name}` = nome do caractere. */
+  charInserted: string;
+  /** `{title}` = título do modelo. */
+  templateInserted: string;
+  cellsMerged: string;
+  cellSplit: string;
+  headerToggled: string;
+  captionUpdated: string;
+  sourceApplied: string;
+  markdownApplied: string;
+  fullscreenOn: string;
+  fullscreenOff: string;
+  dialogClose: string;
+  dialogCancel: string;
+  /** Diálogo da imagem. */
+  imageDialogTitle: string;
+  imageUrl: string;
+  imageFile: string;
+  imageCrop: string;
+  imageAlt: string;
+  imageDecorative: string;
+  imageCaption: string;
+  imageAdvanced: string;
+  imageSrcset: string;
+  imageSizes: string;
+  imageApply: string;
+  imageSourceRequired: string;
+  imageSourceInvalid: string;
+  imageAltRequired: string;
+  imageNotAllowed: string;
+  /** `{size}` = limite. */
+  imageTooBig: string;
+  imageUploading: string;
+  imageUploadFailed: string;
+  /** Cortador. */
+  cropTitle: string;
+  cropAspect: string;
+  cropAspectOriginal: string;
+  cropArea: string;
+  cropHint: string;
+  cropZoom: string;
+  cropZoomIn: string;
+  cropZoomOut: string;
+  cropRotate: string;
+  cropReset: string;
+  cropApply: string;
+  cropFailed: string;
+  /** `{percent}`. */
+  cropZoomStatus: string;
+  /** `{degrees}`. */
+  cropRotated: string;
+  cropRestored: string;
+  /** Mídia incorporada. */
+  embedDialogTitle: string;
+  embedUrl: string;
+  embedTitle: string;
+  embedRatio: string;
+  /** `{names}`. */
+  embedProviders: string;
+  embedUrlRequired: string;
+  /** `{names}`. */
+  embedNotAllowed: string;
+  embedTitleRequired: string;
+  embedApply: string;
+  /** `{title}`: texto do espaço reservado no editor (o iframe só carrega no conteúdo salvo). */
+  embedPlaceholder: string;
+  /** Código-fonte, Markdown e legenda da tabela. */
+  sourceTitle: string;
+  sourceLabel: string;
+  sourceNote: string;
+  sourceApply: string;
+  markdownTitle: string;
+  markdownLabel: string;
+  markdownNote: string;
+  markdownUse: string;
+  markdownDownload: string;
+  markdownOpen: string;
+  tableCaptionTitle: string;
+  tableCaptionLabel: string;
+  tableCaptionApply: string;
+  /** Caracteres especiais. */
+  charsTitle: string;
+  charsGrid: string;
+  charsHint: string;
+  /** Busca e troca. */
+  findPanel: string;
+  findLabel: string;
+  replaceLabel: string;
+  findPrev: string;
+  findNext: string;
+  findReplace: string;
+  findReplaceAll: string;
+  findCase: string;
+  findClose: string;
+  findNone: string;
+  /** `{current}` e `{total}`. */
+  findCount: string;
+  findTotalOne: string;
+  /** `{n}`. */
+  findTotalMany: string;
+  findReplaced: string;
+  findReplacedOne: string;
+  /** `{n}`. */
+  findReplacedMany: string;
+  /** Contador. */
+  counterLabel: string;
+  counterWordsOne: string;
+  /** `{n}`. */
+  counterWordsMany: string;
+  counterCharsOne: string;
+  /** `{n}`. */
+  counterCharsMany: string;
 }
 
 export const defaultMessages: EditorTexts = {
@@ -122,6 +268,131 @@ export const defaultMessages: EditorTexts = {
   linkRequired: 'Informe o endereço do link.',
   linkInvalid: 'Endereço inválido. Use http, https, mailto, tel ou um caminho do próprio site.',
   required: 'Preencha o conteúdo.',
+  groupTools: 'Ferramentas',
+  insertMenu: 'Inserir',
+  image: 'Imagem…',
+  imageEdit: 'Propriedades da imagem…',
+  embed: 'Mídia incorporada…',
+  embedEdit: 'Propriedades da mídia…',
+  codeBlock: 'Bloco de código',
+  columns2: 'Duas colunas',
+  columns3: 'Três colunas',
+  columnsRemove: 'Desfazer colunas',
+  specialChars: 'Caracteres especiais…',
+  templates: 'Modelos',
+  find: 'Buscar e substituir',
+  source: 'Código-fonte',
+  markdown: 'Markdown',
+  fullscreen: 'Tela cheia',
+  fullscreenExit: 'Sair da tela cheia',
+  tableMerge: 'Mesclar células',
+  tableSplit: 'Dividir célula',
+  tableHeaderRow: 'Alternar linha de cabeçalho',
+  tableAlignLeft: 'Alinhar célula à esquerda',
+  tableAlignCenter: 'Centralizar célula',
+  tableAlignRight: 'Alinhar célula à direita',
+  tableCaption: 'Legenda da tabela…',
+  imageInserted: 'Imagem inserida.',
+  imageUpdated: 'Imagem atualizada.',
+  embedInserted: 'Mídia inserida.',
+  embedUpdated: 'Mídia atualizada.',
+  codeBlockOn: 'Bloco de código.',
+  codeBlockOff: 'Parágrafo.',
+  columnsInserted: 'Colunas inseridas.',
+  columnsRemoved: 'Colunas desfeitas.',
+  charInserted: 'Inserido: {name}.',
+  templateInserted: 'Modelo inserido: {title}.',
+  cellsMerged: 'Células mescladas.',
+  cellSplit: 'Célula dividida.',
+  headerToggled: 'Linha de cabeçalho alternada.',
+  captionUpdated: 'Legenda da tabela atualizada.',
+  sourceApplied: 'Código-fonte aplicado.',
+  markdownApplied: 'Markdown aplicado ao conteúdo.',
+  fullscreenOn: 'Tela cheia. Esc para sair.',
+  fullscreenOff: 'Tela cheia desativada.',
+  dialogClose: 'Fechar',
+  dialogCancel: 'Cancelar',
+  imageDialogTitle: 'Imagem',
+  imageUrl: 'Endereço da imagem',
+  imageFile: 'Enviar arquivo',
+  imageCrop: 'Cortar…',
+  imageAlt: 'Texto alternativo',
+  imageDecorative: 'Imagem decorativa (sem descrição)',
+  imageCaption: 'Legenda (opcional)',
+  imageAdvanced: 'Avançado',
+  imageSrcset: 'Variantes responsivas (srcset)',
+  imageSizes: 'Tamanhos (sizes)',
+  imageApply: 'Aplicar',
+  imageSourceRequired: 'Informe o endereço da imagem ou escolha um arquivo.',
+  imageSourceInvalid: 'Endereço inválido. Use http, https ou um caminho do próprio site.',
+  imageAltRequired: 'Descreva a imagem ou marque-a como decorativa.',
+  imageNotAllowed: 'Arquivo não aceito. Use uma imagem JPEG, PNG, WebP ou GIF.',
+  imageTooBig: 'O arquivo passa do limite de {size}.',
+  imageUploading: 'Enviando imagem…',
+  imageUploadFailed: 'Não foi possível enviar a imagem. Tente de novo.',
+  cropTitle: 'Cortar imagem',
+  cropAspect: 'Proporção',
+  cropAspectOriginal: 'Original',
+  cropArea: 'Área de corte',
+  cropHint: 'Arraste a imagem ou use as setas para enquadrar; + e − ampliam.',
+  cropZoom: 'Zoom',
+  cropZoomIn: 'Ampliar',
+  cropZoomOut: 'Reduzir',
+  cropRotate: 'Girar 90°',
+  cropReset: 'Restaurar',
+  cropApply: 'Aplicar corte',
+  cropFailed: 'Não foi possível cortar a imagem.',
+  cropZoomStatus: 'Zoom {percent}%.',
+  cropRotated: 'Girada {degrees}°.',
+  cropRestored: 'Restaurado.',
+  embedDialogTitle: 'Mídia incorporada',
+  embedUrl: 'Endereço da mídia',
+  embedTitle: 'Título (descreve o conteúdo)',
+  embedRatio: 'Proporção',
+  embedProviders: 'Provedores permitidos: {names}.',
+  embedUrlRequired: 'Informe o endereço da mídia.',
+  embedNotAllowed: 'Endereço não permitido. Provedores aceitos: {names}.',
+  embedTitleRequired: 'Informe o título da mídia.',
+  embedApply: 'Aplicar',
+  embedPlaceholder: 'Mídia: {title}',
+  sourceTitle: 'Código-fonte',
+  sourceLabel: 'HTML do conteúdo',
+  sourceNote: 'Ao aplicar, o HTML passa pelo esquema do editor: o que ele não conhece é removido.',
+  sourceApply: 'Aplicar',
+  markdownTitle: 'Markdown',
+  markdownLabel: 'Texto em Markdown',
+  markdownNote:
+    'Ao usar como conteúdo, o texto substitui o documento (Ctrl+Z desfaz). Sublinhado, alinhamento e colunas não existem em Markdown.',
+  markdownUse: 'Usar como conteúdo',
+  markdownDownload: 'Baixar .md',
+  markdownOpen: 'Abrir arquivo .md',
+  tableCaptionTitle: 'Legenda da tabela',
+  tableCaptionLabel: 'Legenda',
+  tableCaptionApply: 'Aplicar',
+  charsTitle: 'Caracteres especiais',
+  charsGrid: 'Caracteres',
+  charsHint: 'Use as setas para escolher e Enter para inserir.',
+  findPanel: 'Buscar e substituir',
+  findLabel: 'Buscar',
+  replaceLabel: 'Substituir por',
+  findPrev: 'Anterior',
+  findNext: 'Próxima',
+  findReplace: 'Substituir',
+  findReplaceAll: 'Substituir tudo',
+  findCase: 'Diferenciar maiúsculas',
+  findClose: 'Fechar busca',
+  findNone: 'Nenhum resultado.',
+  findCount: 'Resultado {current} de {total}.',
+  findTotalOne: '1 resultado.',
+  findTotalMany: '{n} resultados.',
+  findReplaced: 'Substituído.',
+  findReplacedOne: '1 substituição.',
+  findReplacedMany: '{n} substituições.',
+  counterLabel: 'Contagem',
+  counterWordsOne: '{n} palavra',
+  counterWordsMany: '{n} palavras',
+  counterCharsOne: '{n} caractere',
+  counterCharsMany: '{n} caracteres',
 };
 
 let current: EditorTexts = { ...defaultMessages };
@@ -146,4 +417,9 @@ function definedOnly(messages: Partial<EditorTexts>): Partial<EditorTexts> {
     if (typeof value === 'string') out[key] = value;
   }
   return out;
+}
+
+/** Troca `{nome}` pelos valores dados. */
+export function fmt(text: string, values: Record<string, string | number>): string {
+  return text.replace(/\{(\w+)\}/g, (match, key: string) => String(values[key] ?? match));
 }

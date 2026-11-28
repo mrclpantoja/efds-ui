@@ -1,16 +1,39 @@
-import { EditorState } from 'prosemirror-state';
-import { EditorView } from 'prosemirror-view';
+import type { Node as PMNode } from 'prosemirror-model';
+import { EditorState, NodeSelection } from 'prosemirror-state';
+import { EditorView, type NodeView } from 'prosemirror-view';
 import { applyLink, findLink, removeLink } from './commands';
+import {
+  findEmbed,
+  findFigure,
+  insertEmbed,
+  insertImage,
+  insertTemplateContent,
+  insertText,
+  replaceDoc,
+  setTableCaption,
+  currentTableCaption,
+  updateEmbed,
+  updateImage,
+} from './commands-full';
+import { createCounter, type Counter, type CounterOptions } from './counter';
+import { openCharsDialog } from './chars-dialog';
+import { createFindPanel, type FindPanel } from './find-panel';
 import { docToHtml, htmlToDoc, isDocEmpty } from './html';
+import { openEmbedDialog } from './embed-dialog';
+import { policyOf, resolveProviders, type EmbedOptions } from './embed';
+import { canUpload, type EditorImageOptions } from './images';
+import { openImageDialog } from './image-dialog';
 import { createLinkDialog, type LinkDialog } from './link-dialog';
-import { getMessages, type EditorTexts } from './messages';
+import { docToMarkdown, markdownToHtml } from './markdown';
+import { fmt, getMessages, type EditorTexts } from './messages';
 import { prepareClipboardHtml } from './paste';
 import { createPlugins } from './plugins';
-import { basicSchema } from './schema';
+import { schemaFor, type EditorPreset } from './schema';
 import { createAnnouncer } from './status';
-import { createToolbar, type Toolbar } from './toolbar';
+import { openTextDialog } from './text-dialog';
+import { createToolbar, type EditorTemplate, type FullToolbar, type Toolbar } from './toolbar';
 
-export type EditorPreset = 'basic';
+export type { EditorPreset } from './schema';
 
 /** Opções que mudam durante a vida do editor (`update`). */
 export interface EditorDynamicOptions {
@@ -25,6 +48,7 @@ export interface EditorDynamicOptions {
 }
 
 export interface EditorCoreOptions extends EditorDynamicOptions {
+  /** `'basic'` (padrão) ou `'full'` (imagens, mídia, tabela avançada, código, busca, Markdown…). */
   preset?: EditorPreset;
   /** HTML inicial (é limpo pelo esquema). */
   value?: string;
@@ -42,6 +66,14 @@ export interface EditorCoreOptions extends EditorDynamicOptions {
   onChange?: (html: string) => void;
   onFocus?: () => void;
   onBlur?: () => void;
+  /** Edição Completa: envio e tratamento de imagens. Nada é enviado sem `uploadUrl` ou `upload`. */
+  images?: EditorImageOptions;
+  /** Edição Completa: provedores de mídia permitidos. Vazio por padrão (nenhum iframe). */
+  embeds?: EmbedOptions;
+  /** Edição Completa: trechos de HTML que o usuário insere pelo menu "Modelos". */
+  templates?: EditorTemplate[];
+  /** Edição Completa: contador de palavras (padrão ligado). `{ live: true }` anuncia a contagem. */
+  counter?: boolean | CounterOptions;
 }
 
 export interface EditorHandle {
@@ -53,6 +85,10 @@ export interface EditorHandle {
   getHTML: () => string;
   /** Troca o conteúdo (limpo pelo esquema) e zera o histórico. Não dispara `onChange`. */
   setHTML: (html: string) => void;
+  /** O conteúdo em Markdown (CommonMark + tabelas). */
+  getMarkdown: () => string;
+  /** Troca o conteúdo por um Markdown (passa pelo esquema). Não dispara `onChange`. */
+  setMarkdown: (markdown: string) => void;
   focus: () => void;
   update: (options: EditorDynamicOptions) => void;
   /** Grava na hora o que estiver pendente do debounce. */
@@ -62,6 +98,52 @@ export interface EditorHandle {
 
 let uid = 0;
 
+/** Espaço reservado da mídia no editor: o iframe só carrega no conteúdo salvo (nada de rede ao editar). */
+function embedNodeView(messages: EditorTexts) {
+  return (node: PMNode, view: EditorView): NodeView => {
+    const doc = view.dom.ownerDocument;
+    const dom = doc.createElement('div');
+    dom.contentEditable = 'false';
+    const label = doc.createElement('span');
+    label.className = 'eds-editor-embed-label';
+    const paint = (n: PMNode) => {
+      dom.className = `eds-prose-embed eds-prose-embed-${n.attrs.ratio as string} eds-editor-embed`;
+      let host = '';
+      try {
+        host = new URL(n.attrs.src as string).hostname;
+      } catch {
+        host = '';
+      }
+      label.textContent = `${fmt(messages.embedPlaceholder, { title: n.attrs.title as string })}${host ? ` (${host})` : ''}`;
+    };
+    paint(node);
+    dom.append(label);
+    return {
+      dom,
+      update(next) {
+        if (next.type !== node.type) return false;
+        paint(next);
+        return true;
+      },
+      ignoreMutation: () => true,
+    };
+  };
+}
+
+/** Quebra de linha entre blocos, só para o código-fonte ficar legível. */
+const prettyHtml = (html: string) =>
+  html.replace(/(<\/(?:p|h[2-4]|ul|ol|li|table|thead|tbody|tr|figure|pre|div)>)(?=<)/g, '$1\n');
+
+function download(doc: Document, filename: string, type: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = doc.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  // O clique já iniciou a leitura; soltar o endereço logo depois é seguro.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
 /** Monta o editor dentro de `host` (acrescenta `.eds-editor` ao fim dele). */
 export function mountEditor(
   host: HTMLElement,
@@ -70,6 +152,10 @@ export function mountEditor(
 ): EditorHandle {
   const doc = host.ownerDocument;
   const messages = getMessages(options.messages);
+  const preset: EditorPreset = options.preset ?? 'basic';
+  const isFull = preset === 'full';
+  const providers = isFull ? resolveProviders(options.embeds) : [];
+  const schema = schemaFor(preset, policyOf(providers));
   const contentId = options.id ?? `eds-editor-content-${++uid}`;
   const state = {
     disabled: options.disabled ?? false,
@@ -83,7 +169,7 @@ export function mountEditor(
 
   const root = doc.createElement('div');
   root.className = 'eds-editor';
-  root.setAttribute('data-preset', options.preset ?? 'basic');
+  root.setAttribute('data-preset', preset);
   const content = doc.createElement('div');
   content.className = 'eds-editor-content eds-prose';
   content.id = contentId;
@@ -94,9 +180,12 @@ export function mountEditor(
 
   let toolbar: Toolbar | null = null;
   let linkDialog: LinkDialog | null = null;
+  let findPanel: FindPanel | null = null;
+  let counter: Counter | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let dirty = false;
   let destroyed = false;
+  let fullscreen = false;
   const debounceMs = options.debounce ?? 150;
 
   const editable = () => !state.disabled && !state.readOnly;
@@ -114,6 +203,8 @@ export function mountEditor(
     if (state.rows && state.rows > 0) root.style.setProperty('--_editor-rows', String(state.rows));
     else root.style.removeProperty('--_editor-rows');
     toolbar?.setDisabled(state.disabled || state.readOnly);
+    findPanel?.setEditable(editable());
+    if (!editable()) findPanel?.close();
   };
 
   const emit = () => {
@@ -169,26 +260,226 @@ export function mountEditor(
     return attrs;
   };
 
-  const plugins = createPlugins({
-    onLink: openLink,
-    onToolbar: () => {
-      if (!state.disabled && !state.readOnly) toolbar?.focusActive();
-    },
-  });
+  // ---- Edição Completa: ações das barras e diálogos --------------------------------------
+  const refocus = () => view.focus();
+  const say = announcer.say;
 
-  const initial = htmlToDoc(options.value ?? '');
+  const openImage = (preFile?: File) => {
+    if (!editable()) return;
+    const found = findFigure(view.state);
+    openImageDialog(
+      { host: root, messages, images: options.images, onClose: refocus },
+      found,
+      ({ attrs, caption }) => {
+        if (found) updateImage(found.pos, attrs, caption)(view.state, view.dispatch);
+        else insertImage(attrs, caption)(view.state, view.dispatch);
+        say(found ? messages.imageUpdated : messages.imageInserted);
+      },
+      preFile,
+    );
+  };
+
+  const openEmbed = () => {
+    if (!editable() || providers.length === 0) return;
+    const found = findEmbed(view.state);
+    openEmbedDialog(
+      { host: root, messages, providers, onClose: refocus },
+      found?.attrs ?? null,
+      (attrs) => {
+        if (found) updateEmbed(found.pos, attrs)(view.state, view.dispatch);
+        else insertEmbed(attrs)(view.state, view.dispatch);
+        say(found ? messages.embedUpdated : messages.embedInserted);
+      },
+    );
+  };
+
+  const openChars = () => {
+    if (!editable()) return;
+    openCharsDialog({ host: root, messages, onClose: refocus }, (char, name) => {
+      insertText(char)(view.state, view.dispatch);
+      say(fmt(messages.charInserted, { name }));
+    });
+  };
+
+  const openSource = () => {
+    if (!editable()) return;
+    openTextDialog({
+      host: root,
+      title: messages.sourceTitle,
+      label: messages.sourceLabel,
+      note: messages.sourceNote,
+      value: prettyHtml(docToHtml(view.state.doc)),
+      mono: true,
+      cancelLabel: messages.dialogCancel,
+      onClose: refocus,
+      buttons: [
+        {
+          label: messages.sourceApply,
+          kind: 'primary',
+          run(value) {
+            replaceDoc(htmlToDoc(value, schema))(view.state, view.dispatch);
+            say(messages.sourceApplied);
+            return true;
+          },
+        },
+      ],
+    });
+  };
+
+  const openMarkdown = () => {
+    if (!editable()) return;
+    openTextDialog({
+      host: root,
+      title: messages.markdownTitle,
+      label: messages.markdownLabel,
+      note: messages.markdownNote,
+      value: docToMarkdown(view.state.doc),
+      mono: true,
+      cancelLabel: messages.dialogCancel,
+      onClose: refocus,
+      extraBody(body, set) {
+        const input = doc.createElement('input');
+        input.type = 'file';
+        input.accept = '.md,.markdown,text/markdown,text/plain';
+        input.className = 'eds-input';
+        input.setAttribute('aria-label', messages.markdownOpen);
+        input.addEventListener('change', () => {
+          const file = input.files?.[0];
+          if (file) void file.text().then(set);
+        });
+        body.append(input);
+      },
+      buttons: [
+        {
+          label: messages.markdownUse,
+          kind: 'primary',
+          run(value) {
+            replaceDoc(htmlToDoc(markdownToHtml(value), schema))(view.state, view.dispatch);
+            say(messages.markdownApplied);
+            return true;
+          },
+        },
+        {
+          label: messages.markdownDownload,
+          kind: 'tertiary',
+          extra: true,
+          run(value) {
+            download(doc, 'conteudo.md', 'text/markdown;charset=utf-8', value);
+          },
+        },
+      ],
+    });
+  };
+
+  const openTableCaption = () => {
+    if (!editable()) return;
+    openTextDialog({
+      host: root,
+      title: messages.tableCaptionTitle,
+      label: messages.tableCaptionLabel,
+      value: currentTableCaption(view.state) ?? '',
+      singleLine: true,
+      cancelLabel: messages.dialogCancel,
+      onClose: refocus,
+      buttons: [
+        {
+          label: messages.tableCaptionApply,
+          kind: 'primary',
+          run(value) {
+            setTableCaption(value)(view.state, view.dispatch);
+            say(messages.captionUpdated);
+            return true;
+          },
+        },
+      ],
+    });
+  };
+
+  const insertTemplate = (template: EditorTemplate): boolean =>
+    insertTemplateContent(htmlToDoc(template.html, schema).content)(view.state, view.dispatch);
+
+  const setFullscreen = (on: boolean) => {
+    if (fullscreen === on) return;
+    fullscreen = on;
+    if (on) {
+      root.setAttribute('data-fullscreen', '');
+      doc.documentElement.setAttribute('data-eds-editor-fullscreen', '');
+    } else {
+      root.removeAttribute('data-fullscreen');
+      doc.documentElement.removeAttribute('data-eds-editor-fullscreen');
+    }
+    toolbar?.update(view.state);
+    say(on ? messages.fullscreenOn : messages.fullscreenOff);
+    if (!on) root.querySelector<HTMLElement>('[data-part="fullscreen"]')?.focus();
+  };
+
+  const fullActions: FullToolbar | undefined = isFull
+    ? {
+        hasEmbeds: providers.length > 0,
+        templates: options.templates ?? [],
+        openImage: () => openImage(),
+        openEmbed,
+        openChars,
+        openFind: () => findPanel?.open('find'),
+        openSource,
+        openMarkdown,
+        openTableCaption,
+        insertTemplate,
+        toggleFullscreen: () => setFullscreen(!fullscreen),
+        isFullscreen: () => fullscreen,
+      }
+    : undefined;
+
+  const plugins = createPlugins(
+    {
+      onLink: openLink,
+      onToolbar: () => {
+        if (!state.disabled && !state.readOnly) toolbar?.focusActive();
+      },
+      onImage: () => openImage(),
+      onImageFiles(files) {
+        if (!editable() || !canUpload(options.images)) return false;
+        openImage(files[0]);
+        return true;
+      },
+    },
+    schema,
+  );
+
+  const initial = htmlToDoc(options.value ?? '', schema);
   const view: EditorView = new EditorView(
     { mount: content },
     {
-      state: EditorState.create({ schema: basicSchema, doc: initial, plugins }),
+      state: EditorState.create({ schema, doc: initial, plugins }),
       editable,
       attributes,
-      transformPastedHTML: prepareClipboardHtml,
+      transformPastedHTML: (html) => prepareClipboardHtml(html, { office: isFull }),
+      nodeViews: isFull ? { embed: embedNodeView(messages) } : undefined,
+      handleDoubleClickOn(_view, _pos, node, nodePos) {
+        if (!editable() || !isFull) return false;
+        if (node.type.name === 'image') {
+          const figure = findFigureAt(nodePos);
+          if (figure !== null) {
+            view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, figure)));
+            openImage();
+            return true;
+          }
+        } else if (node.type.name === 'embed') {
+          view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)));
+          openEmbed();
+          return true;
+        }
+        return false;
+      },
       dispatchTransaction(tr) {
         const next = view.state.apply(tr);
         view.updateState(next);
         toolbar?.update(next);
-        if (tr.docChanged) scheduleChange();
+        if (tr.docChanged) {
+          scheduleChange();
+          counter?.update(next.doc);
+        }
+        findPanel?.refresh();
       },
       handleDOMEvents: {
         focus: () => {
@@ -204,12 +495,22 @@ export function mountEditor(
     },
   );
 
+  /** Posição do `figure` que contém a imagem em `imagePos`. */
+  function findFigureAt(imagePos: number): number | null {
+    const $pos = view.state.doc.resolve(imagePos);
+    for (let d = $pos.depth; d >= 0; d--) {
+      if ($pos.node(d).type.name === 'figure') return $pos.before(d);
+    }
+    return null;
+  }
+
   toolbar = createToolbar({
     view,
     messages,
     contentId,
     announce: announcer.say,
     openLinkDialog: openLink,
+    full: fullActions,
   });
   linkDialog = createLinkDialog(root, messages, {
     onApply(href, text) {
@@ -226,28 +527,69 @@ export function mountEditor(
   });
 
   root.prepend(toolbar.el);
-  root.append(content, status);
+  if (isFull) {
+    findPanel = createFindPanel(view, messages, () => view.focus());
+    toolbar.el.after(findPanel.el);
+    const counterOptions: CounterOptions | false =
+      options.counter === false
+        ? false
+        : typeof options.counter === 'object'
+          ? options.counter
+          : {};
+    if (counterOptions) {
+      counter = createCounter(doc, messages, counterOptions);
+      counter.update(view.state.doc);
+    }
+  }
+  root.append(content);
+  if (counter) root.append(counter.el);
+  root.append(status);
+
+  // Ctrl+F / Ctrl+H dentro do editor abrem a busca (fora dele, o navegador segue com a dele);
+  // Esc sai da tela cheia.
+  const onRootKeydown = (event: KeyboardEvent) => {
+    if (!isFull || !(event.target instanceof Element)) return;
+    const inDialog = event.target.closest('dialog') !== null;
+    const mod = event.ctrlKey || event.metaKey;
+    if (mod && !event.altKey && !event.shiftKey && !inDialog && editable()) {
+      const key = event.key.toLowerCase();
+      if (key === 'f' || key === 'h') {
+        event.preventDefault();
+        findPanel?.open(key === 'f' ? 'find' : 'replace');
+        return;
+      }
+    }
+    // Esc no texto sai da tela cheia (captura: o ProseMirror usaria o Esc para selecionar o bloco pai).
+    if (event.key === 'Escape' && fullscreen && event.target.closest('.eds-editor-content')) {
+      event.preventDefault();
+      event.stopPropagation();
+      setFullscreen(false);
+    }
+  };
+  root.addEventListener('keydown', onRootKeydown, true);
+
   if (place) place.after.after(root);
   else host.append(root);
   syncShell();
   toolbar.update(view.state);
+
+  const replaceState = (next: PMNode) => {
+    const fresh = EditorState.create({ schema, doc: next, plugins });
+    dirty = false;
+    if (timer) clearTimeout(timer);
+    view.updateState(fresh);
+    toolbar?.update(fresh);
+    counter?.update(fresh.doc);
+  };
 
   return {
     element: root,
     content,
     view,
     getHTML: () => docToHtml(view.state.doc),
-    setHTML(html) {
-      const next = EditorState.create({
-        schema: basicSchema,
-        doc: htmlToDoc(html),
-        plugins,
-      });
-      dirty = false;
-      if (timer) clearTimeout(timer);
-      view.updateState(next);
-      toolbar?.update(next);
-    },
+    setHTML: (html) => replaceState(htmlToDoc(html, schema)),
+    getMarkdown: () => docToMarkdown(view.state.doc),
+    setMarkdown: (markdown) => replaceState(htmlToDoc(markdownToHtml(markdown), schema)),
     focus: () => view.focus(),
     update(next) {
       Object.assign(
@@ -262,9 +604,13 @@ export function mountEditor(
       if (destroyed) return;
       destroyed = true;
       if (timer) clearTimeout(timer);
+      if (fullscreen) doc.documentElement.removeAttribute('data-eds-editor-fullscreen');
+      root.removeEventListener('keydown', onRootKeydown, true);
       announcer.dispose();
       toolbar?.destroy();
       linkDialog?.destroy();
+      findPanel?.destroy();
+      counter?.destroy();
       view.destroy();
       root.remove();
     },

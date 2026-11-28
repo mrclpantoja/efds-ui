@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 
-// ESM com duas entradas: `index` (núcleo vanilla) e `react/index` (wrapper). ProseMirror e React
+// ESM com duas entradas: `index` (núcleo vanilla) e `react/index` (wrapper). ProseMirror, @efds-ui/behavior e React
 // ficam externos (dependências do pacote); o IIFE para <script> leva tudo (vite.iife.config.ts).
 export default defineConfig({
   build: {
@@ -10,7 +10,7 @@ export default defineConfig({
       fileName: (_format, name) => `${name}.js`,
     },
     rolldownOptions: {
-      external: [/^prosemirror-/, 'react', 'react-dom', 'react/jsx-runtime'],
+      external: [/^prosemirror-/, /^@efds-ui\//, 'react', 'react-dom', 'react/jsx-runtime'],
     },
   },
 });

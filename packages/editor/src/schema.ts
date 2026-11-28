@@ -6,6 +6,7 @@ import {
   type NodeSpec,
 } from 'prosemirror-model';
 import { tableNodes } from 'prosemirror-tables';
+import { isAllowedEmbed, normalizeSrcset, safeImageSrc, type EmbedPolicy } from './embed';
 import { safeHref } from './url';
 
 export type Align = 'left' | 'center' | 'right' | 'justify';
@@ -34,11 +35,11 @@ function headingRule(tag: string, level: number) {
   return { tag, getAttrs: (dom: HTMLElement) => ({ level, align: alignFromDom(dom) }) };
 }
 
-const nodes: Record<string, NodeSpec> = {
+const baseNodes: Record<string, NodeSpec> = {
   doc: { content: 'block+' },
   paragraph: {
     content: 'inline*',
-    group: 'block',
+    group: 'block content_block',
     attrs: { align: { default: 'left' } },
     parseDOM: [{ tag: 'p', getAttrs: (dom) => blockAttrs(dom) }],
     toDOM(node: PMNode): DOMOutputSpec {
@@ -48,7 +49,7 @@ const nodes: Record<string, NodeSpec> = {
   },
   heading: {
     content: 'inline*',
-    group: 'block',
+    group: 'block content_block',
     defining: true,
     attrs: { level: { default: 2 }, align: { default: 'left' } },
     // H1 não existe no conteúdo (o da página é do aplicativo): h1 e h2 viram título 2.
@@ -68,13 +69,13 @@ const nodes: Record<string, NodeSpec> = {
   },
   bullet_list: {
     content: 'list_item+',
-    group: 'block',
+    group: 'block content_block',
     parseDOM: [{ tag: 'ul' }],
     toDOM: () => ['ul', 0],
   },
   ordered_list: {
     content: 'list_item+',
-    group: 'block',
+    group: 'block content_block',
     parseDOM: [{ tag: 'ol' }],
     toDOM: () => ['ol', 0],
   },
@@ -98,7 +99,7 @@ const MONO_STYLE = /\b(courier|consolas|monaco|menlo|monospace|lucida console)\b
 
 const isBold = (value: string) => /^(bold(er)?|[5-9]\d{2,})$/.test(value);
 
-const marks: Record<string, MarkSpec> = {
+const baseMarks: Record<string, MarkSpec> = {
   link: {
     attrs: { href: {}, target: { default: null } },
     inclusive: false,
@@ -179,21 +180,233 @@ const marks: Record<string, MarkSpec> = {
   },
 };
 
-const table = tableNodes({
-  tableGroup: 'block',
-  cellContent: 'paragraph+',
-  cellAttributes: {},
-});
+export type EditorPreset = 'basic' | 'full';
 
 /** Sem mesclar células: `colspan`/`rowspan` vindos de HTML colado são ignorados. */
 const plainCell = (tag: string) => [
   { tag, getAttrs: () => ({ colspan: 1, rowspan: 1, colwidth: null }) },
 ];
-table.table_cell = { ...table.table_cell, parseDOM: plainCell('td') };
-table.table_header = { ...table.table_header, parseDOM: plainCell('th') };
+
+function basicTable(): Record<string, NodeSpec> {
+  const table = tableNodes({
+    tableGroup: 'block content_block',
+    cellContent: 'paragraph+',
+    cellAttributes: {},
+  });
+  table.table_cell = { ...table.table_cell, parseDOM: plainCell('td') };
+  table.table_header = { ...table.table_header, parseDOM: plainCell('th') };
+  return table;
+}
+
+/** Tabela da edição Completa: mescla, alinhamento por célula e legenda (`<caption>`). */
+function fullTable(): Record<string, NodeSpec> {
+  const table = tableNodes({
+    tableGroup: 'block content_block',
+    cellContent: 'paragraph+',
+    cellAttributes: {
+      align: {
+        default: 'left',
+        getFromDOM: (dom) => alignFromDom(dom),
+        setDOMAttr(value, attrs) {
+          if (value && value !== 'left') attrs.class = `${ALIGN_CLASS}${value as string}`;
+        },
+      },
+    },
+  });
+  table.table = {
+    ...table.table,
+    attrs: { caption: { default: null } },
+    parseDOM: [
+      {
+        tag: 'table',
+        getAttrs(dom) {
+          const caption = dom.querySelector(':scope > caption')?.textContent?.trim();
+          return { caption: caption || null };
+        },
+      },
+      // O texto da legenda vai para o atributo; o elemento em si não vira conteúdo.
+      { tag: 'caption', ignore: true },
+    ],
+    toDOM(node: PMNode): DOMOutputSpec {
+      const caption = node.attrs.caption as string | null;
+      return caption ? ['table', ['caption', caption], ['tbody', 0]] : ['table', ['tbody', 0]];
+    },
+  };
+  return table;
+}
+
+export const EMBED_RATIOS = ['16x9', '4x3', '1x1'] as const;
+export type EmbedRatio = (typeof EMBED_RATIOS)[number];
+export const EMBED_SANDBOX = 'allow-scripts allow-same-origin allow-presentation allow-popups';
+export const EMBED_REFERRER_POLICY = 'strict-origin-when-cross-origin';
+
+function positiveInt(value: string | null): number | null {
+  if (!value || !/^\d{1,5}$/.test(value)) return null;
+  const n = Number(value);
+  return n > 0 ? n : null;
+}
+
+function fullNodes(policy: EmbedPolicy): Record<string, NodeSpec> {
+  const embedAttrs = (src: string | null, title: string | null, dom: HTMLElement) => {
+    const safe = isAllowedEmbed(src, policy);
+    // Sem título não há como descrever a mídia (WCAG 4.1.2): o iframe é descartado.
+    if (!safe || !title?.trim()) return false;
+    const ratio = EMBED_RATIOS.find((r) => dom.classList.contains(`eds-prose-embed-${r}`));
+    return { src: safe, title: title.trim(), ratio: ratio ?? '16x9' };
+  };
+  return {
+    image: {
+      atom: true,
+      draggable: true,
+      attrs: {
+        // Padrão vazio só para o ProseMirror conseguir preencher a figura; todo caminho real traz src.
+        src: { default: '' },
+        alt: { default: null },
+        srcset: { default: null },
+        sizes: { default: null },
+        width: { default: null },
+        height: { default: null },
+      },
+      parseDOM: [
+        {
+          tag: 'img[src]',
+          getAttrs(dom) {
+            const src = safeImageSrc(dom.getAttribute('src'));
+            if (src === null) return false;
+            const sizes = dom.getAttribute('sizes');
+            return {
+              src,
+              alt: dom.getAttribute('alt'),
+              srcset: normalizeSrcset(dom.getAttribute('srcset')),
+              sizes: sizes && /^[\w\s().,%+*/-]{1,200}$/.test(sizes) ? sizes.trim() : null,
+              width: positiveInt(dom.getAttribute('width')),
+              height: positiveInt(dom.getAttribute('height')),
+            };
+          },
+        },
+      ],
+      toDOM(node: PMNode): DOMOutputSpec {
+        const a = node.attrs;
+        const attrs: Record<string, string> = { src: a.src as string };
+        if (a.alt !== null) attrs.alt = a.alt as string;
+        if (a.srcset) attrs.srcset = a.srcset as string;
+        if (a.srcset && a.sizes) attrs.sizes = a.sizes as string;
+        if (a.width) attrs.width = String(a.width);
+        if (a.height) attrs.height = String(a.height);
+        attrs.loading = 'lazy';
+        attrs.decoding = 'async';
+        return ['img', attrs];
+      },
+    },
+    figcaption: {
+      content: 'inline*',
+      parseDOM: [{ tag: 'figcaption' }],
+      toDOM: () => ['figcaption', 0],
+    },
+    figure: {
+      content: 'image figcaption?',
+      group: 'block content_block',
+      defining: true,
+      isolating: true,
+      parseDOM: [{ tag: 'figure' }],
+      toDOM: () => ['figure', 0],
+    },
+    embed: {
+      atom: true,
+      draggable: true,
+      group: 'block content_block',
+      attrs: { src: {}, title: {}, ratio: { default: '16x9' } },
+      parseDOM: [
+        {
+          tag: 'div.eds-prose-embed',
+          getAttrs(dom) {
+            const frame = dom.querySelector('iframe');
+            return embedAttrs(
+              frame?.getAttribute('src') ?? null,
+              frame?.getAttribute('title') ?? null,
+              dom,
+            );
+          },
+        },
+        {
+          tag: 'iframe[src]',
+          getAttrs: (dom) => embedAttrs(dom.getAttribute('src'), dom.getAttribute('title'), dom),
+        },
+      ],
+      toDOM(node: PMNode): DOMOutputSpec {
+        return [
+          'div',
+          { class: `eds-prose-embed eds-prose-embed-${node.attrs.ratio as string}` },
+          [
+            'iframe',
+            {
+              src: node.attrs.src as string,
+              title: node.attrs.title as string,
+              sandbox: EMBED_SANDBOX,
+              loading: 'lazy',
+              referrerpolicy: EMBED_REFERRER_POLICY,
+              allowfullscreen: '',
+            },
+          ],
+        ];
+      },
+    },
+    code_block: {
+      content: 'text*',
+      marks: '',
+      group: 'block content_block',
+      code: true,
+      defining: true,
+      parseDOM: [{ tag: 'pre', preserveWhitespace: 'full' }],
+      toDOM: () => ['pre', ['code', 0]],
+    },
+    columns: {
+      content: 'column{2,3}',
+      group: 'block',
+      defining: true,
+      isolating: true,
+      parseDOM: [{ tag: 'div.eds-prose-columns' }],
+      toDOM: (node: PMNode): DOMOutputSpec => [
+        'div',
+        { class: `eds-prose-columns eds-prose-columns-${node.childCount}` },
+        0,
+      ],
+    },
+    column: {
+      content: 'content_block+',
+      defining: true,
+      isolating: true,
+      parseDOM: [{ tag: 'div.eds-prose-column' }],
+      toDOM: () => ['div', { class: 'eds-prose-column' }, 0],
+    },
+  };
+}
 
 /** Esquema da edição Básica. */
 export const basicSchema = new Schema({
-  nodes: { ...nodes, ...table },
-  marks,
+  nodes: { ...baseNodes, ...basicTable() },
+  marks: baseMarks,
 });
+
+const fullSchemas = new Map<string, Schema>();
+
+/**
+ * Esquema da edição Completa. Os hosts de iframe permitidos entram no esquema (o que não
+ * estiver na lista é descartado ao ler o HTML), por isso há um esquema por política.
+ */
+export function createFullSchema(policy: EmbedPolicy = { hosts: [] }): Schema {
+  const key = [...policy.hosts].sort().join('|');
+  let schema = fullSchemas.get(key);
+  if (!schema) {
+    schema = new Schema({
+      nodes: { ...baseNodes, ...fullNodes(policy), ...fullTable() },
+      marks: baseMarks,
+    });
+    fullSchemas.set(key, schema);
+  }
+  return schema;
+}
+
+export function schemaFor(preset: EditorPreset, policy?: EmbedPolicy): Schema {
+  return preset === 'full' ? createFullSchema(policy) : basicSchema;
+}

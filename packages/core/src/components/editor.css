@@ -317,6 +317,177 @@
     cursor: not-allowed;
   }
 
+  /* ---------- Edição Completa ---------- */
+
+  /* Rodapé discreto: contador de palavras e caracteres. */
+  .eds-editor-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding-block: var(--eds-space-1);
+    padding-inline: var(--eds-space-3);
+    border-block-start: var(--eds-border-width) solid var(--eds-color-border-default);
+    border-end-start-radius: calc(var(--_editor-radius) - var(--eds-border-width));
+    border-end-end-radius: calc(var(--_editor-radius) - var(--eds-border-width));
+    color: var(--eds-color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Com rodapé, o canto de baixo é dele, não do conteúdo. */
+  .eds-editor:has(> .eds-editor-footer) > .eds-editor-content {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  /* Busca e troca: painel não modal entre a barra e o texto. */
+  .eds-editor-find {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--eds-space-2);
+    padding: var(--eds-space-2);
+    border-block-end: var(--eds-border-width) solid var(--eds-color-border-default);
+    background: var(--eds-color-bg-subtle);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .eds-editor-find-field {
+    flex: 1 1 calc(var(--eds-space-9) * 2);
+    min-inline-size: 0;
+  }
+
+  .eds-editor-find-case {
+    white-space: nowrap;
+  }
+
+  .eds-editor-find-count {
+    margin-inline-start: auto;
+    color: var(--eds-color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Ocorrências: fundo de destaque e, na atual, contorno (nunca só a cor). */
+  .eds-editor-content :where(.eds-editor-match) {
+    background: var(--eds-color-status-warning-subtle);
+    border-radius: var(--eds-radius-sm);
+    box-shadow: 0 0 0 var(--eds-border-width) var(--eds-color-status-warning-text);
+  }
+
+  .eds-editor-content :where(.eds-editor-match-current) {
+    outline: var(--eds-border-width-strong) solid var(--eds-color-text-primary);
+    outline-offset: 0;
+  }
+
+  /* Imagem sem texto alternativo (HTML vindo de fora): contorno tracejado de erro. */
+  .eds-editor-content :where(img:not([alt])) {
+    outline: var(--eds-border-width-strong) dashed var(--eds-color-status-danger);
+    outline-offset: calc(-1 * var(--eds-border-width-strong));
+  }
+
+  /* Espaço reservado da mídia: o iframe só carrega no conteúdo salvo. */
+  .eds-editor-content :where(.eds-editor-embed) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--eds-space-3);
+    border: var(--eds-border-width) dashed var(--eds-color-border-strong);
+    color: var(--eds-color-text-secondary);
+    text-align: center;
+  }
+
+  /* Colunas dentro do editor: contorno leve para o usuário ver onde cada uma começa. */
+  .eds-editor-content :where(.eds-prose-column) {
+    padding: var(--eds-space-2);
+    border: var(--eds-border-width) dashed var(--eds-color-border-default);
+    border-radius: var(--eds-radius-sm);
+  }
+
+  /* Tela cheia: ocupa a janela (sem a API Fullscreen); Esc sai e o foco volta ao botão. */
+  .eds-editor[data-fullscreen] {
+    position: fixed;
+    inset: 0;
+    z-index: var(--eds-z-overlay);
+    display: flex;
+    flex-direction: column;
+    inline-size: auto;
+    block-size: 100dvh;
+    border-radius: 0;
+
+    & > .eds-editor-toolbar {
+      border-radius: 0;
+    }
+
+    & > .eds-editor-content {
+      flex: 1 1 auto;
+      min-block-size: 0;
+      max-block-size: none;
+    }
+  }
+
+  :root[data-eds-editor-fullscreen] {
+    overflow: hidden;
+  }
+
+  /* Diálogos do editor. */
+  .eds-editor-dialog-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--eds-space-3);
+  }
+
+  .eds-editor-source {
+    font-family: var(--eds-font-family-code);
+    font-size: var(--eds-font-size-small);
+    line-height: var(--eds-line-height-small);
+    white-space: pre;
+    tab-size: 2;
+    overflow: auto;
+  }
+
+  /* Caracteres especiais: grade de botões (padrão APG Grid). */
+  .eds-editor-chars {
+    display: flex;
+    flex-direction: column;
+    gap: var(--eds-space-1);
+  }
+
+  .eds-editor-chars-row {
+    display: flex;
+    gap: var(--eds-space-1);
+  }
+
+  .eds-editor-char {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    inline-size: var(--eds-target-min);
+    block-size: var(--eds-target-min);
+    border: var(--eds-border-width) solid var(--eds-color-border-default);
+    border-radius: var(--eds-radius-sm);
+    background: var(--eds-color-bg-surface);
+    color: var(--eds-color-text-primary);
+    font-family: inherit;
+    font-size: var(--eds-font-size-body-lg);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--eds-color-bg-subtle);
+      border-color: var(--eds-color-text-muted);
+    }
+  }
+
+  .eds-editor-chars-hint,
+  .eds-editor-chars-name {
+    margin-block: var(--eds-space-2) 0;
+    color: var(--eds-color-text-secondary);
+    min-block-size: var(--eds-line-height-small);
+  }
+
   /* Barra estreita: sem separadores (os grupos já quebram linha por flex-wrap). Nunca rola na horizontal. */
   @container eds-editor (inline-size < 30rem) {
     .eds-editor-separator {
@@ -399,6 +570,23 @@
       background: CanvasText;
     }
 
+    .eds-editor-content :where(.eds-editor-match) {
+      forced-color-adjust: none;
+      background: Mark;
+      color: MarkText;
+    }
+
+    .eds-editor-content :where(.eds-editor-match-current) {
+      outline-color: CanvasText;
+    }
+
+    .eds-editor-char {
+      forced-color-adjust: none;
+      border-color: ButtonText;
+      background: ButtonFace;
+      color: ButtonText;
+    }
+
     .eds-editor-content :where(.selectedCell)::after {
       background: Highlight;
       opacity: 0.4;
@@ -414,7 +602,8 @@
       border: 0;
     }
 
-    .eds-editor-toolbar {
+    .eds-editor-toolbar,
+    .eds-editor-find {
       display: none;
     }
 

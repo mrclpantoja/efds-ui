@@ -1,8 +1,26 @@
-import { DOMParser as PMDOMParser, DOMSerializer, type Node as PMNode } from 'prosemirror-model';
-import { basicSchema } from './schema';
+import {
+  DOMParser as PMDOMParser,
+  DOMSerializer,
+  type Node as PMNode,
+  type Schema,
+} from 'prosemirror-model';
+import { policyOf, resolveProviders, type EmbedOptions } from './embed';
+import { basicSchema, schemaFor, type EditorPreset } from './schema';
 
-const serializer = DOMSerializer.fromSchema(basicSchema);
-const parser = PMDOMParser.fromSchema(basicSchema);
+const serializers = new WeakMap<Schema, DOMSerializer>();
+const parsers = new WeakMap<Schema, PMDOMParser>();
+
+function serializerOf(schema: Schema): DOMSerializer {
+  let s = serializers.get(schema);
+  if (!s) serializers.set(schema, (s = DOMSerializer.fromSchema(schema)));
+  return s;
+}
+
+function parserOf(schema: Schema): PMDOMParser {
+  let p = parsers.get(schema);
+  if (!p) parsers.set(schema, (p = PMDOMParser.fromSchema(schema)));
+  return p;
+}
 
 /** Documento inerte: não executa script nem carrega imagem, em nenhum navegador. */
 function inertDocument(): Document {
@@ -14,8 +32,27 @@ function parseBody(html: string): HTMLElement {
 }
 
 /** O HTML (já limpo) como documento do esquema. */
-export function htmlToDoc(html: string): PMNode {
-  return parser.parse(parseBody(html));
+export function htmlToDoc(html: string, schema: Schema = basicSchema): PMNode {
+  const body = parseBody(html);
+  if (schema.nodes.figure) unwrapLoneImages(body);
+  return parserOf(schema).parse(body);
+}
+
+/** `<p><img></p>` é uma imagem sozinha: sem isso o parágrafo vazio sobraria antes da figura. */
+function unwrapLoneImages(body: HTMLElement): void {
+  for (const p of Array.from(body.querySelectorAll('p'))) {
+    const only = p.children.length === 1 ? p.firstElementChild : null;
+    if (only instanceof HTMLImageElement && (p.textContent ?? '').trim() === '') {
+      p.replaceWith(only);
+    }
+  }
+}
+
+/** O HTML (já limpo) como fatia do esquema, para inserir no cursor (modelos, Markdown). */
+export function htmlToSlice(html: string, schema: Schema) {
+  const body = parseBody(html);
+  if (schema.nodes.figure) unwrapLoneImages(body);
+  return parserOf(schema).parseSlice(body);
 }
 
 function isPlainParagraph(el: Element | null): el is HTMLParagraphElement {
@@ -66,16 +103,28 @@ export function isDocEmpty(doc: PMNode): boolean {
 export function docToHtml(doc: PMNode): string {
   if (isDocEmpty(doc)) return '';
   const holder = inertDocument().createElement('div');
-  holder.append(serializer.serializeFragment(doc.content, { document: holder.ownerDocument }));
+  holder.append(
+    serializerOf(doc.type.schema).serializeFragment(doc.content, {
+      document: holder.ownerDocument,
+    }),
+  );
   tidy(holder);
   return holder.innerHTML;
 }
 
+export interface SanitizeOptions {
+  /** Edição cujo esquema vale (padrão basic). */
+  preset?: EditorPreset;
+  /** Provedores de mídia permitidos (só na edição Completa; sem eles, iframe é removido). */
+  embeds?: EmbedOptions;
+}
+
 /**
  * Limpa um HTML qualquer segundo o esquema: lê pelo esquema (o que ele não conhece é descartado:
- * `script`, `style`, atributos `on*`, `style=`, `javascript:`…) e serializa de volta. Use também
+ * script, style, atributos on* e style=, javascript:…) e serializa de volta. Use também
  * no servidor, antes de gravar: o navegador do usuário não é fronteira de confiança.
  */
-export function sanitizeHtml(html: string): string {
-  return docToHtml(htmlToDoc(html));
+export function sanitizeHtml(html: string, options: SanitizeOptions = {}): string {
+  const schema = schemaFor(options.preset ?? 'basic', policyOf(resolveProviders(options.embeds)));
+  return docToHtml(htmlToDoc(html, schema));
 }

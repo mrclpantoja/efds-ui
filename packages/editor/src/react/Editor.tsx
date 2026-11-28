@@ -9,8 +9,12 @@ import {
 } from 'react';
 import type { EditorView } from 'prosemirror-view';
 import { createEditor, type EditorInstance } from '../bind';
+import type { CounterOptions } from '../counter';
 import type { EditorPreset } from '../editor';
+import type { EmbedOptions } from '../embed';
+import type { EditorImageOptions } from '../images';
 import type { EditorTexts } from '../messages';
+import type { EditorTemplate } from '../toolbar';
 
 export interface EditorHandle {
   focus: () => void;
@@ -36,7 +40,16 @@ export interface EditorProps extends Omit<
   defaultValue?: string;
   /** HTML a cada mudança (agrupa digitação em 150 ms). */
   onValueChange?: (html: string) => void;
+  /** `'basic'` (padrão) ou `'full'`: imagens, mídia, tabela avançada, código, busca, Markdown… */
   preset?: EditorPreset;
+  /** Edição Completa: imagens. Nada é enviado sem `uploadUrl` ou `upload`. Lido na montagem. */
+  images?: EditorImageOptions;
+  /** Edição Completa: provedores de mídia permitidos (vazio por padrão). Lido na montagem. */
+  embeds?: EmbedOptions;
+  /** Edição Completa: trechos do menu Modelos. Lido na montagem. */
+  templates?: EditorTemplate[];
+  /** Edição Completa: contador (padrão ligado); `{ live: true }` anuncia a contagem. */
+  counter?: boolean | CounterOptions;
   rows?: number;
   placeholder?: string;
   disabled?: boolean;
@@ -49,7 +62,7 @@ export interface EditorProps extends Omit<
   texts?: Partial<EditorTexts>;
 }
 
-/** Editor de conteúdo (edição Básica). O visual é todo do core (`.eds-editor`). */
+/** Editor de conteúdo (edições Básica e Completa). O visual é todo do core (`.eds-editor`). */
 export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
   {
     label,
@@ -59,6 +72,10 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
     defaultValue,
     onValueChange,
     preset = 'basic',
+    images,
+    embeds,
+    templates,
+    counter,
     rows,
     placeholder,
     disabled,
@@ -91,6 +108,10 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
     if (!host) return undefined;
     const instance = createEditor(host, {
       preset,
+      images,
+      embeds,
+      templates,
+      counter,
       value: initial.current,
       id: contentId,
       labelledBy: label ? labelId : undefined,

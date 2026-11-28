@@ -55,8 +55,45 @@ function convertWordLists(root: HTMLElement): void {
   }
 }
 
+const OFFICE = /urn:schemas-microsoft-com:office|mso-|class="?Mso|<o:p>|<w:/i;
+
+const isBlank = (el: Element): boolean =>
+  (el.textContent ?? '').replace(/[\s\u00a0\u200b]+/g, '') === '' &&
+  el.querySelector('img, br, iframe, table, hr') === null;
+
+/**
+ * Limpeza extra do que vem do Word (e do Excel/Outlook): remove elementos de namespace do Office
+ * (`o:p`, `v:*`, `w:*`), quebras de página, parágrafos vazios usados como espaçamento e
+ * espaços não separáveis em sequência (`mso-spacerun`). Classes `Mso*`, `style=` e `mso-*` já são
+ * descartados pelo esquema.
+ */
+function cleanOffice(body: HTMLElement): void {
+  for (const el of Array.from(body.querySelectorAll('*'))) {
+    if (el.tagName.includes(':') || el.localName === 'xml') el.remove();
+  }
+  for (const br of Array.from(body.querySelectorAll('br'))) {
+    if (br.hasAttribute('clear') || /page-break/i.test(br.getAttribute('style') ?? '')) br.remove();
+  }
+  const walker = body.ownerDocument.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  while (walker.nextNode()) texts.push(walker.currentNode as Text);
+  for (const node of texts) {
+    if (node.parentElement?.closest('pre')) continue;
+    node.data = node.data.replace(/\u00a0{2,}/g, ' ').replace(/\u00a0/g, ' ');
+  }
+  for (const p of Array.from(body.querySelectorAll('p, h1, h2, h3, h4, h5, h6'))) {
+    if (p.closest('td, th, li')) continue;
+    if (isBlank(p)) p.remove();
+  }
+}
+
+export interface PasteOptions {
+  /** Edição Completa: limpa também o lixo do Office. */
+  office?: boolean;
+}
+
 /** HTML colado → HTML pronto para o esquema ler. */
-export function prepareClipboardHtml(html: string): string {
+export function prepareClipboardHtml(html: string, options: PasteOptions = {}): string {
   const parsed = new window.DOMParser().parseFromString(html, 'text/html');
   const body = parsed.body;
   // Comentários condicionais do Office e as tags `o:p` não têm conteúdo útil.
@@ -66,6 +103,7 @@ export function prepareClipboardHtml(html: string): string {
   for (const comment of comments) comment.parentNode?.removeChild(comment);
   for (const el of Array.from(body.querySelectorAll('o\\:p, meta, link, style, script')))
     el.remove();
+  if (options.office && OFFICE.test(html)) cleanOffice(body);
   convertWordLists(body);
   return body.innerHTML;
 }

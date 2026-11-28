@@ -1,5 +1,7 @@
 import { mountEditor, type EditorCoreOptions, type EditorHandle } from './editor';
+import { embedProviders, type KnownEmbedProvider } from './embed';
 import { getMessages } from './messages';
+import type { EditorTemplate } from './toolbar';
 
 export interface EditorInstance extends EditorHandle {
   /** Elemento ligado (o textarea ou o `host`). */
@@ -15,6 +17,78 @@ export interface CreateEditorOptions extends EditorCoreOptions {
 }
 
 const instances = new WeakMap<HTMLElement, EditorInstance>();
+
+/** Número positivo de um atributo, ou `undefined`. */
+function numberAttr(el: Element, name: string): number | undefined {
+  const value = Number(el.getAttribute(name));
+  return Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+/** Modelos de um `<script type="application/json">` (lista de { title, html }). */
+function readTemplates(el: Element): EditorTemplate[] | undefined {
+  const id = el.getAttribute('data-eds-editor-templates');
+  const source = id ? el.ownerDocument.getElementById(id) : null;
+  if (!source) return undefined;
+  try {
+    const data: unknown = JSON.parse(source.textContent ?? '[]');
+    if (!Array.isArray(data)) return undefined;
+    return data.filter(
+      (item): item is EditorTemplate =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof (item as EditorTemplate).title === 'string' &&
+        typeof (item as EditorTemplate).html === 'string',
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Configuração pelos atributos do elemento: `data-eds-editor="full"` (edição Completa),
+ * `-upload-url`, `-upload-field`, `-max-width`, `-max-bytes`, `-embeds="youtube,vimeo"`,
+ * `-templates="id-de-um-script-json"` e `-counter="off|live"`. As opções do código vencem.
+ */
+function fromAttributes(el: Element): EditorCoreOptions {
+  const out: EditorCoreOptions = {};
+  if (el.getAttribute('data-eds-editor') === 'full') out.preset = 'full';
+  const uploadUrl = el.getAttribute('data-eds-editor-upload-url');
+  const uploadField = el.getAttribute('data-eds-editor-upload-field');
+  const maxWidth = numberAttr(el, 'data-eds-editor-max-width');
+  const maxBytes = numberAttr(el, 'data-eds-editor-max-bytes');
+  if (uploadUrl || uploadField || maxWidth || maxBytes) {
+    out.images = {
+      ...(uploadUrl ? { uploadUrl } : {}),
+      ...(uploadField ? { uploadField } : {}),
+      ...(maxWidth ? { maxWidth } : {}),
+      ...(maxBytes ? { maxBytes } : {}),
+    };
+  }
+  const embeds = el.getAttribute('data-eds-editor-embeds');
+  if (embeds) {
+    const ids = embeds
+      .split(',')
+      .map((id) => id.trim())
+      .filter((id): id is KnownEmbedProvider => id in embedProviders);
+    out.embeds = { providers: ids };
+  }
+  const templates = readTemplates(el);
+  if (templates) out.templates = templates;
+  const counter = el.getAttribute('data-eds-editor-counter');
+  if (counter === 'off') out.counter = false;
+  else if (counter === 'live') out.counter = { live: true };
+  return out;
+}
+
+function withAttributes(el: Element, options: CreateEditorOptions): CreateEditorOptions {
+  const attrs = fromAttributes(el);
+  return {
+    ...attrs,
+    ...options,
+    images: attrs.images || options.images ? { ...attrs.images, ...options.images } : undefined,
+    embeds: options.embeds ?? attrs.embeds,
+  };
+}
 
 /** Editor já ligado a este elemento, se houver. */
 export function getEditor(target: Element): EditorInstance | undefined {
@@ -36,9 +110,10 @@ export function createEditor(
 ): EditorInstance {
   const existing = instances.get(target);
   if (existing) return existing;
+  const merged = withAttributes(target, options);
   return target instanceof HTMLTextAreaElement
-    ? bindTextarea(target, options)
-    : bindHost(target, options);
+    ? bindTextarea(target, merged)
+    : bindHost(target, merged);
 }
 
 interface GuardOptions {

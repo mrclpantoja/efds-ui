@@ -1,21 +1,16 @@
 import { liftListItem, wrapInList } from 'prosemirror-schema-list';
-import type { MarkType, Node as PMNode, NodeType } from 'prosemirror-model';
+import type { MarkType, Node as PMNode, NodeType, Schema } from 'prosemirror-model';
 import { type Command, type EditorState, TextSelection } from 'prosemirror-state';
 import { isInTable } from 'prosemirror-tables';
-import { basicSchema, type Align, type FontFamily } from './schema';
+import type { Align, FontFamily } from './schema';
 import { safeHref } from './url';
 
-const paragraph = basicSchema.nodes.paragraph as NodeType;
-const heading = basicSchema.nodes.heading as NodeType;
-const bullet_list = basicSchema.nodes.bullet_list as NodeType;
-const ordered_list = basicSchema.nodes.ordered_list as NodeType;
-const list_item = basicSchema.nodes.list_item as NodeType;
-const strong = basicSchema.marks.strong as MarkType;
-const em = basicSchema.marks.em as MarkType;
-const underline = basicSchema.marks.underline as MarkType;
-const strike = basicSchema.marks.strike as MarkType;
-const link = basicSchema.marks.link as MarkType;
-const font = basicSchema.marks.font as MarkType;
+// Os comandos valem para qualquer esquema do editor (Básica ou Completa): os tipos saem de
+// state.schema, nunca de constantes de módulo (tipos de esquemas diferentes não se misturam).
+const nodeType = (state: { schema: Schema }, name: string): NodeType =>
+  state.schema.nodes[name] as NodeType;
+const markType = (state: { schema: Schema }, name: string): MarkType =>
+  state.schema.marks[name] as MarkType;
 
 export type BlockKind = 'paragraph' | 'h2' | 'h3' | 'h4';
 
@@ -38,7 +33,7 @@ function textblocksIn(state: EditorState): { node: PMNode; pos: number }[] {
 }
 
 export function blockKindOf(node: PMNode): BlockKind {
-  if (node.type === heading) return `h${node.attrs.level as 2 | 3 | 4}`;
+  if (node.type.name === 'heading') return `h${node.attrs.level as 2 | 3 | 4}`;
   return 'paragraph';
 }
 
@@ -59,7 +54,8 @@ function cursorMarks(state: EditorState) {
 }
 
 /** A marca vale em todo o texto selecionado (ou no cursor, se vazia). */
-export function isMarkActive(state: EditorState, type: MarkType): boolean {
+export function isMarkActive(state: EditorState, markOrName: MarkType | string): boolean {
+  const type = typeof markOrName === 'string' ? markType(state, markOrName) : markOrName;
   const { from, to, empty } = state.selection;
   if (empty) return !!type.isInSet(cursorMarks(state));
   let any = false;
@@ -76,7 +72,7 @@ export function isMarkActive(state: EditorState, type: MarkType): boolean {
 export function currentFont(state: EditorState): FontFamily | 'sans' | null {
   const { from, to, empty } = state.selection;
   const pick = (marks: readonly { type: MarkType; attrs: Record<string, unknown> }[]) =>
-    (marks.find((m) => m.type === font)?.attrs.family as FontFamily | undefined) ?? 'sans';
+    (marks.find((m) => m.type.name === 'font')?.attrs.family as FontFamily | undefined) ?? 'sans';
   if (empty) return pick(cursorMarks(state));
   const fonts = new Set<string>();
   state.doc.nodesBetween(from, to, (node) => {
@@ -92,9 +88,9 @@ function enclosingList(state: EditorState): { kind: ListKind; pos: number; depth
   const { $from } = state.selection;
   for (let depth = $from.depth; depth > 0; depth--) {
     const node = $from.node(depth);
-    if (node.type === bullet_list || node.type === ordered_list) {
+    if (node.type.name === 'bullet_list' || node.type.name === 'ordered_list') {
       return {
-        kind: node.type === bullet_list ? 'bullet' : 'ordered',
+        kind: node.type.name === 'bullet_list' ? 'bullet' : 'ordered',
         pos: $from.before(depth),
         depth,
       };
@@ -119,6 +115,7 @@ export interface LinkInfo {
  * selecionado, o trecho selecionado e o endereço do primeiro link nele.
  */
 export function findLink(state: EditorState): LinkInfo | null {
+  const link = markType(state, 'link');
   const { from, to, empty, $from } = state.selection;
   if (!empty) {
     let href: string | null = null;
@@ -169,7 +166,7 @@ export function setBlock(kind: BlockKind): Command {
     const tr = state.tr;
     let changed = false;
     for (const { node, pos } of textblocksIn(state)) {
-      const type = kind === 'paragraph' ? paragraph : heading;
+      const type = nodeType(state, kind === 'paragraph' ? 'paragraph' : 'heading');
       const level = kind === 'paragraph' ? undefined : Number(kind.slice(1));
       if (!type) continue;
       const $pos = tr.doc.resolve(tr.mapping.map(pos));
@@ -187,8 +184,9 @@ export function setBlock(kind: BlockKind): Command {
 }
 
 /** Liga/desliga uma marca: se ela vale em tudo, remove; senão aplica em tudo. */
-export function toggleMarkAll(type: MarkType): Command {
+export function toggleMarkAll(name: string): Command {
   return (state, dispatch) => {
+    const type = markType(state, name);
     const { from, to, empty } = state.selection;
     const active = isMarkActive(state, type);
     if (!dispatch) return true;
@@ -213,14 +211,15 @@ export function toggleMarkAll(type: MarkType): Command {
   };
 }
 
-export const toggleBold = toggleMarkAll(strong);
-export const toggleItalic = toggleMarkAll(em);
-export const toggleUnderline = toggleMarkAll(underline);
-export const toggleStrike = toggleMarkAll(strike);
+export const toggleBold = toggleMarkAll('strong');
+export const toggleItalic = toggleMarkAll('em');
+export const toggleUnderline = toggleMarkAll('underline');
+export const toggleStrike = toggleMarkAll('strike');
 
 /** Aplica a fonte (a "sem serifa" é a ausência de marca). */
 export function setFont(family: FontFamily | 'sans'): Command {
   return (state, dispatch) => {
+    const font = markType(state, 'font');
     if (!dispatch) return true;
     const { from, to, empty } = state.selection;
     if (empty) {
@@ -256,8 +255,9 @@ export function setAlign(align: Align): Command {
 
 /** Lista com marcadores ou numerada: cria, troca o tipo ou desfaz, conforme o estado. */
 export function toggleList(kind: ListKind): Command {
-  const type = kind === 'bullet' ? bullet_list : ordered_list;
   return (state, dispatch) => {
+    const type = nodeType(state, kind === 'bullet' ? 'bullet_list' : 'ordered_list');
+    const list_item = nodeType(state, 'list_item');
     const enclosing = enclosingList(state);
     if (!enclosing) return wrapInList(type)(state, dispatch);
     if (enclosing.kind === kind) return liftListItem(list_item)(state, dispatch);
@@ -272,6 +272,8 @@ export function toggleList(kind: ListKind): Command {
  */
 export const clearFormat: Command = (state, dispatch) => {
   if (!dispatch) return true;
+  const link = markType(state, 'link');
+  const paragraph = nodeType(state, 'paragraph');
   const { from, to, empty } = state.selection;
   const tr = state.tr;
   if (empty) {
@@ -290,7 +292,7 @@ export const clearFormat: Command = (state, dispatch) => {
     const mapped = tr.mapping.map(pos);
     const $pos = tr.doc.resolve(mapped);
     if (
-      node.type === heading &&
+      node.type.name === 'heading' &&
       $pos.parent.canReplaceWith($pos.index(), $pos.index() + 1, paragraph)
     ) {
       tr.setNodeMarkup(mapped, paragraph, { align: 'left' });
@@ -315,6 +317,7 @@ export function applyLink(href: string, text?: string): Command {
     const safe = safeHref(href);
     if (safe === null) return false;
     if (!dispatch) return true;
+    const link = markType(state, 'link');
     const existing = findLink(state);
     const { from, to, empty } = state.selection;
     const range = existing ? { from: existing.from, to: existing.to } : { from, to };
@@ -344,6 +347,7 @@ export function applyLink(href: string, text?: string): Command {
 }
 
 export const removeLink: Command = (state, dispatch) => {
+  const link = markType(state, 'link');
   const existing = findLink(state);
   if (!existing) return false;
   if (dispatch) dispatch(state.tr.removeMark(existing.from, existing.to, link));
@@ -385,7 +389,7 @@ export function insertTable(rows = 3, cols = 3): Command {
       tr.insert(at, grid);
     }
     if (tr.doc.lastChild === tr.doc.nodeAt(at)) {
-      tr.insert(at + grid.nodeSize, paragraph.create());
+      tr.insert(at + grid.nodeSize, nodeType(state, 'paragraph').create());
     }
     tr.setSelection(TextSelection.near(tr.doc.resolve(at + 3)));
     dispatch(tr.scrollIntoView());

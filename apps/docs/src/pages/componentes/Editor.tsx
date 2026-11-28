@@ -8,6 +8,9 @@ import { UseCases } from '../../components/UseCases';
 import Basico from '../../examples/editor/basico';
 import basicoHtml from '../../examples/editor/basico.html?raw';
 import basicoSource from '../../examples/editor/basico.tsx?raw';
+import Completo from '../../examples/editor/completo';
+import completoHtml from '../../examples/editor/completo.html?raw';
+import completoSource from '../../examples/editor/completo.tsx?raw';
 import Estados from '../../examples/editor/estados';
 import estadosHtml from '../../examples/editor/estados.html?raw';
 import estadosSource from '../../examples/editor/estados.tsx?raw';
@@ -25,8 +28,11 @@ export default function EditorPage() {
   return (
     <>
       <p className="eds-text-body-lg docs-muted">
-        Editor de conteúdo rico, edição <strong>Básica</strong>: parágrafos, títulos, negrito,
-        itálico, sublinhado, tachado, listas, alinhamento, três fontes, link e tabela simples. É um
+        Editor de conteúdo rico em duas edições gratuitas. A <strong>Básica</strong> traz
+        parágrafos, títulos, negrito, itálico, sublinhado, tachado, listas, alinhamento, três
+        fontes, link e tabela simples. A <strong>Completa</strong> (<code>preset="full"</code>) soma
+        imagens, mídia incorporada, tabela avançada, código, busca e troca, modelos, colunas,
+        caracteres especiais, tela cheia, Markdown, contador e colar do Word com limpeza. É um
         pacote à parte, <code>@efds-ui/editor</code>, sobre o ProseMirror, e entrega HTML limpo e
         sem o atributo <code>style</code>.
       </p>
@@ -55,14 +61,17 @@ export default function EditorPage() {
           <>
             Para texto sem formatação: use <a href="/componentes/textarea">Textarea</a>.
           </>,
-          'Para imagens, vídeos, código-fonte, modelos, colunas ou mesclagem de células: ficam para as edições Completa e Pro.',
+          'Para imagens, vídeos, código-fonte, modelos, colunas ou mesclagem de células na edição Básica: use a Completa (preset="full").',
         ]}
       />
 
       <Alert tone="info" title="Edições">
         <p>
-          Esta é a edição <strong>Básica</strong>. A edição <strong>Completa</strong> (gratuita) e a
-          edição <strong>Pro</strong> virão em próximas versões.
+          A edição <strong>Básica</strong> (padrão) e a <strong>Completa</strong> são gratuitas e
+          MIT, no mesmo pacote: o <code>preset</code> escolhe a edição. A edição{' '}
+          <strong>Pro</strong> (armazenamento S3, fontes premium, importação de .docx fiel, Google
+          Drive e OneDrive) virá depois e se encaixa por extensão; as edições gratuitas nunca
+          verificam licença.
         </p>
       </Alert>
 
@@ -72,6 +81,12 @@ export default function EditorPage() {
           description="Digite, use a barra (ou os atalhos) e veja o HTML salvo no campo. Com JavaScript, o textarea fica escondido e continua no formulário."
           html={basicoHtml}
           react={{ Component: Basico, source: basicoSource }}
+        />
+        <Example
+          title="Editor completo"
+          description="Edição Completa: menu Inserir (imagem, mídia, código, colunas, caracteres), tabela avançada, busca e troca (Ctrl+F e Ctrl+H), código-fonte, Markdown, tela cheia e contador. No exemplo em React, o envio de imagem é simulado e há modelos prontos; no HTML só o YouTube e o Vimeo estão liberados."
+          html={completoHtml}
+          react={{ Component: Completo, source: completoSource }}
         />
         <Example
           title="Erro, somente leitura e desabilitado"
@@ -103,7 +118,39 @@ export default function EditorPage() {
           caption="O que o textarea controla"
           headers={['No textarea', 'No editor']}
           rows={[
-            { name: 'data-eds-editor="basic"', effect: 'Liga o editor (edição Básica).' },
+            {
+              name: 'data-eds-editor / ="full"',
+              effect:
+                'Liga o editor. Sem valor (ou "basic"), edição Básica; "full", edição Completa.',
+            },
+            {
+              name: 'data-eds-editor-upload-url',
+              effect:
+                'Edição Completa: endereço do seu sistema que recebe a imagem (POST multipart). Sem ele, nada é enviado.',
+            },
+            {
+              name: 'data-eds-editor-upload-field',
+              effect: 'Nome do campo do arquivo no envio (padrão file).',
+            },
+            {
+              name: 'data-eds-editor-max-width / -max-bytes',
+              effect:
+                'Largura máxima em px (reduz no navegador, padrão 1920) e tamanho máximo em bytes (padrão 5 MB).',
+            },
+            {
+              name: 'data-eds-editor-embeds',
+              effect:
+                'Provedores de mídia liberados, separados por vírgula (youtube, vimeo). Sem o atributo, nenhuma mídia incorporada.',
+            },
+            {
+              name: 'data-eds-editor-templates',
+              effect:
+                'id de um <script type="application/json"> com a lista [{ "title", "html" }] do menu Modelos.',
+            },
+            {
+              name: 'data-eds-editor-counter',
+              effect: '"off" esconde o contador; "live" anuncia a contagem (aria-live).',
+            },
             {
               name: 'o <label for>',
               effect: 'Nomeia o conteúdo (aria-labelledby); clicar nele foca o editor.',
@@ -161,9 +208,33 @@ export default function EditorPage() {
             },
             {
               name: 'preset',
-              type: "'basic'",
+              type: "'basic' | 'full'",
               default: "'basic'",
-              description: 'Edição do editor.',
+              description: 'Edição do editor. Lido na montagem.',
+            },
+            {
+              name: 'images',
+              type: 'EditorImageOptions',
+              description:
+                "Só 'full'. uploadUrl (ou upload: função própria), uploadField, headers, credentials, maxBytes, maxWidth, accept, format, quality, variantUrl + widths (srcset pronto) e sizes. Nada é enviado sem uploadUrl ou upload.",
+            },
+            {
+              name: 'embeds',
+              type: '{ providers }',
+              description:
+                "Só 'full'. providers: 'youtube', 'vimeo' ou { id, name, hosts, toEmbed? }. Vazio por padrão: nenhum iframe.",
+            },
+            {
+              name: 'templates',
+              type: '{ title, html }[]',
+              description: "Só 'full'. Trechos do menu Modelos (passam pelo esquema ao inserir).",
+            },
+            {
+              name: 'counter',
+              type: 'boolean | { live }',
+              default: 'true',
+              description:
+                "Só 'full'. Contador de palavras e caracteres; live anuncia a contagem a cada pausa de 1 s.",
             },
             { name: 'rows', type: 'number', description: 'Altura mínima, em linhas.' },
             { name: 'placeholder', type: 'string', description: 'Dica quando vazio.' },
@@ -204,11 +275,23 @@ export default function EditorPage() {
                 'Liga todos os textarea[data-eds-editor] e observa os novos. Devolve destroy().',
             },
             {
-              name: 'sanitizeHtml(html)',
+              name: 'sanitizeHtml(html, { preset, embeds })',
               effect:
-                'Lê o HTML pelo esquema e serializa de volta: scripts, estilos, atributos on* e style, e javascript: somem. Útil no navegador; no servidor use a biblioteca da sua linguagem.',
+                'Lê o HTML pelo esquema e serializa de volta: scripts, estilos, atributos on* e style, e javascript: somem. Com preset: "full" e os provedores de mídia, valem também imagem e iframe. Útil no navegador; no servidor use a biblioteca da sua linguagem.',
             },
-            { name: 'basicSchema', effect: 'Esquema ProseMirror da edição Básica.' },
+            {
+              name: 'getMarkdown() / setMarkdown(texto)',
+              effect:
+                'Na instância: o conteúdo em Markdown e a troca por um Markdown (passa pelo esquema).',
+            },
+            {
+              name: 'docToMarkdown(doc) / markdownToHtml(texto)',
+              effect: 'Conversões soltas, sem dependência. O HTML escrito no Markdown vira texto.',
+            },
+            {
+              name: 'basicSchema / createFullSchema(política)',
+              effect: 'Esquemas ProseMirror das edições.',
+            },
             {
               name: 'configure({ messages })',
               effect: 'Troca os textos de forma global (idioma).',
@@ -235,6 +318,93 @@ export default function EditorPage() {
             { name: 'eds:editor-blur', effect: 'O conteúdo perdeu o foco.' },
           ]}
         />
+      </Section>
+
+      <Section title="Edição Completa">
+        <p>
+          Com <code>preset="full"</code> (ou <code>data-eds-editor="full"</code>) a barra ganha os
+          menus <strong>Inserir</strong> e <strong>Modelos</strong>, mais itens no menu{' '}
+          <strong>Tabela</strong> e o grupo <strong>Ferramentas</strong>. Nenhuma chamada de rede
+          acontece sem você configurar: o envio de imagem e a mídia incorporada vêm desligados.
+        </p>
+        <ClassTable
+          caption="Recursos da edição Completa"
+          headers={['Recurso', 'Como funciona']}
+          rows={[
+            {
+              name: 'Imagem',
+              effect:
+                'Inserir > Imagem…: endereço (URL) ou arquivo, texto alternativo obrigatório (ou "decorativa"), legenda (figure e figcaption), srcset e sizes em Avançado. Com uploadUrl ou upload, o arquivo vai para o seu sistema e o endereço devolvido entra no texto; tipos JPEG, PNG, WebP e GIF (SVG nunca), 5 MB, reduzido no navegador acima de 1920 px. Cortar… usa o mesmo cortador da Imagem. Duplo clique, Enter ou o menu abrem as propriedades; colar ou soltar um arquivo também abre o diálogo.',
+            },
+            {
+              name: 'Mídia incorporada',
+              effect:
+                'Só com provedores liberados por você (YouTube e Vimeo prontos; ou { id, name, hosts }). O iframe sai com sandbox, loading="lazy", referrerpolicy e title obrigatório; o endereço do YouTube vira youtube-nocookie. No editor aparece só um espaço reservado (o iframe não carrega ao editar).',
+            },
+            {
+              name: 'Tabela avançada',
+              effect:
+                'Mesclar e dividir células (selecione várias com Shift ou arrastando), alternar linha de cabeçalho, alinhar a célula e Legenda da tabela (caption).',
+            },
+            {
+              name: 'Código-fonte e bloco de código',
+              effect:
+                'Ferramentas > Código-fonte edita o HTML; ao aplicar, ele passa pelo esquema (script, style e on* somem). Inserir > Bloco de código gera pre e code; ``` e espaço no começo da linha também.',
+            },
+            {
+              name: 'Buscar e substituir',
+              effect:
+                'Ctrl+F e Ctrl+H com o foco no editor (fora dele, o navegador segue com a busca dele). Contagem anunciada, Enter e Shift+Enter percorrem, Esc fecha; Substituir tudo é um passo só do histórico.',
+            },
+            {
+              name: 'Modelos',
+              effect:
+                'Menu Modelos com os trechos que você fornece (templates ou data-eds-editor-templates). Um parágrafo entra no texto; o resto entra como bloco.',
+            },
+            {
+              name: 'Colunas',
+              effect:
+                'Inserir > Duas ou Três colunas (div.eds-prose-columns-N), que empilham sozinhas quando não cabem; Desfazer colunas devolve os blocos.',
+            },
+            {
+              name: 'Caracteres especiais',
+              effect:
+                'Grade navegável por setas (Home, End, PageUp e PageDown também), nomes em português.',
+            },
+            {
+              name: 'Tela cheia',
+              effect:
+                'O editor ocupa a janela (sem a API Fullscreen); Esc sai e o foco volta ao botão. O foco não fica preso: é um modo, não um diálogo.',
+            },
+            {
+              name: 'Markdown',
+              effect:
+                'Ferramentas > Markdown mostra o conteúdo como texto e importa de volta (colar, abrir .md, baixar .md). CommonMark com tabelas e tachado; sublinhado, alinhamento, fonte e colunas não existem em Markdown.',
+            },
+            {
+              name: 'Contador',
+              effect:
+                'Palavras e caracteres numa linha discreta. Só vira região viva com counter: { live: true }, com pausa de 1 s.',
+            },
+            {
+              name: 'Colar do Word',
+              effect:
+                'Listas do Word viram listas; o lixo do Office (o:p, mso-*, classes Mso, parágrafos vazios de espaçamento, espaços não separáveis em sequência) é removido.',
+            },
+          ]}
+        />
+        <Alert tone="warning" title="LGPD e segurança">
+          <p>
+            Imagens são enviadas apenas para o endereço que você configura (o seu sistema); nada vai
+            a terceiros. A mídia só aceita provedores que você liberar; o YouTube é incorporado pelo
+            domínio sem cookies, mas o visitante ainda fala com o provedor ao ver o conteúdo salvo,
+            o que pode ser transferência internacional de dados: decida com a governança do órgão.
+            Sanitize o HTML no servidor também com as tags novas (
+            <code>figure, figcaption, img, pre, code, caption, div.eds-prose-*, iframe</code> só de
+            hosts permitidos e com os atributos acima) e valide o arquivo recebido (tipo real,
+            tamanho, varredura), nunca confiando no navegador.
+          </p>
+        </Alert>
       </Section>
 
       <Section title="Teclado e acessibilidade">
@@ -265,7 +435,8 @@ export default function EditorPage() {
           </li>
           <li>
             <strong>Colar:</strong> o esquema descarta o que não conhece (cores, tamanhos, classes).
-            Do Word, parágrafos de lista viram listas. Não há imagens nem mesclagem de células.
+            Do Word, parágrafos de lista viram listas. Na edição Básica não há imagens nem mesclagem
+            de células.
           </li>
           <li>
             <strong>Anúncios:</strong> ações sem retorno visual óbvio (tabela inserida, linha
@@ -299,7 +470,21 @@ export default function EditorPage() {
             {
               name: '.eds-prose',
               effect:
-                'Tipografia do conteúdo rico (títulos, listas, links, tabela, alinhamento e fontes). Use também ao exibir o HTML salvo.',
+                'Tipografia do conteúdo rico (títulos, listas, links, tabela, alinhamento e fontes; na Completa, também figure, figcaption, pre, caption). Use também ao exibir o HTML salvo.',
+            },
+            {
+              name: '.eds-prose-columns / -columns-2 / -columns-3 / .eds-prose-column',
+              effect:
+                'Colunas da edição Completa: grade que empilha sozinha em contêiner estreito.',
+            },
+            {
+              name: '.eds-prose-embed / -embed-16x9 / -4x3 / -1x1',
+              effect:
+                'Quadro com proporção fixa da mídia incorporada (o iframe preenche o quadro).',
+            },
+            {
+              name: '.eds-editor-find / -footer / [data-fullscreen]',
+              effect: 'Painel de busca, rodapé com o contador e o estado de tela cheia do editor.',
             },
           ]}
         />

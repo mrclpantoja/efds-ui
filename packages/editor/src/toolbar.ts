@@ -28,9 +28,43 @@ import {
   toggleUnderline,
   type BlockKind,
 } from './commands';
+import {
+  findColumns,
+  findEmbed,
+  findFigure,
+  insertColumns,
+  mergeCells,
+  removeColumns,
+  setCellAlign,
+  splitCell,
+  toggleCodeBlock,
+  toggleHeaderRow,
+} from './commands-full';
 import { createIcon, type IconName } from './icons';
-import type { EditorTexts } from './messages';
-import { basicSchema, type Align } from './schema';
+import { fmt, type EditorTexts } from './messages';
+import type { Align } from './schema';
+
+/** Ações da edição Completa que a barra aciona (o editor as implementa). */
+export interface FullToolbar {
+  hasEmbeds: boolean;
+  templates: EditorTemplate[];
+  openImage: () => void;
+  openEmbed: () => void;
+  openChars: () => void;
+  openFind: () => void;
+  openSource: () => void;
+  openMarkdown: () => void;
+  openTableCaption: () => void;
+  insertTemplate: (template: EditorTemplate) => void;
+  toggleFullscreen: () => void;
+  isFullscreen: () => boolean;
+}
+
+export interface EditorTemplate {
+  title: string;
+  /** HTML do trecho; passa pelo esquema do editor ao ser inserido. */
+  html: string;
+}
 
 export interface ToolbarContext {
   view: EditorView;
@@ -39,6 +73,8 @@ export interface ToolbarContext {
   contentId: string;
   announce: (text: string) => void;
   openLinkDialog: () => void;
+  /** Presente só na edição Completa. */
+  full?: FullToolbar;
 }
 
 export interface Toolbar {
@@ -212,34 +248,33 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
 
   // --- Estilo do texto
   const text = group(t.groupText);
-  const { strong, em, underline, strike } = basicSchema.marks;
   button(text, {
     icon: 'bold',
     label: t.bold,
     shortcut: SHORTCUT.bold,
     command: toggleBold,
-    pressed: (s) => isMarkActive(s, strong!),
+    pressed: (s) => isMarkActive(s, 'strong'),
   });
   button(text, {
     icon: 'italic',
     label: t.italic,
     shortcut: SHORTCUT.italic,
     command: toggleItalic,
-    pressed: (s) => isMarkActive(s, em!),
+    pressed: (s) => isMarkActive(s, 'em'),
   });
   button(text, {
     icon: 'underline',
     label: t.underline,
     shortcut: SHORTCUT.underline,
     command: toggleUnderline,
-    pressed: (s) => isMarkActive(s, underline!),
+    pressed: (s) => isMarkActive(s, 'underline'),
   });
   button(text, {
     icon: 'strike',
     label: t.strike,
     shortcut: SHORTCUT.strike,
     command: toggleStrike,
-    pressed: (s) => isMarkActive(s, strike!),
+    pressed: (s) => isMarkActive(s, 'strike'),
   });
   separator();
 
@@ -279,7 +314,197 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   });
   separator();
 
-  // --- Inserir: link, tabela, limpar formatação
+  // --- Menus (disclosure: popover + popovertarget, como o Dropdown do core)
+  interface MenuItemSpec {
+    label: string | ((state: EditorState) => string);
+    /** Devolve `false` se não fez nada (sem anúncio). */
+    run: () => boolean | void;
+    done?: string;
+    available?: (state: EditorState) => boolean;
+    danger?: boolean;
+    /** O item abre um diálogo, que cuida do foco; senão o foco volta ao texto. */
+    dialog?: boolean;
+  }
+
+  interface MenuApi {
+    trigger: HTMLButtonElement;
+    item: (spec: MenuItemSpec) => void;
+    separator: () => void;
+    sync: (state: EditorState) => void;
+    isOpen: () => boolean;
+    close: (refocus: boolean) => void;
+    destroy: () => void;
+  }
+
+  const supportsPopover = typeof HTMLElement.prototype.showPopover === 'function';
+  const menus: MenuApi[] = [];
+
+  const createMenu = (
+    parent: HTMLElement,
+    name: string,
+    label: string,
+    icon: IconName,
+  ): MenuApi => {
+    const menuId = `${prefix}-${name}-menu`;
+    const triggerId = `${prefix}-${name}`;
+    const trigger = doc.createElement('button');
+    trigger.type = 'button';
+    trigger.id = triggerId;
+    trigger.className = 'eds-editor-button';
+    trigger.setAttribute('aria-haspopup', 'true');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-controls', menuId);
+    trigger.append(createIcon(icon));
+    const triggerLabel = doc.createElement('span');
+    triggerLabel.textContent = label;
+    trigger.append(triggerLabel);
+    parent.append(trigger);
+    controls.push({ el: trigger });
+
+    const menu = doc.createElement('div');
+    menu.id = menuId;
+    menu.className = 'eds-dropdown';
+    menu.setAttribute('role', 'group');
+    menu.setAttribute('aria-labelledby', triggerId);
+    if (supportsPopover) {
+      menu.setAttribute('popover', 'auto');
+      trigger.setAttribute('popovertarget', menuId);
+    } else {
+      menu.hidden = true;
+    }
+    parent.append(menu);
+
+    const items: { el: HTMLButtonElement; spec: MenuItemSpec }[] = [];
+    const labelOf = (spec: MenuItemSpec, state: EditorState) =>
+      typeof spec.label === 'function' ? spec.label(state) : spec.label;
+
+    const isOpen = () => (supportsPopover ? menu.matches(':popover-open') : !menu.hidden);
+    const enabledItems = () =>
+      items.map((i) => i.el).filter((b) => b.getAttribute('aria-disabled') !== 'true');
+    const focusFirstItem = () => enabledItems()[0]?.focus();
+    function close(refocus: boolean): void {
+      if (supportsPopover) {
+        if (menu.matches(':popover-open')) menu.hidePopover();
+      } else {
+        menu.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+      if (refocus) trigger.focus();
+    }
+    function sync(state: EditorState): void {
+      for (const { el, spec } of items) {
+        const text = labelOf(spec, state);
+        if (el.textContent !== text) el.textContent = text;
+        if (!spec.available || spec.available(state)) el.removeAttribute('aria-disabled');
+        else el.setAttribute('aria-disabled', 'true');
+      }
+    }
+    function open(): void {
+      sync(view.state);
+      if (supportsPopover) {
+        if (!menu.matches(':popover-open')) menu.showPopover();
+      } else {
+        menu.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        focusFirstItem();
+      }
+    }
+    const onToggle = (event: Event) => {
+      const opened = (event as ToggleEvent).newState === 'open';
+      trigger.setAttribute('aria-expanded', String(opened));
+      if (opened) {
+        sync(view.state);
+        focusFirstItem();
+      }
+    };
+    menu.addEventListener('toggle', onToggle);
+    if (!supportsPopover) {
+      trigger.addEventListener('click', () => (isOpen() ? close(false) : open()));
+    }
+    trigger.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' && !disabled) {
+        event.preventDefault();
+        if (isOpen()) focusFirstItem();
+        // Pelo `popovertarget` (clique) o menu ganha a âncora implícita; `showPopover()` sem o
+        // gatilho o deixaria solto no canto da janela.
+        else if (supportsPopover) trigger.click();
+        else open();
+      }
+    });
+    // Tab (ou clique) para fora do menu o fecha.
+    menu.addEventListener('focusout', (event) => {
+      const next = event.relatedTarget as Node | null;
+      if (next && !menu.contains(next) && next !== trigger) close(false);
+    });
+    menu.addEventListener('keydown', (event) => {
+      const enabled = enabledItems();
+      const index = enabled.indexOf(doc.activeElement as HTMLButtonElement);
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        enabled[(index + 1) % enabled.length]?.focus();
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        enabled[(index - 1 + enabled.length) % enabled.length]?.focus();
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        enabled[0]?.focus();
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        enabled[enabled.length - 1]?.focus();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        close(true);
+      }
+    });
+
+    const api: MenuApi = {
+      trigger,
+      item(spec) {
+        const el = doc.createElement('button');
+        el.type = 'button';
+        el.className = spec.danger
+          ? 'eds-dropdown-item eds-dropdown-item-danger'
+          : 'eds-dropdown-item';
+        el.textContent = labelOf(spec, view.state);
+        el.addEventListener('click', () => {
+          if (el.getAttribute('aria-disabled') === 'true') return;
+          close(false);
+          const ok = spec.run();
+          if (spec.done && ok !== false) ctx.announce(spec.done);
+          if (!spec.dialog) view.focus();
+        });
+        menu.append(el);
+        items.push({ el, spec });
+      },
+      separator() {
+        const hr = doc.createElement('hr');
+        hr.className = 'eds-dropdown-separator';
+        menu.append(hr);
+      },
+      sync,
+      isOpen,
+      close,
+      destroy: () => menu.removeEventListener('toggle', onToggle),
+    };
+    menus.push(api);
+    return api;
+  };
+
+  /** Item que roda um comando do editor. */
+  const command = (
+    label: MenuItemSpec['label'],
+    cmd: Command,
+    done: string,
+    available?: (s: EditorState) => boolean,
+    danger = false,
+  ): MenuItemSpec => ({ label, run: () => run(cmd), done, available, danger });
+
+  const closeMenus = () => {
+    for (const m of menus) m.close(false);
+  };
+
+  // --- Inserir: link, [menu Inserir], tabela, [modelos], limpar formatação
   const insert = group(t.groupInsert);
   button(insert, {
     icon: 'link',
@@ -292,159 +517,133 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     pressed: (s) => findLink(s) !== null,
   });
 
-  // Menu da tabela: disclosure (popover + popovertarget), como o Dropdown do core.
-  const menuId = `${prefix}-table-menu`;
-  const triggerId = `${prefix}-table`;
-  const supportsPopover = typeof HTMLElement.prototype.showPopover === 'function';
-  const trigger = doc.createElement('button');
-  trigger.type = 'button';
-  trigger.id = triggerId;
-  trigger.className = 'eds-editor-button';
-  trigger.setAttribute('aria-haspopup', 'true');
-  trigger.setAttribute('aria-expanded', 'false');
-  trigger.setAttribute('aria-controls', menuId);
-  trigger.append(createIcon('table'));
-  const triggerLabel = doc.createElement('span');
-  triggerLabel.textContent = t.table;
-  trigger.append(triggerLabel);
-  insert.append(trigger);
-  controls.push({ el: trigger });
-
-  const menu = doc.createElement('div');
-  menu.id = menuId;
-  menu.className = 'eds-dropdown';
-  menu.setAttribute('role', 'group');
-  menu.setAttribute('aria-labelledby', triggerId);
-  if (supportsPopover) {
-    menu.setAttribute('popover', 'auto');
-    trigger.setAttribute('popovertarget', menuId);
-  } else {
-    menu.hidden = true;
-  }
-  insert.append(menu);
-
-  const items: { el: HTMLButtonElement; available: (s: EditorState) => boolean }[] = [];
-  const addItem = (
-    label: string,
-    command: Command,
-    done: string,
-    available: (s: EditorState) => boolean,
-    danger = false,
-  ) => {
-    const item = doc.createElement('button');
-    item.type = 'button';
-    item.className = danger ? 'eds-dropdown-item eds-dropdown-item-danger' : 'eds-dropdown-item';
-    item.textContent = label;
-    item.addEventListener('click', () => {
-      if (item.getAttribute('aria-disabled') === 'true') return;
-      closeMenu(false);
-      if (run(command)) ctx.announce(done);
-      view.focus();
+  const full = ctx.full;
+  if (full) {
+    const more = createMenu(insert, 'insert', t.insertMenu, 'plus');
+    more.item({
+      label: (s) => (findFigure(s) ? t.imageEdit : t.image),
+      run: () => full.openImage(),
+      dialog: true,
     });
-    menu.append(item);
-    items.push({ el: item, available });
-  };
-  const sep = () => {
-    const hr = doc.createElement('hr');
-    hr.className = 'eds-dropdown-separator';
-    menu.append(hr);
-  };
+    if (full.hasEmbeds) {
+      more.item({
+        label: (s) => (findEmbed(s) ? t.embedEdit : t.embed),
+        run: () => full.openEmbed(),
+        dialog: true,
+      });
+    }
+    more.separator();
+    more.item(command(t.codeBlock, toggleCodeBlock, '', (s) => !inTable(s)));
+    more.item(
+      command(
+        t.columns2,
+        insertColumns(2),
+        t.columnsInserted,
+        (s) => !inTable(s) && !findColumns(s),
+      ),
+    );
+    more.item(
+      command(
+        t.columns3,
+        insertColumns(3),
+        t.columnsInserted,
+        (s) => !inTable(s) && !findColumns(s),
+      ),
+    );
+    more.item(
+      command(t.columnsRemove, removeColumns, t.columnsRemoved, (s) => findColumns(s) !== null),
+    );
+    more.separator();
+    more.item({ label: t.specialChars, run: () => full.openChars(), dialog: true });
+  }
+
+  // Menu da tabela.
+  const tableMenu = createMenu(insert, 'table', t.table, 'table');
   const outside = (s: EditorState) => !inTable(s);
   const inside = (s: EditorState) => inTable(s);
-  addItem(t.tableInsert, insertTable(3, 3), t.tableInserted, outside);
-  sep();
-  addItem(t.tableRowBefore, addRowBefore, t.rowInserted, inside);
-  addItem(t.tableRowAfter, addRowAfter, t.rowInserted, inside);
-  addItem(t.tableColBefore, addColumnBefore, t.colInserted, inside);
-  addItem(t.tableColAfter, addColumnAfter, t.colInserted, inside);
-  sep();
-  addItem(t.tableDeleteRow, deleteRow, t.rowDeleted, inside);
-  addItem(t.tableDeleteCol, deleteColumn, t.colDeleted, inside);
-  addItem(t.tableDelete, deleteTable, t.tableDeleted, inside, true);
+  tableMenu.item(command(t.tableInsert, insertTable(3, 3), t.tableInserted, outside));
+  tableMenu.separator();
+  tableMenu.item(command(t.tableRowBefore, addRowBefore, t.rowInserted, inside));
+  tableMenu.item(command(t.tableRowAfter, addRowAfter, t.rowInserted, inside));
+  tableMenu.item(command(t.tableColBefore, addColumnBefore, t.colInserted, inside));
+  tableMenu.item(command(t.tableColAfter, addColumnAfter, t.colInserted, inside));
+  tableMenu.separator();
+  tableMenu.item(command(t.tableDeleteRow, deleteRow, t.rowDeleted, inside));
+  tableMenu.item(command(t.tableDeleteCol, deleteColumn, t.colDeleted, inside));
+  if (full) {
+    tableMenu.separator();
+    tableMenu.item(command(t.tableMerge, mergeCells, t.cellsMerged, (s) => mergeCells(s)));
+    tableMenu.item(command(t.tableSplit, splitCell, t.cellSplit, (s) => splitCell(s)));
+    tableMenu.item(command(t.tableHeaderRow, toggleHeaderRow, t.headerToggled, inside));
+    tableMenu.separator();
+    tableMenu.item(command(t.tableAlignLeft, setCellAlign('left'), '', inside));
+    tableMenu.item(command(t.tableAlignCenter, setCellAlign('center'), '', inside));
+    tableMenu.item(command(t.tableAlignRight, setCellAlign('right'), '', inside));
+    tableMenu.item({
+      label: t.tableCaption,
+      run: () => full.openTableCaption(),
+      available: inside,
+      dialog: true,
+    });
+    tableMenu.separator();
+  }
+  tableMenu.item(command(t.tableDelete, deleteTable, t.tableDeleted, inside, true));
 
-  const isMenuOpen = () => (supportsPopover ? menu.matches(':popover-open') : !menu.hidden);
-  const focusFirstItem = () =>
-    items.find((i) => i.el.getAttribute('aria-disabled') !== 'true')?.el.focus();
-  function closeMenu(refocus: boolean): void {
-    if (supportsPopover) {
-      if (menu.matches(':popover-open')) menu.hidePopover();
-    } else {
-      menu.hidden = true;
-      trigger.setAttribute('aria-expanded', 'false');
-    }
-    if (refocus) trigger.focus();
-  }
-  function openMenu(): void {
-    syncMenu(view.state);
-    if (supportsPopover) {
-      if (!menu.matches(':popover-open')) menu.showPopover();
-    } else {
-      menu.hidden = false;
-      trigger.setAttribute('aria-expanded', 'true');
-      focusFirstItem();
+  if (full && full.templates.length > 0) {
+    const templates = createMenu(insert, 'templates', t.templates, 'template');
+    for (const template of full.templates) {
+      templates.item({
+        label: template.title,
+        run: () => full.insertTemplate(template),
+        done: fmt(t.templateInserted, { title: template.title }),
+      });
     }
   }
-  const onMenuToggle = (event: Event) => {
-    const open = (event as ToggleEvent).newState === 'open';
-    trigger.setAttribute('aria-expanded', String(open));
-    if (open) {
-      syncMenu(view.state);
-      focusFirstItem();
-    }
-  };
-  menu.addEventListener('toggle', onMenuToggle);
-  if (!supportsPopover) {
-    trigger.addEventListener('click', () => (isMenuOpen() ? closeMenu(false) : openMenu()));
-  }
-  trigger.addEventListener('keydown', (event) => {
-    if (event.key === 'ArrowDown' && !disabled) {
-      event.preventDefault();
-      if (isMenuOpen()) focusFirstItem();
-      // Pelo `popovertarget` (clique) o menu ganha a âncora implícita; `showPopover()` sem o
-      // gatilho o deixaria solto no canto da janela.
-      else if (supportsPopover) trigger.click();
-      else openMenu();
-    }
-  });
-  // Tab (ou clique) para fora do menu o fecha.
-  menu.addEventListener('focusout', (event) => {
-    const next = event.relatedTarget as Node | null;
-    if (next && !menu.contains(next) && next !== trigger) closeMenu(false);
-  });
-  menu.addEventListener('keydown', (event) => {
-    const enabled = items
-      .map((i) => i.el)
-      .filter((b) => b.getAttribute('aria-disabled') !== 'true');
-    const index = enabled.indexOf(doc.activeElement as HTMLButtonElement);
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      enabled[(index + 1) % enabled.length]?.focus();
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      enabled[(index - 1 + enabled.length) % enabled.length]?.focus();
-    } else if (event.key === 'Home') {
-      event.preventDefault();
-      enabled[0]?.focus();
-    } else if (event.key === 'End') {
-      event.preventDefault();
-      enabled[enabled.length - 1]?.focus();
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      closeMenu(true);
-    }
-  });
 
   button(insert, { icon: 'clearFormat', label: t.clearFormat, command: clearFormat });
   // O anúncio de "formatação removida" é feito aqui, onde o botão é conhecido.
   controls[controls.length - 1]?.el.addEventListener('click', () => ctx.announce(t.formatCleared));
 
-  function syncMenu(state: EditorState): void {
-    for (const item of items) {
-      const available = item.available(state);
-      if (available) item.el.removeAttribute('aria-disabled');
-      else item.el.setAttribute('aria-disabled', 'true');
-    }
+  // --- Ferramentas (edição Completa): busca, código-fonte, Markdown, tela cheia
+  let fullscreenButton: HTMLButtonElement | null = null;
+  if (full) {
+    separator();
+    const tools = group(t.groupTools);
+    button(tools, {
+      icon: 'find',
+      label: t.find,
+      shortcut: 'Control+F',
+      command: () => {
+        full.openFind();
+        return true;
+      },
+    });
+    button(tools, {
+      icon: 'source',
+      label: t.source,
+      command: () => {
+        full.openSource();
+        return true;
+      },
+    });
+    button(tools, {
+      icon: 'markdown',
+      label: t.markdown,
+      command: () => {
+        full.openMarkdown();
+        return true;
+      },
+    });
+    fullscreenButton = button(tools, {
+      icon: 'fullscreen',
+      label: t.fullscreen,
+      command: () => {
+        full.toggleFullscreen();
+        return true;
+      },
+      pressed: () => full.isFullscreen(),
+    });
+    fullscreenButton.setAttribute('data-part', 'fullscreen');
   }
 
   // --- Tabindex móvel (APG Toolbar): uma parada de Tab
@@ -470,7 +669,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     }
   });
   el.addEventListener('keydown', (event) => {
-    if (event.target instanceof Node && menu.contains(event.target)) return;
+    if (event.target instanceof Element && event.target.closest('.eds-dropdown')) return;
     const index = focusable().findIndex((c) => c.el === event.target);
     if (index < 0) return;
     switch (event.key) {
@@ -516,13 +715,20 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
       }
       if (c.pressed) c.el.setAttribute('aria-pressed', String(c.pressed(state)));
     }
-    if (isMenuOpen()) syncMenu(state);
+    for (const m of menus) if (m.isOpen()) m.sync(state);
+    if (fullscreenButton && full) {
+      const on = full.isFullscreen();
+      const label = on ? t.fullscreenExit : t.fullscreen;
+      fullscreenButton.setAttribute('aria-label', label);
+      fullscreenButton.title = label;
+      fullscreenButton.replaceChildren(createIcon(on ? 'fullscreenExit' : 'fullscreen'));
+    }
   };
 
   const setDisabled = (value: boolean): void => {
     disabled = value;
     for (const c of controls) c.el.disabled = value;
-    if (value) closeMenu(false);
+    if (value) closeMenus();
     syncTabindex();
   };
 
@@ -538,7 +744,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
       (list[active] ?? list[0])?.el.focus();
     },
     destroy() {
-      menu.removeEventListener('toggle', onMenuToggle);
+      for (const m of menus) m.destroy();
     },
   };
 }

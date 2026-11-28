@@ -1,8 +1,8 @@
 # @efds-ui/editor
 
-Editor de conteúdo do efDS.ui, edição **Básica**, sobre o [ProseMirror](https://prosemirror.net). Parágrafos, títulos 2 a 4, negrito, itálico, sublinhado, tachado, listas, alinhamento, três fontes, link e tabela simples. A saída é HTML limpo, sem `style=`.
+Editor de conteúdo do efDS.ui, edições **Básica** e **Completa**, sobre o [ProseMirror](https://prosemirror.net). A Básica (padrão) traz parágrafos, títulos 2 a 4, negrito, itálico, sublinhado, tachado, listas, alinhamento, três fontes, link e tabela simples. A Completa (`preset="full"` ou `data-eds-editor="full"`) soma imagens (URL ou envio ao seu sistema, legenda, texto alternativo obrigatório, `srcset`, corte), mídia incorporada só de provedores liberados por você, tabela avançada (mesclar, alinhar, legenda), código-fonte e bloco de código, busca e troca, modelos, colunas, caracteres especiais, tela cheia, Markdown, contador de palavras e colar do Word com limpeza. A saída é HTML limpo, sem `style=`. Nada é enviado a lugar nenhum sem você configurar.
 
-> **Versão 0.1.2.** Licença MIT. Documentação: https://efds-ui.com.br. **Componente experimental:** a API pode mudar numa versão menor (veja as [Políticas](https://efds-ui.com.br/comecar/politicas)). As edições Completa (gratuita) e Pro são planejadas para versões futuras.
+> **Versão 0.1.2.** Licença MIT. Documentação: https://efds-ui.com.br. **Componente experimental:** a API pode mudar numa versão menor (veja as [Políticas](https://efds-ui.com.br/comecar/politicas)). A edição Pro é planejada para uma versão futura.
 
 ## Como se encaixa no conjunto
 
@@ -15,7 +15,7 @@ Editor de conteúdo do efDS.ui, edição **Básica**, sobre o [ProseMirror](http
 | [`@efds-ui/icons`](https://www.npmjs.com/package/@efds-ui/icons)       | Ícones SVG para React                                                |
 | **`@efds-ui/editor`** (este)                                           | Editor de conteúdo (HTML e React)                                    |
 
-O visual vem do `@efds-ui/core` (`.eds-editor` e `.eds-prose`); este pacote só liga o comportamento. Não depende do `@efds-ui/behavior` nem do `@efds-ui/react`. O React é peer opcional, só para `@efds-ui/editor/react`.
+O visual vem do `@efds-ui/core` (`.eds-editor` e `.eds-prose`); este pacote só liga o comportamento. Depende do `@efds-ui/behavior` só pelas entradas `@efds-ui/behavior/image` e `/internal` (corte de imagem da edição Completa), nunca do `@efds-ui/react`. O React é peer opcional, só para `@efds-ui/editor/react`.
 
 ## Acessibilidade e testes
 

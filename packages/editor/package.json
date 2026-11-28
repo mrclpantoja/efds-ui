@@ -13,7 +13,7 @@
     "url": "https://github.com/mrclpantoja/efds-ui/issues"
   },
   "type": "module",
-  "description": "Editor de conteúdo do efDS.ui (edição Básica) sobre ProseMirror: núcleo vanilla ligado por textarea[data-eds-editor], IIFE e wrapper React.",
+  "description": "Editor de conteúdo do efDS.ui (edições Básica e Completa) sobre ProseMirror: núcleo vanilla ligado por textarea[data-eds-editor], IIFE e wrapper React.",
   "keywords": [
     "design-system",
     "accessibility",
@@ -49,6 +49,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@efds-ui/behavior": "workspace:*",
     "prosemirror-commands": "catalog:",
     "prosemirror-dropcursor": "catalog:",
     "prosemirror-gapcursor": "catalog:",

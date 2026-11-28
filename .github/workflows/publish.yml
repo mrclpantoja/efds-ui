@@ -3,8 +3,8 @@ name: Publicar no npm
 # Publica os pacotes @efds-ui/* com proveniência, pela publicação confiável do npm (OIDC):
 # nenhum token do npm fica guardado no GitHub.
 #
-# - Tag `v<versão>` (ex.: v1.0.0): roda todas as verificações e envia em etapas (npm stage
-#   publish); cada versão só fica pública depois de aprovada com 2FA em npmjs.com.
+# - Tag `v<versão>` (ex.: v1.0.0): roda todas as verificações e, depois da aprovação do
+#   environment `npm` no GitHub, publica direto (npm publish), sem 2FA no npm.
 # - Execução manual (Actions > Publicar no npm > Run workflow): só simula (--dry-run).
 #
 # Dois jobs: `build` instala, verifica e empacota sem nenhuma credencial; `publish` (ambiente
@@ -71,13 +71,13 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      # A publicação em etapas exige npm 11.15.0 ou mais novo; versão exata para não variar.
+      # Publicação confiável (OIDC) exige npm 11.5.1 ou mais novo; versão exata para não variar.
       - run: npm install -g npm@11.21.3
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: tarballs
           path: tarballs
-      - name: Enviar para aprovação
+      - name: Publicar
         if: github.event_name == 'push'
         run: node scripts/publish.ts --from tarballs
       - name: Simular publicação

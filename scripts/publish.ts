@@ -1,22 +1,20 @@
 /**
- * Publica os pacotes @efds-ui/* no npm **em etapas** (`npm stage publish`). Feito para rodar no
- * GitHub Actions (fluxo `.github/workflows/publish.yml`), que entrega a proveniência pela
- * publicação confiável (OIDC). A versão enviada fica retida no npm até alguém aprovar com 2FA em
- * npmjs.com > Staged Packages (ou `npm stage approve <id>`); só então fica pública.
+ * Publica os pacotes @efds-ui/* no npm (`npm publish`). Feito para rodar no GitHub Actions (fluxo
+ * `.github/workflows/publish.yml`), que entrega a proveniência pela publicação confiável (OIDC),
+ * sem token nem 2FA do npm. A trava humana é a aprovação do environment `npm` no GitHub.
  *
  *   node scripts/publish.ts --dry-run    empacota e simula o envio (não envia nada)
- *   node scripts/publish.ts              envia para aprovação (só no CI; fora dele, recusa)
+ *   node scripts/publish.ts              publica (só no CI; fora dele, recusa)
  *   node scripts/publish.ts --pack <dir> só empacota (job de build do CI, sem credencial)
  *   node scripts/publish.ts --from <dir> envia os tarballs já gerados (job de publicação do CI,
  *                                        o único com OIDC; não roda install nem build)
  *
  * Regras:
  * - todos os pacotes precisam estar na mesma versão; no CI, a tag precisa ser `v<versão>`;
- * - `pnpm pack` resolve `workspace:` e `catalog:`; o tarball é extraído e o `npm stage publish`
- *   roda na pasta extraída (o comando empacota a pasta atual e não aceita tarball);
- * - exige npm 11.15.0 ou mais novo;
- * - versão já publicada é pulada (rodar de novo depois de uma falha no meio é seguro). Versão
- *   enviada e ainda não aprovada não é vista pelo `npm view`: para reenviar, rejeite a anterior.
+ * - `pnpm pack` resolve `workspace:` e `catalog:`; o tarball é extraído e o `npm publish` roda na
+ *   pasta extraída;
+ * - exige npm 11.5.1 ou mais novo (publicação confiável);
+ * - versão já publicada é pulada (rodar de novo depois de uma falha no meio é seguro).
  */
 
 import { spawnSync } from 'node:child_process';
@@ -115,11 +113,11 @@ try {
     }
     // O tarball do pnpm guarda tudo em `package/`.
     run('tar', ['-xzf', tgz], out);
-    const args = ['stage', 'publish', '--access', 'public'];
+    const args = ['publish', '--access', 'public'];
     if (inCi) args.push('--provenance');
     if (dryRun) args.push('--dry-run');
     run('npm', args, join(out, 'package'));
-    console.log(`${spec}: ${dryRun ? 'simulado' : 'enviado; aguardando aprovação no npmjs.com'}.`);
+    console.log(`${spec}: ${dryRun ? 'simulado' : 'publicado'}.`);
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

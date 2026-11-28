@@ -24,6 +24,14 @@ Versão menor, sem quebra de API pública. Duas mudanças de comportamento padr�
 - O DateRangePicker abre com dois meses por padrão em janelas de 768 px ou mais. Para manter um mês: `data-eds-months="1"` ou `months={1}`. O markup do calendário ganhou os contêineres `.eds-calendar-months > .eds-calendar-month` (com um mês, a aparência é a mesma).
 - `eds-behavior-core.js` não inclui mais o filtro por coluna da Table (`form[data-eds-column-filter]` e os chips `ul[data-eds-table-chips]`): ele fica só no `eds-behavior.js` completo e no ESM. O core cai de cerca de 78,0 kB para 75,8 kB (gzip). Quem usa o core com filtro por coluna deve passar ao completo.
 
+- Editor: o grupo de inserção da barra passa a se chamar "Inserção" (`texts.groupInsert`; antes "Inserir", que repetia o nome do botão e do menu). Quem fixou o texto na configuração não é afetado.
+- Calendário de dois meses: os botões `.eds-calendar-nav` ("Mês anterior" e "Próximo mês") são os dois primeiros filhos de `.eds-calendar-months`, antes das grades, para a ordem de Tab seguir a visual; só o primeiro título tem `aria-live`. Com um mês, o markup não mudou.
+
+### Acessibilidade
+
+- Editor Completo: em tela cheia, o resto da página fica `inert` (o Tab não escapa para o conteúdo escondido) e o Esc também sai a partir da barra de ferramentas; o botão Tela cheia tem rótulo fixo com `aria-pressed`; os menus da barra (Inserir, Tabela, Modelos) seguem o padrão APG Menu Button (`role="menu"`, `menuitem`, `aria-haspopup="menu"`); o painel de busca é um grupo nomeado "Buscar e substituir" (e não um ponto de referência de busca do site); os botões de mover do cortador têm nome por extenso.
+- Dropdown em modo menu: o ponto do item de rádio marcado aparece no alto contraste do Windows; o item de perigo mantém a cor com foco; no React, link desabilitado segue `menuitem` fora da ordem de Tab.
+
 ### Interno
 
 - O autocompletar do Lookup, o Combobox e o MultiSelect passam a compartilhar o núcleo de lista e popup (behavior e React). Sem mudança de API, classes ou atributos.

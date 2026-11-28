@@ -310,8 +310,12 @@ for (const camada of camadas) {
 
     test('axe: painel de busca e diálogos abertos não têm violações (WCAG 2.2 AA)', async ({
       page,
+      browserName,
     }) => {
       test.skip(camada === 'react', 'a marcação dos diálogos é a mesma nas duas camadas');
+      // O Firefox do Playwright derruba a aba ("Page crashed") ao rodar o axe várias vezes com os
+      // diálogos abertos; o axe da rota do editor roda no Firefox em a11y.spec.ts.
+      test.skip(browserName === 'firefox', 'Firefox do Playwright: Page crashed no axe repetido');
       const { bloco } = await abrir(page);
       const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
       const auditar = async () =>

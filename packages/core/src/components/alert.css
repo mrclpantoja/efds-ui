@@ -57,6 +57,13 @@
     margin: 0;
   }
 
+  /* Links no texto seguem a cor do alerta (a de ação não foi medida sobre os fundos de status,
+     e no escuro não passa AA) e ficam sublinhados: a cor não é a única pista. */
+  .eds-alert-content a:where(:not(.eds-button)) {
+    color: inherit;
+    text-decoration: underline;
+  }
+
   .eds-alert-actions {
     grid-column: 2;
     grid-row: 2;

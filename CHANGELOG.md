@@ -2,6 +2,28 @@
 
 Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `@efds-ui/core`, `@efds-ui/themes`, `@efds-ui/react`, `@efds-ui/icons`, `@efds-ui/behavior`, `@efds-ui/editor`, `@efds-ui/charts`, `@efds-ui/datagrid` e `@efds-ui/vue`.
 
+## Não publicado
+
+### Novidades
+
+- **Stat: gráfico opcional** (`.eds-stat-chart`, React `chart`) numa 4ª linha; na grade, os cards seguem alinhados mesmo quando só alguns têm gráfico.
+- **SegmentedControl (React)**: `required` e `invalid`, participando do `useFormValidation` e do resumo de erros.
+- **Ícones**: `CalendarIcon` e `ChartIcon`.
+- **DataGrid**: `eds:datagrid-select-change` ganhou `count` (selecionadas visíveis).
+
+### Corrigido
+
+- **Gráficos**: rótulos dos eixos de categorias e de valores não se sobrepõem mais (densidade pela largura do rótulo), inclusive com datas e unidades.
+- **DataGrid**: o "selecionar tudo" e a contagem acompanham a busca e os filtros; a exportação volta a carregar sob demanda no ESM (só o formato escolhido).
+- **Wizard**: o erro de um grupo de rádios some ao escolher outra opção.
+- **DatePicker**: o campo obrigatório vazio usa `data-eds-error-message`, como no React.
+
+### Templates
+
+- Painel: gráficos no início, quadro de chamados em Kanban e relatório em DataGrid.
+- Cadastro: gráfico e anexos no visualizador no detalhe; categorias em árvore editável.
+- Portal: transparência com gráficos, agendamento de atendimento e documentos do protocolo no visualizador.
+
 ## 1.4.0 (28/11/2026)
 
 Versão menor, sem quebra de API pública. Três pacotes novos e dois recursos novos, todos **experimentais** (a API pode mudar numa versão menor; ver a página Políticas).

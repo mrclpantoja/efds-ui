@@ -10,6 +10,7 @@
     <!-- Aparência guardada (antes do primeiro desenho) e tempo de sessão: ver assets/app.js. -->
     <script src="assets/app.js"></script>
     <script src="vendor/efds-ui/behavior/eds-behavior.js" defer></script>
+    <script src="vendor/efds-ui/charts/eds-charts.js" defer></script>
   </head>
   <body>
     <div class="eds-app">
@@ -104,6 +105,34 @@
             </svg>
             <span class="eds-sidebar-label">Início</span>
           </a>
+          <a class="eds-sidebar-item" href="quadro.html"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z" /></svg
+            ><span class="eds-sidebar-label">Quadro de chamados</span></a
+          >
+          <a class="eds-sidebar-item" href="relatorios.html"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M4 20V11M10 20V4M16 20v-6M21 20H3" /></svg
+            ><span class="eds-sidebar-label">Relatórios</span></a
+          >
           <a class="eds-sidebar-item" href="notificacoes.html">
             <svg
               viewBox="0 0 24 24"
@@ -548,6 +577,20 @@
                     <span class="eds-visually-hidden">Aumento de</span> 4,2%
                     <span class="eds-stat-meta">vs. outubro</span>
                   </p>
+                  <figure
+                    class="eds-stat-chart"
+                    data-eds-chart="sparkline"
+                    data-eds-chart-title="Usuários ativos por mês"
+                  >
+                    <script type="application/json" data-eds-chart-data>
+                      {
+                        "categories": ["Jun", "Jul", "Ago", "Set", "Out", "Nov"],
+                        "series": [
+                          { "name": "Usuários", "values": [1102, 1135, 1168, 1190, 1232, 1284] }
+                        ]
+                      }
+                    </script>
+                  </figure>
                 </div>
                 <div class="eds-card eds-stat">
                   <span class="eds-icon-disc eds-stat-icon"
@@ -572,6 +615,18 @@
                     <span class="eds-visually-hidden">Queda de</span> 12%
                     <span class="eds-stat-meta">vs. outubro</span>
                   </p>
+                  <figure
+                    class="eds-stat-chart"
+                    data-eds-chart="sparkline"
+                    data-eds-chart-title="Chamados abertos por mês"
+                  >
+                    <script type="application/json" data-eds-chart-data>
+                      {
+                        "categories": ["Jun", "Jul", "Ago", "Set", "Out", "Nov"],
+                        "series": [{ "name": "Chamados", "values": [52, 47, 49, 44, 42, 37] }]
+                      }
+                    </script>
+                  </figure>
                 </div>
                 <div class="eds-card eds-stat">
                   <span class="eds-icon-disc eds-stat-icon"
@@ -596,6 +651,19 @@
                     <span class="eds-visually-hidden">Aumento de</span> 8%
                     <span class="eds-stat-meta">vs. outubro</span>
                   </p>
+                  <figure
+                    class="eds-stat-chart"
+                    data-eds-chart="sparkline"
+                    data-eds-chart-title="Tempo médio de resposta por mês"
+                    data-eds-chart-unit="minute"
+                  >
+                    <script type="application/json" data-eds-chart-data>
+                      {
+                        "categories": ["Jun", "Jul", "Ago", "Set", "Out", "Nov"],
+                        "series": [{ "name": "Minutos", "values": [118, 122, 120, 126, 124, 134] }]
+                      }
+                    </script>
+                  </figure>
                 </div>
                 <div class="eds-card eds-stat">
                   <span class="eds-icon-disc eds-stat-icon"
@@ -622,11 +690,122 @@
                     <span class="eds-visually-hidden">Sem variação,</span> 0 ponto
                     <span class="eds-stat-meta">vs. outubro</span>
                   </p>
+                  <figure
+                    class="eds-stat-chart"
+                    data-eds-chart="sparkline"
+                    data-eds-chart-title="Satisfação por mês"
+                    data-eds-chart-percent
+                    data-eds-chart-decimals="0"
+                  >
+                    <script type="application/json" data-eds-chart-data>
+                      {
+                        "categories": ["Jun", "Jul", "Ago", "Set", "Out", "Nov"],
+                        "series": [
+                          { "name": "Satisfação", "values": [0.9, 0.91, 0.92, 0.91, 0.92, 0.92] }
+                        ]
+                      }
+                    </script>
+                  </figure>
                 </div>
               </div>
             </section>
 
             <div class="eds-grid">
+              <article class="eds-card eds-col-span-lg-8" role="region" aria-labelledby="ini-dia-t">
+                <header class="eds-card-header">
+                  <h2 class="eds-card-title" id="ini-dia-t">Chamados por dia</h2>
+                </header>
+                <div class="eds-card-body">
+                  <figure
+                    data-eds-chart="line"
+                    data-eds-chart-title="Abertos e concluídos"
+                    data-eds-chart-description="Últimos 30 dias, de 24/10 a 22/11/2026 (dados fictícios)."
+                  >
+                    <script type="application/json" data-eds-chart-data>
+                      {
+                        "categories": [
+                          "24/10",
+                          "25/10",
+                          "26/10",
+                          "27/10",
+                          "28/10",
+                          "29/10",
+                          "30/10",
+                          "31/10",
+                          "01/11",
+                          "02/11",
+                          "03/11",
+                          "04/11",
+                          "05/11",
+                          "06/11",
+                          "07/11",
+                          "08/11",
+                          "09/11",
+                          "10/11",
+                          "11/11",
+                          "12/11",
+                          "13/11",
+                          "14/11",
+                          "15/11",
+                          "16/11",
+                          "17/11",
+                          "18/11",
+                          "19/11",
+                          "20/11",
+                          "21/11",
+                          "22/11"
+                        ],
+                        "series": [
+                          {
+                            "name": "Abertos",
+                            "values": [
+                              4, 6, 14, 18, 16, 13, 17, 4, 3, 18, 15, 17, 14, 18, 5, 2, 17, 15, 14,
+                              18, 15, 7, 4, 19, 17, 14, 18, 16, 4, 8
+                            ]
+                          },
+                          {
+                            "name": "Concluídos",
+                            "values": [
+                              4, 2, 16, 14, 12, 15, 17, 2, 3, 16, 15, 13, 16, 14, 1, 4, 17, 13, 14,
+                              16, 15, 2, 5, 14, 12, 15, 17, 13, 3, 5
+                            ]
+                          }
+                        ]
+                      }
+                    </script>
+                  </figure>
+                </div>
+              </article>
+              <article
+                class="eds-card eds-col-span-lg-4"
+                role="region"
+                aria-labelledby="ini-categoria-t"
+              >
+                <header class="eds-card-header">
+                  <h2 class="eds-card-title" id="ini-categoria-t">Chamados por categoria</h2>
+                </header>
+                <div class="eds-card-body">
+                  <figure
+                    data-eds-chart="donut"
+                    data-eds-chart-title="Chamados abertos"
+                    data-eds-chart-description="Últimos 30 dias (dados fictícios)."
+                  >
+                    <script type="application/json" data-eds-chart-data>
+                      {
+                        "categories": [
+                          "Acesso e senhas",
+                          "Sistemas e módulos",
+                          "Equipamentos",
+                          "Rede e internet",
+                          "Outros"
+                        ],
+                        "series": [{ "name": "Chamados", "values": [118, 96, 74, 52, 30] }]
+                      }
+                    </script>
+                  </figure>
+                </div>
+              </article>
+
               <article
                 class="eds-card eds-col-span-lg-8"
                 role="region"
@@ -769,46 +948,56 @@
                     >
                   </div>
                 </header>
-                <div class="eds-table-wrap">
-                  <table class="eds-table">
-                    <caption class="eds-table-caption eds-visually-hidden">
-                      Usuários e acessos de hoje por unidade
-                    </caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Unidade</th>
-                        <th scope="col" class="eds-table-num">Usuários</th>
-                        <th scope="col" class="eds-table-num">Acessos hoje</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <th scope="row">Departamento de Tecnologia</th>
-                        <td class="eds-table-num">48</td>
-                        <td class="eds-table-num">312</td>
-                      </tr>
-                      <tr>
-                        <th scope="row">Financeiro</th>
-                        <td class="eds-table-num">126</td>
-                        <td class="eds-table-num">498</td>
-                      </tr>
-                      <tr>
-                        <th scope="row">Recursos Humanos</th>
-                        <td class="eds-table-num">64</td>
-                        <td class="eds-table-num">201</td>
-                      </tr>
-                      <tr>
-                        <th scope="row">Compras</th>
-                        <td class="eds-table-num">39</td>
-                        <td class="eds-table-num">157</td>
-                      </tr>
-                      <tr>
-                        <th scope="row">Planejamento</th>
-                        <td class="eds-table-num">22</td>
-                        <td class="eds-table-num">64</td>
-                      </tr>
-                    </tbody>
-                  </table>
+                <div class="eds-card-body">
+                  <figure
+                    data-eds-chart="bar"
+                    data-eds-chart-orientation="horizontal"
+                    data-eds-chart-decimals="0"
+                    data-eds-chart-title="Usuários e acessos de hoje"
+                    data-eds-chart-description="Por unidade (dados fictícios)."
+                  >
+                    <div class="eds-table-wrap">
+                      <table class="eds-table">
+                        <caption class="eds-table-caption eds-visually-hidden">
+                          Usuários e acessos de hoje por unidade
+                        </caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Unidade</th>
+                            <th scope="col" class="eds-table-num">Usuários</th>
+                            <th scope="col" class="eds-table-num">Acessos hoje</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <th scope="row">Departamento de Tecnologia</th>
+                            <td class="eds-table-num">48</td>
+                            <td class="eds-table-num">312</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">Financeiro</th>
+                            <td class="eds-table-num">126</td>
+                            <td class="eds-table-num">498</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">Recursos Humanos</th>
+                            <td class="eds-table-num">64</td>
+                            <td class="eds-table-num">201</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">Compras</th>
+                            <td class="eds-table-num">39</td>
+                            <td class="eds-table-num">157</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">Planejamento</th>
+                            <td class="eds-table-num">22</td>
+                            <td class="eds-table-num">64</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </figure>
                 </div>
               </article>
 
@@ -966,6 +1155,54 @@
             </svg>
             <span class="eds-command-label">Início</span>
             <span class="eds-command-description">Visão geral do painel</span>
+          </div>
+          <div
+            class="eds-command-item"
+            role="option"
+            id="busca-quadro"
+            data-value="quadro"
+            data-href="quadro.html"
+            data-keywords="kanban chamados suporte atendimento"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="eds-command-icon"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z" /></svg
+            ><span class="eds-command-label">Quadro de chamados</span
+            ><span class="eds-command-description">Chamados por situação, em colunas</span>
+          </div>
+          <div
+            class="eds-command-item"
+            role="option"
+            id="busca-relatorios"
+            data-value="relatorios"
+            data-href="relatorios.html"
+            data-keywords="acessos registros exportar planilha tabela"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="eds-command-icon"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M4 20V11M10 20V4M16 20v-6M21 20H3" /></svg
+            ><span class="eds-command-label">Relatórios</span
+            ><span class="eds-command-description"
+              >Registros de acesso, com filtros e exportação</span
+            >
           </div>
           <div
             class="eds-command-item"

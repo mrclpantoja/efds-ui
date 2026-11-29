@@ -235,7 +235,7 @@ describe('seleção', () => {
     cell(0, 1)?.focus();
     press(cell(0, 1) as Element, ' ');
     expect(bodyRows()[0]).toHaveAttribute('aria-selected', 'true');
-    expect(onChange).toHaveBeenLastCalledWith({ selected: ['1'], total: 50 });
+    expect(onChange).toHaveBeenLastCalledWith({ selected: ['1'], count: 1, total: 50 });
     const box = bodyRows()[1]?.querySelector('input') as HTMLInputElement;
     box.click();
     expect(grid?.getSelection().sort()).toEqual(['1', '2']);
@@ -243,6 +243,34 @@ describe('seleção', () => {
     expect(all.indeterminate).toBe(true);
     all.click();
     expect(grid?.getSelection()).toHaveLength(50);
+  });
+
+  it('selecionar tudo com busca ativa marca só as linhas filtradas', () => {
+    mount({ selectable: true }, makeRows(40));
+    const onChange = vi.fn();
+    host.addEventListener('eds:datagrid-select-change', (e) => onChange((e as CustomEvent).detail));
+    grid?.setSearch('Pelotas');
+    const all = host.querySelector<HTMLInputElement>('[data-eds-select-all]') as HTMLInputElement;
+    all.click();
+    expect(grid?.getSelection()).toHaveLength(10);
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ total: 10 }));
+    expect(all.checked).toBe(true);
+  });
+
+  it('com seleção antiga fora do filtro, o cabeçalho e o anúncio contam só o visível', () => {
+    mount({ selectable: true }, makeRows(40));
+    grid?.setSelection(['2']); // Rio Grande
+    grid?.setSearch('Pelotas');
+    const all = host.querySelector<HTMLInputElement>('[data-eds-select-all]') as HTMLInputElement;
+    expect(all.checked).toBe(false);
+    expect(all.indeterminate).toBe(false);
+    all.click();
+    expect(all.checked).toBe(true);
+    expect(host.querySelector('.eds-datagrid-count')?.textContent ?? '').toContain(
+      '10 selecionadas',
+    );
+    all.click();
+    expect(grid?.getSelection()).toEqual(['2']);
   });
 
   it('a coluna de seleção desloca aria-colindex dos dados', () => {

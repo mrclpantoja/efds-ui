@@ -26,7 +26,9 @@ const templates: readonly TemplateInfo[] = [
     summary:
       'Casca de aplicação com indicadores, notificações, perfil e preferências de aparência.',
     screens: [
-      'Início com indicadores, tabelas resumo e atividades recentes',
+      'Início com indicadores e sparklines, gráficos de chamados e atividades recentes',
+      'Quadro de chamados em Kanban, com limite por coluna',
+      'Relatório de acessos em DataGrid (10 mil linhas), com filtros e exportação',
       'Notificações com filtro e marcar como lida',
       'Perfil com corte de foto e troca de senha',
       'Configurações de aparência, preferências e sessão por inatividade',
@@ -42,7 +44,8 @@ const templates: readonly TemplateInfo[] = [
       'Listagem com filtros, ordenação, seleção, paginação e exclusão em lote',
       'Exportação CSV, XLSX e PDF com documento mascarado',
       'Formulário com máscaras, CEP, campos condicionais e alterações não salvas',
-      'Detalhe com abas e histórico',
+      'Detalhe com gráfico de compras, abas, histórico e anexos no visualizador',
+      'Categorias em árvore editável, com desfazer',
     ],
   },
   {
@@ -54,7 +57,9 @@ const templates: readonly TemplateInfo[] = [
       'Carta de serviços com filtro',
       'Página de serviço com etapas, documentos e perguntas frequentes',
       'Solicitação em etapas com número de protocolo',
-      'Consulta de protocolo e página de acessibilidade',
+      'Agendamento de atendimento com data, horário e confirmação',
+      'Consulta de protocolo com linha do tempo e documentos no visualizador',
+      'Transparência com gráficos acessíveis e página de acessibilidade',
     ],
   },
 ];

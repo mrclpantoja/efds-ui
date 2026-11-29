@@ -16,6 +16,7 @@
   var KEY = 'efds-cadastro-fornecedores';
   var FLASH = 'efds-cadastro-aviso';
   var KEY_CATEGORIAS = 'efds-cadastro-categorias';
+  var KEY_ARVORE = 'efds-cadastro-arvore';
   var PAGE_SIZE = 8;
 
   // ---------------------------------------------------------------- utilidades
@@ -852,6 +853,84 @@
     return etapas;
   }
 
+  /** Resumo de compras: indicadores (Stat) e barras por mês (@efds-ui/charts, lidas da tabela). */
+  function desenharCompras(f) {
+    var valores = D.comprasPorMes(f);
+    var total = valores.reduce(function (a, v) {
+      return a + v;
+    }, 0);
+    var corpo = $('#compras-corpo');
+    $('#resumo-compras').hidden = false;
+    if (total <= 0) {
+      corpo.innerHTML =
+        '<p class="cad-muted">Nenhuma compra registrada: o cadastro ainda está em análise.</p>';
+      return;
+    }
+    var ultimo = valores[valores.length - 1];
+    var anterior = valores[valores.length - 2];
+    var melhor = Math.max.apply(null, valores);
+    var pct = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+    var seta =
+      '<svg viewBox="0 0 16 16" focusable="false" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5" /></svg>';
+    function stat(rotulo, valor, delta) {
+      return (
+        '<div class="eds-card eds-stat"><p class="eds-stat-label">' +
+        rotulo +
+        '</p><p class="eds-stat-value">' +
+        valor +
+        '</p>' +
+        (delta || '') +
+        '</div>'
+      );
+    }
+    var delta = '';
+    if (anterior > 0) {
+      var variacao = ((ultimo - anterior) / anterior) * 100;
+      var tendencia = variacao > 0 ? 'up' : variacao < 0 ? 'down' : 'flat';
+      delta =
+        '<p class="eds-stat-delta" data-trend="' +
+        tendencia +
+        '">' +
+        seta +
+        '<span class="eds-visually-hidden">' +
+        { up: 'Aumento de', down: 'Queda de', flat: 'Sem variação,' }[tendencia] +
+        '</span> ' +
+        pct.format(Math.abs(variacao)) +
+        '% <span class="eds-stat-meta">vs. mês anterior</span></p>';
+    }
+    var linhas = D.mesesCompras
+      .map(function (mes, i) {
+        return (
+          '<tr><th scope="row">' +
+          mes +
+          '</th><td data-value="' +
+          valores[i] +
+          '">' +
+          BRL.format(valores[i]) +
+          '</td></tr>'
+        );
+      })
+      .join('');
+    corpo.innerHTML =
+      '<div class="eds-stack eds-gap-5">' +
+      '<div class="eds-stat-grid">' +
+      stat('Total em 12 meses', BRL.format(total)) +
+      stat('Média mensal', BRL.format(Math.round(total / valores.length))) +
+      stat('Último mês', BRL.format(ultimo), delta) +
+      stat(
+        'Maior mês',
+        BRL.format(melhor),
+        '<p class="eds-stat-delta"><span class="eds-stat-meta">' +
+          D.mesesCompras[valores.indexOf(melhor)] +
+          '</span></p>',
+      ) +
+      '</div>' +
+      '<figure data-eds-chart="bar" data-eds-chart-currency="BRL" data-eds-chart-decimals="0" data-eds-chart-height="260" data-eds-chart-description="Valor comprado em cada mês, de novembro de 2025 a outubro de 2026 (dados fictícios).">' +
+      '<table class="eds-table"><caption>Compras por mês</caption><thead><tr><th scope="col">Mês</th><th scope="col">Compras</th></tr></thead><tbody>' +
+      linhas +
+      '</tbody></table></figure></div>';
+  }
+
   function iniciarDetalhe() {
     var id = new URLSearchParams(location.search).get('id');
     var f = id ? achar(id) : null;
@@ -916,12 +995,31 @@
       item('Motivo da inativação', f.motivo ? esc(f.motivo) : '') +
       item('Observações', f.obs ? esc(f.obs) : '');
 
+    desenharCompras(f);
+
+    // Só os anexos com arquivo no template abrem no visualizador (os enviados no formulário não têm conteúdo).
     $('#lista-docs').innerHTML = f.documentos.length
-      ? '<ul class="eds-stack eds-gap-2">' +
+      ? '<ul class="eds-stack eds-gap-3">' +
         f.documentos
           .map(function (d) {
             return (
-              '<li>' + esc(d.nome) + ' <span class="cad-muted">(' + esc(d.tamanho) + ')</span></li>'
+              '<li class="eds-stack eds-stack-row eds-stack-wrap eds-gap-3"><span>' +
+              esc(d.nome) +
+              ' <span class="cad-muted">(' +
+              esc(d.tamanho) +
+              ')</span></span>' +
+              (d.url
+                ? '<a class="eds-button eds-button-secondary eds-button-sm" href="' +
+                  esc(d.url) +
+                  '" data-eds-viewer data-eds-viewer-group="anexos" data-eds-viewer-type="' +
+                  esc(d.mime || '') +
+                  '" data-eds-viewer-name="' +
+                  esc(d.nome) +
+                  '" aria-label="Visualizar ' +
+                  esc(d.nome) +
+                  '">Visualizar</a>'
+                : '<span class="eds-text-small cad-muted">Sem pré-visualização</span>') +
+              '</li>'
             );
           })
           .join('') +
@@ -1274,10 +1372,46 @@
     });
   }
 
+  // ================================================================ CATEGORIAS
+  /** Árvore de categorias: o behavior monta o <ul role="tree"> a partir do JSON; a edição vem dele. */
+  function iniciarCategorias() {
+    var arvore = $('#arvore');
+    var itens = D.arvoreCategorias;
+    try {
+      var salvo = JSON.parse(localStorage.getItem(KEY_ARVORE) || 'null');
+      if (Array.isArray(salvo)) itens = salvo;
+    } catch {
+      // Sem localStorage a árvore vale só até recarregar a página.
+    }
+    function abrir(nos) {
+      return nos.map(function (n) {
+        var copia = { id: n.id, label: n.label };
+        if (n.children && n.children.length) {
+          copia.expanded = true;
+          copia.children = abrir(n.children);
+        }
+        return copia;
+      });
+    }
+    var script = document.createElement('script');
+    script.type = 'application/json';
+    script.setAttribute('data-eds-tree-items', '');
+    script.textContent = JSON.stringify(abrir(itens)).replace(/</g, '\\u003c');
+    arvore.appendChild(script);
+    arvore.addEventListener('eds:tree-change', function (event) {
+      try {
+        localStorage.setItem(KEY_ARVORE, JSON.stringify(event.detail.tree));
+      } catch {
+        // Idem: sem persistência, a demonstração segue em memória.
+      }
+    });
+  }
+
   // ---------------------------------------------------------------- partida
   var pagina = document.body.getAttribute('data-page');
   if (pagina === 'lista') iniciarLista();
   else if (pagina === 'detalhe') iniciarDetalhe();
   else if (pagina === 'form') iniciarFormulario();
+  else if (pagina === 'categorias') iniciarCategorias();
   window.addEventListener('load', mostrarAviso);
 })();

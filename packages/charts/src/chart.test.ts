@@ -363,3 +363,66 @@ describe('HTML declarativo', () => {
     stop();
   });
 });
+
+describe('densidade dos rótulos dos eixos', () => {
+  const dias = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, '0')}`);
+  const dados: ChartData = {
+    categories: dias,
+    series: [{ name: 'Chamados', values: dias.map((_, i) => 10 + ((i * 7) % 23)) }],
+  };
+
+  /** Intervalos horizontais [início, fim] estimados dos rótulos do eixo de categorias. */
+  function intervalos(el: Element): [number, number][] {
+    return [...el.querySelectorAll('text.eds-chart-tick')]
+      .filter((t) => t.getAttribute('text-anchor') !== 'end')
+      .map((t) => {
+        const w = (t.textContent ?? '').length * 12 * 0.58;
+        const x = Number(t.getAttribute('x'));
+        const a = t.getAttribute('text-anchor');
+        return a === 'start' ? [x, x + w] : [x - w / 2, x + w / 2];
+      });
+  }
+
+  function semSobrepor(list: [number, number][]) {
+    const ord = [...list].sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < ord.length; i++) expect(ord[i]![0]).toBeGreaterThan(ord[i - 1]![1]);
+  }
+
+  it.each([320, 480, 1280])('linha com 30 datas não sobrepõe rótulos a %i px', (width) => {
+    const { el } = mount({ type: 'line', width, categoryFormat: 'date' }, dados);
+    const xs = intervalos(el);
+    expect(xs.length).toBeGreaterThan(1);
+    semSobrepor(xs);
+  });
+
+  it.each([320, 1280])('barras com 30 categorias não sobrepõem a %i px', (width) => {
+    const { el } = mount({ type: 'bar', width }, dados);
+    semSobrepor(intervalos(el));
+  });
+
+  it('barras horizontais com unidade reduzem as marcas do eixo de valores a 320 px', () => {
+    const d: ChartData = {
+      categories: ['Limpeza urbana', 'Iluminação'],
+      series: [{ name: 'Prazo', values: [10, 45] }],
+    };
+    const { el } = mount(
+      {
+        type: 'bar',
+        orientation: 'horizontal',
+        width: 320,
+        format: { style: 'unit', unit: 'day', unitDisplay: 'long' },
+      },
+      d,
+    );
+    const ticks = [...el.querySelectorAll('text.eds-chart-tick')].filter(
+      (t) => t.getAttribute('text-anchor') === 'middle',
+    );
+    expect(ticks.length).toBeGreaterThanOrEqual(2);
+    const iv = ticks.map((t): [number, number] => {
+      const w = (t.textContent ?? '').length * 12 * 0.58;
+      const x = Number(t.getAttribute('x'));
+      return [x - w / 2, x + w / 2];
+    });
+    semSobrepor(iv);
+  });
+});

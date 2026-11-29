@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { ErrorSummary } from '../ErrorSummary';
+import { useFormValidation } from '../FormValidation';
 import { SegmentedControl } from '.';
 
 const options = [
@@ -63,5 +65,53 @@ describe('SegmentedControl', () => {
     expect(screen.getByText('Visualização')).toHaveClass('eds-visually-hidden');
     expect(screen.getByRole('radio', { name: 'Lista' })).toBeInTheDocument();
     expect(screen.getByText('Lista')).toHaveClass('eds-visually-hidden');
+  });
+
+  it('required vai para cada rádio e o formulário recusa o envio vazio', async () => {
+    const user = userEvent.setup();
+    render(
+      <form aria-label="f">
+        <SegmentedControl legend="Período" name="periodo" options={options} required />
+      </form>,
+    );
+    const radios = screen.getAllByRole('radio');
+    for (const r of radios) expect(r).toBeRequired();
+    const form = screen.getByRole('form', { name: 'f' }) as HTMLFormElement;
+    expect(form.checkValidity()).toBe(false);
+    await user.click(screen.getByRole('radio', { name: 'Dia' }));
+    expect(form.checkValidity()).toBe(true);
+  });
+
+  it('invalid marca aria-invalid nos rádios', () => {
+    render(<SegmentedControl legend="Período" options={options} invalid />);
+    for (const r of screen.getAllByRole('radio')) expect(r).toHaveAttribute('aria-invalid', 'true');
+  });
+});
+
+describe('SegmentedControl na validação do formulário', () => {
+  it('required entra no useFormValidation e no ErrorSummary', async () => {
+    const user = userEvent.setup();
+    const onInvalid = vi.fn();
+    function Form() {
+      const { formProps, errorOf, summaryProps } = useFormValidation({ onInvalid });
+      return (
+        <form {...formProps} aria-label="Agenda">
+          <ErrorSummary {...summaryProps} />
+          <SegmentedControl
+            legend="Período"
+            name="periodo"
+            options={options}
+            required
+            invalid={errorOf('periodo') !== undefined}
+          />
+          <button type="submit">Enviar</button>
+        </form>
+      );
+    }
+    render(<Form />);
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(onInvalid).toHaveBeenCalledTimes(1);
+    expect(onInvalid.mock.calls[0]![0][0]).toMatchObject({ name: 'periodo' });
+    expect(screen.getAllByRole('radio')[0]).toHaveAttribute('aria-invalid', 'true');
   });
 });

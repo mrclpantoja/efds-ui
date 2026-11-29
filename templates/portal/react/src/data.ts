@@ -56,12 +56,22 @@ export interface ProtocolEvent {
   tone?: EventTone;
 }
 
+export interface ProtocolDocument {
+  name: string;
+  /** Caminho do arquivo fictício, relativo à página (pasta public/docs). */
+  file: string;
+  type: string;
+  /** Tamanho em bytes. */
+  size: number;
+}
+
 export interface Protocol {
   number: string;
   service: string;
   opened: string;
   status: [BadgeTone, string];
   forecast: string | null;
+  documents?: ProtocolDocument[];
   events: ProtocolEvent[];
 }
 
@@ -449,6 +459,20 @@ export const protocols: Protocol[] = [
     opened: '20/11/2026',
     status: ['info', 'Em análise'],
     forecast: '11/12/2026',
+    documents: [
+      {
+        name: 'Requerimento de alvará',
+        file: 'docs/requerimento-alvara.pdf',
+        type: 'application/pdf',
+        size: 1009,
+      },
+      {
+        name: 'Comprovante de endereço',
+        file: 'docs/comprovante-endereco.png',
+        type: 'image/png',
+        size: 1354,
+      },
+    ],
     events: [
       {
         id: 'e3',
@@ -480,6 +504,15 @@ export const protocols: Protocol[] = [
     opened: '03/11/2026',
     status: ['success', 'Concluída'],
     forecast: null,
+    documents: [
+      {
+        name: 'Laudo de vistoria',
+        file: 'docs/laudo-vistoria.pdf',
+        type: 'application/pdf',
+        size: 935,
+      },
+      { name: 'Foto da árvore', file: 'docs/foto-arvore.png', type: 'image/png', size: 2513 },
+    ],
     events: [
       {
         id: 'e3',
@@ -511,6 +544,14 @@ export const protocols: Protocol[] = [
     opened: '28/10/2026',
     status: ['warning', 'Pendência de documento'],
     forecast: null,
+    documents: [
+      {
+        name: 'Documento de identificação',
+        file: 'docs/documento-identidade.png',
+        type: 'image/png',
+        size: 1569,
+      },
+    ],
     events: [
       {
         id: 'e2',
@@ -534,6 +575,14 @@ export const protocols: Protocol[] = [
     opened: '10/11/2026',
     status: ['success', 'Vaga confirmada'],
     forecast: null,
+    documents: [
+      {
+        name: 'Comprovante de vaga',
+        file: 'docs/comprovante-vaga.pdf',
+        type: 'application/pdf',
+        size: 923,
+      },
+    ],
     events: [
       {
         id: 'e2',
@@ -602,3 +651,114 @@ export const serviceBySlug = (slug: string): Service | undefined =>
 
 export const categoryName = (slug: string): string =>
   categories.find((c) => c.slug === slug)?.name ?? '';
+
+/* ---------------------------------------------------------------- Agendamento */
+
+export interface Unit {
+  id: string;
+  name: string;
+  address: string;
+  text: string;
+  /** Traçado (viewBox 24) do ícone. */
+  icon: string;
+}
+
+export const units: Unit[] = [
+  {
+    id: 'central',
+    name: 'Central de Atendimento',
+    address: 'Praça da Fonte, 100, Centro',
+    text: 'Todos os serviços da prefeitura.',
+    icon: 'M3 21h18M5 21V9l7-5 7 5v12M10 21v-5h4v5',
+  },
+  {
+    id: 'norte',
+    name: 'Posto Norte',
+    address: 'Av. das Araras, 450, Bairro Norte',
+    text: 'Tributos, certidões e cadastros.',
+    icon: 'M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zM12 12a2 2 0 100-4 2 2 0 000 4',
+  },
+  {
+    id: 'rural',
+    name: 'Posto do Distrito Rural',
+    address: 'Estrada do Ipê, km 4',
+    text: 'Saúde, cadastro social e matrículas.',
+    icon: 'M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z',
+  },
+];
+
+export const morningSlots = ['08:00', '09:00', '10:00', '11:00'] as const;
+export const afternoonSlots = ['13:00', '14:00', '15:00', '16:00'] as const;
+
+/** Feriados locais fictícios (sem atendimento). */
+export const holidays = ['2026-12-08', '2026-12-25', '2027-01-01'];
+
+/** Aaaa-mm-dd local (sem fuso), para comparar com o valor do DatePicker. */
+export function toIso(date: Date): string {
+  const mes = String(date.getMonth() + 1).padStart(2, '0');
+  const dia = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${mes}-${dia}`;
+}
+
+export function fromIso(iso: string): Date {
+  const [y = 0, m = 1, d = 1] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** Dia sem nenhum horário (fictício): o calendário o bloqueia, como fins de semana e feriados. */
+export function isFullDay(iso: string): boolean {
+  return fromIso(iso).getDate() % 9 === 4;
+}
+
+/** Horário já ocupado (regra fictícia, só para variar o que aparece como livre). */
+function isBusy(iso: string, unitIndex: number, slot: string): boolean {
+  return (fromIso(iso).getDate() + Number(slot.slice(0, 2)) + unitIndex) % 3 === 0;
+}
+
+export function freeSlots(iso: string, unitId: string, slots: readonly string[]): string[] {
+  const unitIndex = Math.max(
+    0,
+    units.findIndex((u) => u.id === unitId),
+  );
+  return slots.filter((slot) => !isBusy(iso, unitIndex, slot));
+}
+
+/* ---------------------------------------------------------------- Transparência */
+
+export const transparency = {
+  updated: '2026-11-27',
+  updatedText: '27/11/2026',
+  monthly: {
+    categories: [
+      'dez. 2025',
+      'jan. 2026',
+      'fev. 2026',
+      'mar. 2026',
+      'abr. 2026',
+      'mai. 2026',
+      'jun. 2026',
+      'jul. 2026',
+      'ago. 2026',
+      'set. 2026',
+      'out. 2026',
+      'nov. 2026',
+    ],
+    values: [1840, 1520, 1610, 1795, 1902, 1860, 1710, 1985, 2040, 2110, 2075, 1980],
+  },
+  deadlines: {
+    categories: [
+      'Habite-se',
+      'Alvará de funcionamento',
+      'Poda ou remoção de árvore',
+      'Cartão municipal de saúde',
+      'Matrícula',
+      'Certidão negativa',
+      '2ª via do IPTU',
+    ],
+    values: [25, 18, 12, 5, 4, 2, 1],
+  },
+  satisfaction: {
+    categories: ['Muito satisfeito', 'Satisfeito', 'Neutro', 'Insatisfeito', 'Muito insatisfeito'],
+    values: [612, 301, 74, 38, 19],
+  },
+};

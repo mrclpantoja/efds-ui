@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="vendor/efds-ui/themes/index.css" />
     <link rel="stylesheet" href="assets/cadastro.css" />
     <script src="vendor/efds-ui/behavior/eds-behavior.js" defer></script>
+    <script src="vendor/efds-ui/charts/eds-charts.js" defer></script>
   </head>
   <body data-page="detalhe">
     <div class="eds-app">
@@ -77,6 +78,20 @@
               <path d="M12 5v14M5 12h14" />
             </svg>
             <span class="eds-sidebar-label">Novo fornecedor</span>
+          </a>
+          <a class="eds-sidebar-item" href="categorias.html">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12V4h8l10 10-8 8L3 12zM7.5 8.5h.01" />
+            </svg>
+            <span class="eds-sidebar-label">Categorias</span>
           </a>
         </div>
       </nav>
@@ -194,6 +209,13 @@
                   aria-label="Etapas do cadastro"
                 ></ol>
               </div>
+            </section>
+
+            <section class="eds-card" id="resumo-compras" aria-labelledby="compras-t" hidden>
+              <div class="eds-card-header">
+                <h2 class="eds-card-title" id="compras-t">Resumo de compras</h2>
+              </div>
+              <div class="eds-card-body" id="compras-corpo"></div>
             </section>
 
             <div class="eds-tabs" id="abas" hidden>

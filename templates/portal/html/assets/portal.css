@@ -63,12 +63,12 @@ html[data-text-size='xl'] {
   gap: var(--eds-space-2) var(--eds-space-3);
 }
 
-/* Cabeçalho: abaixo de 48rem a navegação sai da barra e vira o menu em Drawer. */
+/* Cabeçalho: abaixo de 70rem (seis itens de navegação) a navegação sai da barra e vira o menu em Drawer. */
 .portal-menu-button {
   display: none;
 }
 
-@container (max-width: 47.99rem) {
+@container (max-width: 69.99rem) {
   .portal-nav {
     display: none;
   }
@@ -230,4 +230,30 @@ html[data-text-size='xl'] {
   align-items: center;
   gap: var(--eds-space-3);
   margin: 0;
+}
+
+/* Documentos do protocolo: nome, tipo e botão que abre o visualizador de arquivos */
+.portal-docs {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border-block-start: var(--eds-border-width) solid var(--eds-color-border-default);
+  list-style: none;
+}
+
+.portal-doc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--eds-space-1) var(--eds-space-4);
+  padding-block: var(--eds-space-3);
+  border-block-end: var(--eds-border-width) solid var(--eds-color-border-default);
+}
+
+.portal-doc-name {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  font-weight: var(--eds-font-weight-medium);
+  overflow-wrap: anywhere;
 }

@@ -37,6 +37,25 @@ function BrandMark() {
   );
 }
 
+function TagIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="1em"
+      height="1em"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M3 12V4h8l10 10-8 8L3 12zM7.5 8.5h.01" />
+    </svg>
+  );
+}
+
 function BuildingIcon() {
   return (
     <svg
@@ -65,7 +84,7 @@ export interface Crumb {
 }
 
 interface ShellProps {
-  current: 'lista' | 'novo';
+  current: 'lista' | 'novo' | 'categorias';
   title: string;
   description?: string;
   breadcrumb: Crumb[];
@@ -114,6 +133,9 @@ export function Shell({
             </SidebarItem>
             <SidebarItem href="#/novo" icon={<PlusIcon />} current={current === 'novo'}>
               Novo fornecedor
+            </SidebarItem>
+            <SidebarItem href="#/categorias" icon={<TagIcon />} current={current === 'categorias'}>
+              Categorias
             </SidebarItem>
           </SidebarSection>
         </Sidebar>

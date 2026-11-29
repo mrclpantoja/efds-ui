@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="blue" data-mode="light" data-density="comfortable" data-shape="soft">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Transparência | Prefeitura de Vale das Araras</title>
+    <meta
+      name="description"
+      content="Indicadores públicos do atendimento da prefeitura, com os dados e o método de cálculo."
+    />
+    <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg" />
+    <link rel="stylesheet" href="vendor/efds-ui/core/index.css" />
+    <link rel="stylesheet" href="vendor/efds-ui/themes/index.css" />
+    <link rel="stylesheet" href="assets/portal.css" />
+    <script src="vendor/efds-ui/behavior/eds-behavior.js" defer></script>
+    <script src="vendor/efds-ui/charts/eds-charts.js" defer></script>
+    <script src="assets/app.js" defer></script>
+  </head>
+  <body class="portal">
+    <a class="eds-skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+    <div class="portal-a11y">
+      <div class="eds-container portal-a11y-inner">
+        <a href="acessibilidade.html">Acessibilidade e ajuda</a>
+        <div class="portal-a11y-tools" role="group" aria-label="Opções de leitura">
+          <div class="portal-a11y-size">
+            <span aria-hidden="true">Tamanho do texto</span>
+            <fieldset class="eds-segmented eds-segmented-sm" data-portal-text-size>
+              <legend class="eds-visually-hidden">Tamanho do texto</legend>
+              <label
+                ><input type="radio" name="tamanho-texto" value="padrao" checked />Padrão</label
+              >
+              <label><input type="radio" name="tamanho-texto" value="grande" />Grande</label>
+              <label><input type="radio" name="tamanho-texto" value="maior" />Maior</label>
+            </fieldset>
+          </div>
+          <label class="eds-check">
+            <input type="checkbox" role="switch" class="eds-switch" data-portal-dark />
+            Modo escuro
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <header class="eds-navbar portal-header">
+      <a class="eds-navbar-brand" href="index.html">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          focusable="false"
+          aria-hidden="true"
+        >
+          <path d="M3 19l6-9 4 6 3-4 5 7zM16 6.5a1.5 1.5 0 100 .01" />
+        </svg>
+        Prefeitura de Vale das Araras
+      </a>
+      <nav class="eds-navbar-nav portal-nav" aria-label="Principal">
+        <a class="eds-navbar-link" href="index.html">Início</a>
+        <a class="eds-navbar-link" href="carta-de-servicos.html">Carta de serviços</a>
+        <a class="eds-navbar-link" href="agendamento.html">Agendamento</a>
+        <a class="eds-navbar-link" href="transparencia.html" aria-current="page">Transparência</a>
+        <a class="eds-navbar-link" href="consultar-protocolo.html">Consultar protocolo</a>
+        <a class="eds-navbar-link" href="acessibilidade.html">Acessibilidade e ajuda</a>
+      </nav>
+      <div class="eds-navbar-actions">
+        <button
+          type="button"
+          class="eds-button eds-button-secondary portal-menu-button"
+          data-eds-open="menu-principal"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            focusable="false"
+            aria-hidden="true"
+          >
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          Menu
+        </button>
+      </div>
+    </header>
+
+    <div
+      class="eds-banner eds-banner-info"
+      role="region"
+      aria-label="Aviso da prefeitura"
+      data-eds-banner="aviso-feriado-2026-11"
+    >
+      <p class="eds-banner-text">
+        <strong>Atendimento presencial.</strong> Na sexta-feira, 27/11, o atendimento no balcão não
+        funciona (feriado local). Os serviços online seguem disponíveis.
+      </p>
+      <button
+        type="button"
+        class="eds-button eds-button-ghost eds-button-icon eds-button-sm eds-banner-close"
+        aria-label="Fechar aviso"
+        data-eds-close
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          focusable="false"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
+
+    <dialog
+      class="eds-drawer eds-drawer-start"
+      id="menu-principal"
+      aria-labelledby="menu-principal-t"
+    >
+      <header class="eds-drawer-header">
+        <h2 class="eds-drawer-title" id="menu-principal-t">Menu</h2>
+        <form method="dialog">
+          <button class="eds-button eds-button-ghost eds-button-icon" aria-label="Fechar">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              focusable="false"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </form>
+      </header>
+      <div class="eds-drawer-body">
+        <nav class="eds-sidebar" aria-label="Menu do portal">
+          <div class="eds-sidebar-section">
+            <a class="eds-sidebar-item" href="index.html"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 3h5a1 1 0 011 1v7a1 1 0 01-1 1H4a1 1 0 01-1-1V4a1 1 0 011-1zM15 3h5a1 1 0 011 1v3a1 1 0 01-1 1h-5a1 1 0 01-1-1V4a1 1 0 011-1zM15 12h5a1 1 0 011 1v7a1 1 0 01-1 1h-5a1 1 0 01-1-1v-7a1 1 0 011-1zM4 16h5a1 1 0 011 1v3a1 1 0 01-1 1H4a1 1 0 01-1-1v-3a1 1 0 011-1z"
+                /></svg
+              ><span class="eds-sidebar-label">Início</span></a
+            >
+            <a class="eds-sidebar-item" href="carta-de-servicos.html"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16M4 12h16M4 18h16" /></svg
+              ><span class="eds-sidebar-label">Carta de serviços</span></a
+            >
+            <a class="eds-sidebar-item" href="agendamento.html"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" /></svg
+              ><span class="eds-sidebar-label">Agendamento</span></a
+            >
+            <a class="eds-sidebar-item" href="transparencia.html" aria-current="page"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+                aria-hidden="true"
+              >
+                <path d="M5 20V11M12 20V5M19 20v-8M3 20h18" /></svg
+              ><span class="eds-sidebar-label">Transparência</span></a
+            >
+            <a class="eds-sidebar-item" href="consultar-protocolo.html"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+                aria-hidden="true"
+              >
+                <path d="M11 4a7 7 0 100 14 7 7 0 000-14zm9 16l-4-4" /></svg
+              ><span class="eds-sidebar-label">Consultar protocolo</span></a
+            >
+            <a class="eds-sidebar-item" href="acessibilidade.html"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+                aria-hidden="true"
+              >
+                <path d="M12 4a4 4 0 100 8 4 4 0 000-8zM4 21a8 8 0 0116 0" /></svg
+              ><span class="eds-sidebar-label">Acessibilidade e ajuda</span></a
+            >
+          </div>
+        </nav>
+      </div>
+    </dialog>
+
+    <main class="portal-main" id="conteudo" tabindex="-1">
+      <div class="eds-container">
+        <div class="eds-page">
+          <header class="eds-page-header">
+            <nav class="eds-breadcrumb" aria-label="Trilha">
+              <ol class="eds-breadcrumb-list">
+                <li class="eds-breadcrumb-item"><a href="index.html">Início</a></li>
+                <li class="eds-breadcrumb-item">
+                  <span aria-current="page">Transparência</span>
+                </li>
+              </ol>
+            </nav>
+            <div class="eds-page-heading">
+              <h1 class="eds-page-title">Transparência</h1>
+              <p class="eds-page-description">
+                Indicadores públicos do atendimento da prefeitura, com os dados de cada gráfico e o
+                modo como os números são calculados.
+              </p>
+            </div>
+          </header>
+
+          <div class="eds-page-body eds-stack eds-gap-7">
+            <p class="portal-muted">
+              Atualizado em <time datetime="2026-11-27">27/11/2026</time>. Dados fictícios, criados
+              para demonstrar o efDS.ui.
+            </p>
+
+            <section class="eds-stack eds-gap-3" aria-labelledby="t-atendimentos">
+              <h2 class="eds-text-h3" id="t-atendimentos">Atendimentos por mês</h2>
+              <p>
+                Em resumo: foram 22.427 atendimentos nos últimos 12 meses, com o maior movimento em
+                out. 2026 (2.110).
+              </p>
+              <div class="eds-card">
+                <div class="eds-card-body">
+                  <figure
+                    data-eds-chart="bar"
+                    data-eds-chart-title="Atendimentos por mês, de dezembro de 2025 a novembro de 2026"
+                    data-eds-chart-description="Protocolos abertos em cada mês, em todos os canais."
+                    data-eds-chart-decimals="0"
+                  >
+                    <table class="eds-table">
+                      <caption>
+                        Atendimentos por mês, de dezembro de 2025 a novembro de 2026
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Mês</th>
+                          <th scope="col">Atendimentos</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <th scope="row">dez. 2025</th>
+                          <td data-value="1840">1.840</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">jan. 2026</th>
+                          <td data-value="1520">1.520</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">fev. 2026</th>
+                          <td data-value="1610">1.610</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">mar. 2026</th>
+                          <td data-value="1795">1.795</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">abr. 2026</th>
+                          <td data-value="1902">1.902</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">mai. 2026</th>
+                          <td data-value="1860">1.860</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">jun. 2026</th>
+                          <td data-value="1710">1.710</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">jul. 2026</th>
+                          <td data-value="1985">1.985</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">ago. 2026</th>
+                          <td data-value="2040">2.040</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">set. 2026</th>
+                          <td data-value="2110">2.110</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">out. 2026</th>
+                          <td data-value="2075">2.075</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">nov. 2026</th>
+                          <td data-value="1980">1.980</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </figure>
+                </div>
+              </div>
+            </section>
+
+            <div class="eds-grid">
+              <section
+                class="eds-col-span-12 eds-col-span-lg-7 eds-stack eds-gap-3"
+                aria-labelledby="t-prazos"
+              >
+                <h2 class="eds-text-h3" id="t-prazos">Prazo médio por serviço</h2>
+                <p>
+                  Em resumo: o habite-se é o serviço mais demorado (25 dias úteis em média) e a 2ª
+                  via do IPTU sai em 1 dia útil.
+                </p>
+                <div class="eds-card">
+                  <div class="eds-card-body">
+                    <figure
+                      data-eds-chart="bar"
+                      data-eds-chart-orientation="horizontal"
+                      data-eds-chart-title="Prazo médio de resposta por serviço, em dias úteis"
+                      data-eds-chart-description="Dias úteis. Pedidos concluídos nos últimos 12 meses."
+                      data-eds-chart-decimals="0"
+                      data-eds-chart-labels
+                    >
+                      <table class="eds-table">
+                        <caption>
+                          Prazo médio de resposta por serviço, em dias úteis
+                        </caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Serviço</th>
+                            <th scope="col">Prazo médio (dias úteis)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <th scope="row">Habite-se</th>
+                            <td data-value="25">25</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">Alvará de funcionamento</th>
+                            <td data-value="18">18</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">Poda ou remoção de árvore</th>
+                            <td data-value="12">12</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">Cartão municipal de saúde</th>
+                            <td data-value="5">5</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">Matrícula</th>
+                            <td data-value="4">4</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">Certidão negativa</th>
+                            <td data-value="2">2</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">2ª via do IPTU</th>
+                            <td data-value="1">1</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+
+              <section
+                class="eds-col-span-12 eds-col-span-lg-5 eds-stack eds-gap-3"
+                aria-labelledby="t-satisfacao"
+              >
+                <h2 class="eds-text-h3" id="t-satisfacao">Satisfação com o atendimento</h2>
+                <p>Em resumo: 87% das 1.044 respostas foram “muito satisfeito” ou “satisfeito”.</p>
+                <div class="eds-card">
+                  <div class="eds-card-body">
+                    <figure
+                      data-eds-chart="donut"
+                      data-eds-chart-title="Avaliação do atendimento, por nota"
+                      data-eds-chart-description="Respostas da pesquisa enviada após a conclusão do pedido."
+                    >
+                      <table class="eds-table">
+                        <caption>
+                          Avaliação do atendimento, por nota
+                        </caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">Nota</th>
+                            <th scope="col">Respostas</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <th scope="row">Muito satisfeito</th>
+                            <td data-value="612">612</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">Satisfeito</th>
+                            <td data-value="301">301</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">Neutro</th>
+                            <td data-value="74">74</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">Insatisfeito</th>
+                            <td data-value="38">38</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">Muito insatisfeito</th>
+                            <td data-value="19">19</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </figure>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <section class="eds-stack eds-gap-3" aria-labelledby="t-metodo">
+              <h2 class="eds-text-h3" id="t-metodo">Como os números são calculados</h2>
+              <ul class="portal-list">
+                <li>
+                  <strong>Atendimentos:</strong> protocolos abertos no mês, por qualquer canal
+                  (portal, balcão ou telefone). Cada protocolo conta uma vez.
+                </li>
+                <li>
+                  <strong>Prazo médio:</strong> média de dias úteis entre a abertura e a resposta
+                  final, só dos pedidos concluídos de 1º/12/2025 a 27/11/2026. Pedidos em andamento
+                  não entram.
+                </li>
+                <li>
+                  <strong>Satisfação:</strong> pesquisa de cinco opções, enviada por e-mail após a
+                  conclusão. Responderam cerca de 18% dos pedidos concluídos.
+                </li>
+              </ul>
+              <p class="eds-text-small portal-muted">
+                Cada gráfico tem o botão “Ver dados em tabela”, com os mesmos números em texto.
+                Fonte: sistema de protocolos da prefeitura (fictício).
+              </p>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="portal-footer">
+      <div class="eds-container">
+        <div class="eds-grid">
+          <div class="eds-col-span-12 eds-col-span-md-6 eds-col-span-lg-5 eds-stack eds-gap-2">
+            <p class="eds-text-h4">Prefeitura de Vale das Araras</p>
+            <p>
+              Portal de serviços ao cidadão. Peça, acompanhe e consulte serviços municipais sem sair
+              de casa.
+            </p>
+            <p class="eds-text-small portal-muted">
+              Site fictício, criado para demonstrar o efDS.ui. Órgão, serviços, números e valores
+              não são reais.
+            </p>
+          </div>
+          <div
+            class="eds-col-span-12 eds-col-span-sm-6 eds-col-span-md-3 eds-col-span-lg-4 eds-stack eds-gap-2"
+          >
+            <h2 class="eds-text-h4">Atendimento</h2>
+            <address class="portal-address">
+              Praça da Fonte, 100, Centro, Vale das Araras<br />
+              Segunda a sexta, das 8h às 17h<br />
+              Telefone: (00) 0000-0000<br />
+              <a href="mailto:atendimento@valedasararas.example"
+                >atendimento@valedasararas.example</a
+              >
+            </address>
+          </div>
+          <nav
+            class="eds-col-span-12 eds-col-span-sm-6 eds-col-span-md-3 eds-stack eds-gap-2"
+            aria-labelledby="rodape-links"
+          >
+            <h2 class="eds-text-h4" id="rodape-links">Páginas</h2>
+            <ul class="portal-links">
+              <li><a href="index.html">Início</a></li>
+              <li><a href="carta-de-servicos.html">Carta de serviços</a></li>
+              <li><a href="agendamento.html">Agendamento</a></li>
+              <li><a href="transparencia.html">Transparência</a></li>
+              <li><a href="consultar-protocolo.html">Consultar protocolo</a></li>
+              <li><a href="acessibilidade.html">Acessibilidade e ajuda</a></li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

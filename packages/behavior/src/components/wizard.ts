@@ -128,7 +128,9 @@ function createFieldErrors() {
   };
 
   /** Ao editar: o erro some quando o campo fica válido; senão o texto acompanha o motivo. */
-  const refresh = (control: Control) => {
+  const refresh = (edited: Control) => {
+    // Em grupo de rádios o erro é do primeiro: escolher qualquer opção reavalia o grupo.
+    const control = representativeOf(edited);
     if (!errors.has(control)) return;
     if (control.checkValidity()) clear(control);
     else show(control);

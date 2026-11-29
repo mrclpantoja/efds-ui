@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="blue" data-mode="light" data-density="comfortable" data-shape="soft">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agendar atendimento | Prefeitura de Vale das Araras</title>
+    <meta
+      name="description"
+      content="Agende o atendimento presencial: escolha a unidade, o dia e o horário livre."
+    />
+    <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg" />
+    <link rel="stylesheet" href="vendor/efds-ui/core/index.css" />
+    <link rel="stylesheet" href="vendor/efds-ui/themes/index.css" />
+    <link rel="stylesheet" href="assets/portal.css" />
+    <script src="vendor/efds-ui/behavior/eds-behavior.js" defer></script>
+    <script src="assets/demo-data.js" defer></script>
+    <script src="assets/app.js" defer></script>
+  </head>
+  <body class="portal">
+    <a class="eds-skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+    <div class="portal-a11y">
+      <div class="eds-container portal-a11y-inner">
+        <a href="acessibilidade.html">Acessibilidade e ajuda</a>
+        <div class="portal-a11y-tools" role="group" aria-label="Opções de leitura">
+          <div class="portal-a11y-size">
+            <span aria-hidden="true">Tamanho do texto</span>
+            <fieldset class="eds-segmented eds-segmented-sm" data-portal-text-size>
+              <legend class="eds-visually-hidden">Tamanho do texto</legend>
+              <label
+                ><input type="radio" name="tamanho-texto" value="padrao" checked />Padrão</label
+              >
+              <label><input type="radio" name="tamanho-texto" value="grande" />Grande</label>
+              <label><input type="radio" name="tamanho-texto" value="maior" />Maior</label>
+            </fieldset>
+          </div>
+          <label class="eds-check">
+            <input type="checkbox" role="switch" class="eds-switch" data-portal-dark />
+            Modo escuro
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <header class="eds-navbar portal-header">
+      <a class="eds-navbar-brand" href="index.html">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          focusable="false"
+          aria-hidden="true"
+        >
+          <path d="M3 19l6-9 4 6 3-4 5 7zM16 6.5a1.5 1.5 0 100 .01" />
+        </svg>
+        Prefeitura de Vale das Araras
+      </a>
+      <nav class="eds-navbar-nav portal-nav" aria-label="Principal">
+        <a class="eds-navbar-link" href="index.html">Início</a>
+        <a class="eds-navbar-link" href="carta-de-servicos.html">Carta de serviços</a>
+        <a class="eds-navbar-link" href="agendamento.html" aria-current="page">Agendamento</a>
+        <a class="eds-navbar-link" href="transparencia.html">Transparência</a>
+        <a class="eds-navbar-link" href="consultar-protocolo.html">Consultar protocolo</a>
+        <a class="eds-navbar-link" href="acessibilidade.html">Acessibilidade e ajuda</a>
+      </nav>
+      <div class="eds-navbar-actions">
+        <button
+          type="button"
+          class="eds-button eds-button-secondary portal-menu-button"
+          data-eds-open="menu-principal"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            focusable="false"
+            aria-hidden="true"
+          >
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          Menu
+        </button>
+      </div>
+    </header>
+
+    <div
+      class="eds-banner eds-banner-info"
+      role="region"
+      aria-label="Aviso da prefeitura"
+      data-eds-banner="aviso-feriado-2026-11"
+    >
+      <p class="eds-banner-text">
+        <strong>Atendimento presencial.</strong> Na sexta-feira, 27/11, o atendimento no balcão não
+        funciona (feriado local). Os serviços online seguem disponíveis.
+      </p>
+      <button
+        type="button"
+        class="eds-button eds-button-ghost eds-button-icon eds-button-sm eds-banner-close"
+        aria-label="Fechar aviso"
+        data-eds-close
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          focusable="false"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
+
+    <dialog
+      class="eds-drawer eds-drawer-start"
+      id="menu-principal"
+      aria-labelledby="menu-principal-t"
+    >
+      <header class="eds-drawer-header">
+        <h2 class="eds-drawer-title" id="menu-principal-t">Menu</h2>
+        <form method="dialog">
+          <button class="eds-button eds-button-ghost eds-button-icon" aria-label="Fechar">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              focusable="false"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </form>
+      </header>
+      <div class="eds-drawer-body">
+        <nav class="eds-sidebar" aria-label="Menu do portal">
+          <div class="eds-sidebar-section">
+            <a class="eds-sidebar-item" href="index.html"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 3h5a1 1 0 011 1v7a1 1 0 01-1 1H4a1 1 0 01-1-1V4a1 1 0 011-1zM15 3h5a1 1 0 011 1v3a1 1 0 01-1 1h-5a1 1 0 01-1-1V4a1 1 0 011-1zM15 12h5a1 1 0 011 1v7a1 1 0 01-1 1h-5a1 1 0 01-1-1v-7a1 1 0 011-1zM4 16h5a1 1 0 011 1v3a1 1 0 01-1 1H4a1 1 0 01-1-1v-3a1 1 0 011-1z"
+                /></svg
+              ><span class="eds-sidebar-label">Início</span></a
+            >
+            <a class="eds-sidebar-item" href="carta-de-servicos.html"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16M4 12h16M4 18h16" /></svg
+              ><span class="eds-sidebar-label">Carta de serviços</span></a
+            >
+            <a class="eds-sidebar-item" href="agendamento.html" aria-current="page"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" /></svg
+              ><span class="eds-sidebar-label">Agendamento</span></a
+            >
+            <a class="eds-sidebar-item" href="transparencia.html"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+                aria-hidden="true"
+              >
+                <path d="M5 20V11M12 20V5M19 20v-8M3 20h18" /></svg
+              ><span class="eds-sidebar-label">Transparência</span></a
+            >
+            <a class="eds-sidebar-item" href="consultar-protocolo.html"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+                aria-hidden="true"
+              >
+                <path d="M11 4a7 7 0 100 14 7 7 0 000-14zm9 16l-4-4" /></svg
+              ><span class="eds-sidebar-label">Consultar protocolo</span></a
+            >
+            <a class="eds-sidebar-item" href="acessibilidade.html"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+                aria-hidden="true"
+              >
+                <path d="M12 4a4 4 0 100 8 4 4 0 000-8zM4 21a8 8 0 0116 0" /></svg
+              ><span class="eds-sidebar-label">Acessibilidade e ajuda</span></a
+            >
+          </div>
+        </nav>
+      </div>
+    </dialog>
+
+    <main class="portal-main" id="conteudo" tabindex="-1">
+      <div class="eds-container eds-container-md">
+        <div class="eds-page">
+          <header class="eds-page-header">
+            <nav class="eds-breadcrumb" aria-label="Trilha">
+              <ol class="eds-breadcrumb-list">
+                <li class="eds-breadcrumb-item"><a href="index.html">Início</a></li>
+                <li class="eds-breadcrumb-item">
+                  <span aria-current="page">Agendar atendimento</span>
+                </li>
+              </ol>
+            </nav>
+            <div class="eds-page-heading">
+              <h1 class="eds-page-title">Agendar atendimento</h1>
+              <p class="eds-page-description">
+                Escolha a unidade, o dia e o horário do atendimento presencial. Ao final, você
+                recebe um comprovante.
+              </p>
+            </div>
+          </header>
+
+          <div class="eds-page-body eds-stack eds-gap-5">
+            <div class="eds-alert eds-alert-info" id="agendamento-aviso">
+              <div class="eds-alert-content">
+                <p class="eds-alert-title">
+                  <span class="eds-visually-hidden">Informação: </span>Demonstração
+                </p>
+                <p>Este site é fictício. Nenhum dado sai do seu navegador; use dados inventados.</p>
+              </div>
+            </div>
+
+            <form
+              class="eds-stack eds-gap-5"
+              id="form-agendamento"
+              aria-label="Agendar atendimento"
+              data-eds-validate-form
+              data-eds-submit="manual"
+              novalidate
+            >
+              <div
+                class="eds-error-summary"
+                data-eds-error-summary
+                tabindex="-1"
+                aria-labelledby="ag-erros-titulo"
+                hidden
+              >
+                <h2 class="eds-error-summary-title" id="ag-erros-titulo"></h2>
+                <ul class="eds-error-summary-list"></ul>
+              </div>
+
+              <fieldset class="eds-fieldset">
+                <legend class="eds-legend" data-required>Unidade de atendimento</legend>
+                <div class="eds-option-cards">
+                  <label class="eds-option-card">
+                    <input
+                      type="radio"
+                      name="unidade"
+                      value="central"
+                      required
+                      data-eds-error-message="Escolha a unidade de atendimento."
+                    />
+                    <span class="eds-option-card-icon" aria-hidden="true"
+                      ><span class="eds-icon-disc"
+                        ><svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          focusable="false"
+                          aria-hidden="true"
+                        >
+                          <path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-5h4v5" /></svg></span
+                    ></span>
+                    <span class="eds-option-card-text">
+                      <span class="eds-option-card-title">Central de Atendimento</span>
+                      <span class="eds-option-card-description"
+                        >Praça da Fonte, 100, Centro. Todos os serviços da prefeitura.</span
+                      >
+                    </span>
+                    <span class="eds-option-card-mark" aria-hidden="true"
+                      ><svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        focusable="false"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12l5 5 9-10" /></svg
+                    ></span>
+                  </label>
+                  <label class="eds-option-card">
+                    <input
+                      type="radio"
+                      name="unidade"
+                      value="norte"
+                      required
+                      data-eds-error-message="Escolha a unidade de atendimento."
+                    />
+                    <span class="eds-option-card-icon" aria-hidden="true"
+                      ><span class="eds-icon-disc"
+                        ><svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          focusable="false"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zM12 12a2 2 0 100-4 2 2 0 000 4"
+                          /></svg></span
+                    ></span>
+                    <span class="eds-option-card-text">
+                      <span class="eds-option-card-title">Posto Norte</span>
+                      <span class="eds-option-card-description"
+                        >Av. das Araras, 450, Bairro Norte. Tributos, certidões e cadastros.</span
+                      >
+                    </span>
+                    <span class="eds-option-card-mark" aria-hidden="true"
+                      ><svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        focusable="false"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12l5 5 9-10" /></svg
+                    ></span>
+                  </label>
+                  <label class="eds-option-card">
+                    <input
+                      type="radio"
+                      name="unidade"
+                      value="rural"
+                      required
+                      data-eds-error-message="Escolha a unidade de atendimento."
+                    />
+                    <span class="eds-option-card-icon" aria-hidden="true"
+                      ><span class="eds-icon-disc"
+                        ><svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          focusable="false"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"
+                          /></svg></span
+                    ></span>
+                    <span class="eds-option-card-text">
+                      <span class="eds-option-card-title">Posto do Distrito Rural</span>
+                      <span class="eds-option-card-description"
+                        >Estrada do Ipê, km 4. Saúde, cadastro social e matrículas.</span
+                      >
+                    </span>
+                    <span class="eds-option-card-mark" aria-hidden="true"
+                      ><svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        focusable="false"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12l5 5 9-10" /></svg
+                    ></span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="eds-field">
+                <label class="eds-label" for="assunto" data-required>Assunto</label>
+                <select
+                  class="eds-select"
+                  id="assunto"
+                  name="assunto"
+                  required
+                  data-eds-error-message="Escolha o assunto do atendimento."
+                >
+                  <option value="">Selecione</option>
+                  <optgroup label="Tributos e taxas">
+                    <option value="iptu">2ª via do IPTU</option>
+                    <option value="certidao-negativa">Certidão negativa de débitos</option>
+                    <option value="parcelamento">Parcelamento de dívidas</option>
+                  </optgroup>
+                  <optgroup label="Obras e meio ambiente">
+                    <option value="alvara">Alvará de funcionamento</option>
+                    <option value="poda-arvore">Poda ou remoção de árvore</option>
+                    <option value="habite-se">Certidão de habite-se</option>
+                  </optgroup>
+                  <optgroup label="Cidadania e saúde">
+                    <option value="cartao-saude">Cartão municipal de saúde</option>
+                    <option value="cadastro-social">Cadastro em programas sociais</option>
+                  </optgroup>
+                  <optgroup label="Educação e cultura">
+                    <option value="matricula">Matrícula na rede municipal</option>
+                    <option value="espaco-cultural">Reserva de espaço cultural</option>
+                  </optgroup>
+                </select>
+              </div>
+
+              <div class="eds-field">
+                <label class="eds-label" for="data" data-required>Data</label>
+                <div
+                  class="eds-datepicker"
+                  data-eds-datepicker
+                  data-eds-disable-weekends
+                  id="data-picker"
+                >
+                  <input
+                    id="data"
+                    class="eds-input eds-datepicker-input"
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="10"
+                    placeholder="dd/mm/aaaa"
+                    autocomplete="off"
+                    required
+                    aria-describedby="data-ajuda"
+                    data-eds-error-message="Escolha uma data disponível."
+                  />
+                  <button
+                    type="button"
+                    class="eds-datepicker-toggle"
+                    aria-label="Escolher data"
+                  ></button>
+                  <input type="hidden" name="data" />
+                  <div class="eds-calendar" popover="manual"></div>
+                  <span class="eds-visually-hidden" role="status"></span>
+                </div>
+                <p class="eds-helper" id="data-ajuda">
+                  Fins de semana, feriados e dias lotados ficam bloqueados.
+                </p>
+              </div>
+
+              <p class="eds-text-small portal-muted" id="horarios-dica" role="status">
+                Escolha a unidade e a data para ver os horários livres.
+              </p>
+              <fieldset class="eds-fieldset" id="horarios" hidden>
+                <legend class="eds-legend">Horário</legend>
+                <div class="eds-stack eds-gap-3" id="horarios-lista"></div>
+                <p class="eds-helper" id="horarios-ajuda" role="status"></p>
+              </fieldset>
+
+              <fieldset class="eds-fieldset">
+                <legend class="eds-legend">Seus dados</legend>
+                <div class="eds-stack eds-gap-4">
+                  <div class="eds-field">
+                    <label class="eds-label" for="nome" data-required>Nome completo</label>
+                    <input
+                      class="eds-input"
+                      id="nome"
+                      name="nome"
+                      type="text"
+                      required
+                      autocomplete="name"
+                      placeholder="Ex.: Maria Exemplo"
+                      data-eds-error-message="Informe o seu nome completo."
+                    />
+                  </div>
+                  <div class="eds-grid">
+                    <div class="eds-field eds-col-span-12 eds-col-span-sm-6">
+                      <label class="eds-label" for="cpf" data-required>CPF</label>
+                      <input
+                        class="eds-input"
+                        id="cpf"
+                        name="cpf"
+                        type="text"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        required
+                        data-eds-mask="cpf"
+                        data-eds-validate="cpf"
+                        data-eds-error-message="Informe um CPF válido, com 11 números."
+                        aria-describedby="cpf-ajuda"
+                      />
+                      <p class="eds-helper" id="cpf-ajuda">Para testar: 529.982.247-25</p>
+                    </div>
+                    <div class="eds-field eds-col-span-12 eds-col-span-sm-6">
+                      <label class="eds-label" for="email" data-required>E-mail</label>
+                      <input
+                        class="eds-input"
+                        id="email"
+                        name="email"
+                        type="email"
+                        required
+                        autocomplete="email"
+                        data-eds-error-message="Informe um e-mail válido."
+                      />
+                    </div>
+                  </div>
+                </div>
+              </fieldset>
+
+              <div>
+                <button
+                  type="submit"
+                  class="eds-button eds-button-primary eds-button-lg"
+                  id="agendamento-enviar"
+                >
+                  Confirmar agendamento
+                </button>
+              </div>
+            </form>
+
+            <section
+              class="eds-stack eds-gap-4"
+              id="confirmacao"
+              aria-labelledby="confirmacao-t"
+              hidden
+            >
+              <div class="eds-alert eds-alert-success">
+                <div class="eds-alert-content">
+                  <p class="eds-alert-title">
+                    <span class="eds-visually-hidden">Sucesso: </span
+                    ><span id="confirmacao-t" tabindex="-1">Atendimento agendado</span>
+                  </p>
+                  <p>Chegue com 10 minutos de antecedência e leve um documento com foto.</p>
+                </div>
+              </div>
+              <div class="eds-card">
+                <div class="eds-card-body">
+                  <div class="eds-stack eds-gap-4">
+                    <div class="eds-stack eds-gap-2">
+                      <p class="eds-text-label">Protocolo do agendamento</p>
+                      <div class="eds-stack eds-stack-row eds-stack-wrap eds-gap-3">
+                        <strong class="portal-protocol" id="agendamento-numero"></strong>
+                        <button
+                          type="button"
+                          class="eds-button eds-button-secondary eds-button-sm eds-copy"
+                          data-eds-copy="#agendamento-numero"
+                        >
+                          <svg
+                            class="eds-copy-icon-idle"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            focusable="false"
+                            aria-hidden="true"
+                          >
+                            <rect x="9" y="9" width="11" height="11" rx="2" />
+                            <path d="M5 15V6a2 2 0 012-2h9" />
+                          </svg>
+                          <svg
+                            class="eds-copy-icon-done"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            focusable="false"
+                            aria-hidden="true"
+                          >
+                            <path d="M5 12l5 5 9-10" />
+                          </svg>
+                          <span class="eds-copy-label">Copiar</span>
+                        </button>
+                      </div>
+                    </div>
+                    <dl class="eds-description-list eds-description-list-cols-2">
+                      <div>
+                        <dt>Unidade</dt>
+                        <dd data-f="unidade"></dd>
+                      </div>
+                      <div>
+                        <dt>Endereço</dt>
+                        <dd data-f="endereco"></dd>
+                      </div>
+                      <div>
+                        <dt>Data</dt>
+                        <dd data-f="data"></dd>
+                      </div>
+                      <div>
+                        <dt>Horário</dt>
+                        <dd data-f="horario"></dd>
+                      </div>
+                      <div>
+                        <dt>Assunto</dt>
+                        <dd data-f="assunto"></dd>
+                      </div>
+                      <div>
+                        <dt>Nome</dt>
+                        <dd data-f="nome"></dd>
+                      </div>
+                      <div>
+                        <dt>CPF</dt>
+                        <dd data-f="cpf"></dd>
+                      </div>
+                      <div>
+                        <dt>E-mail</dt>
+                        <dd data-f="email"></dd>
+                      </div>
+                    </dl>
+                  </div>
+                </div>
+              </div>
+              <p class="eds-text-small portal-muted">
+                Demonstração: o agendamento existe só neste navegador e nenhum e-mail foi enviado.
+              </p>
+              <div class="eds-stack eds-stack-row eds-stack-wrap eds-gap-2">
+                <button type="button" class="eds-button eds-button-primary" data-portal-print>
+                  Imprimir comprovante
+                </button>
+                <a class="eds-button eds-button-secondary" href="agendamento.html"
+                  >Fazer outro agendamento</a
+                >
+                <a class="eds-button eds-button-secondary" href="index.html">Voltar ao início</a>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="portal-footer">
+      <div class="eds-container">
+        <div class="eds-grid">
+          <div class="eds-col-span-12 eds-col-span-md-6 eds-col-span-lg-5 eds-stack eds-gap-2">
+            <p class="eds-text-h4">Prefeitura de Vale das Araras</p>
+            <p>
+              Portal de serviços ao cidadão. Peça, acompanhe e consulte serviços municipais sem sair
+              de casa.
+            </p>
+            <p class="eds-text-small portal-muted">
+              Site fictício, criado para demonstrar o efDS.ui. Órgão, serviços, números e valores
+              não são reais.
+            </p>
+          </div>
+          <div
+            class="eds-col-span-12 eds-col-span-sm-6 eds-col-span-md-3 eds-col-span-lg-4 eds-stack eds-gap-2"
+          >
+            <h2 class="eds-text-h4">Atendimento</h2>
+            <address class="portal-address">
+              Praça da Fonte, 100, Centro, Vale das Araras<br />
+              Segunda a sexta, das 8h às 17h<br />
+              Telefone: (00) 0000-0000<br />
+              <a href="mailto:atendimento@valedasararas.example"
+                >atendimento@valedasararas.example</a
+              >
+            </address>
+          </div>
+          <nav
+            class="eds-col-span-12 eds-col-span-sm-6 eds-col-span-md-3 eds-stack eds-gap-2"
+            aria-labelledby="rodape-links"
+          >
+            <h2 class="eds-text-h4" id="rodape-links">Páginas</h2>
+            <ul class="portal-links">
+              <li><a href="index.html">Início</a></li>
+              <li><a href="carta-de-servicos.html">Carta de serviços</a></li>
+              <li><a href="agendamento.html">Agendamento</a></li>
+              <li><a href="transparencia.html">Transparência</a></li>
+              <li><a href="consultar-protocolo.html">Consultar protocolo</a></li>
+              <li><a href="acessibilidade.html">Acessibilidade e ajuda</a></li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

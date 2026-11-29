@@ -1,10 +1,10 @@
-<!-- Sparkline: linha sem eixos dentro do indicador. O resumo vai no aria-label ("de X a Y; mínimo, máximo")
+<!-- Sparkline: linha sem eixos dentro do indicador (slot .eds-stat-chart do Stat). O resumo vai no aria-label ("de X a Y; mínimo, máximo")
      e a tabela fica só para leitor de tela. Largura padrão de 120 px (data-eds-chart-width muda). -->
 <div class="eds-stat-grid">
   <div class="eds-card eds-stat">
     <p class="eds-stat-label">Pedidos na semana</p>
     <p class="eds-stat-value">1.284</p>
-    <figure data-eds-chart="sparkline" data-eds-chart-title="Pedidos por dia">
+    <figure class="eds-stat-chart" data-eds-chart="sparkline" data-eds-chart-title="Pedidos por dia">
       <script type="application/json" data-eds-chart-data>
         {
           "categories": ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"],
@@ -17,6 +17,7 @@
     <p class="eds-stat-label">Tempo médio de resposta</p>
     <p class="eds-stat-value">4,2 h</p>
     <figure
+      class="eds-stat-chart"
       data-eds-chart="sparkline"
       data-eds-chart-title="Tempo de resposta por dia"
       data-eds-chart-decimals="1"

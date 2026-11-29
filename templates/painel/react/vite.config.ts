@@ -55,6 +55,19 @@ export default defineConfig({
         replacement: fromSource('../../../packages/behavior/src/mask-entry.ts'),
       },
       {
+        find: '@efds-ui/charts/react',
+        replacement: fromSource('../../../packages/charts/src/react/index.ts'),
+      },
+      { find: '@efds-ui/charts', replacement: fromSource('../../../packages/charts/src/index.ts') },
+      {
+        find: '@efds-ui/datagrid/react',
+        replacement: fromSource('../../../packages/datagrid/src/react/index.ts'),
+      },
+      {
+        find: '@efds-ui/datagrid',
+        replacement: fromSource('../../../packages/datagrid/src/index.ts'),
+      },
+      {
         find: '@efds-ui/behavior',
         replacement: fromSource('../../../packages/behavior/src/index.ts'),
       },

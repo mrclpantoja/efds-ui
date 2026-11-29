@@ -89,6 +89,11 @@ export const VENDOR_FILES: { from: string[]; to: string[] }[] = [
     from: ['packages', 'behavior', 'dist', 'eds-behavior.js'],
     to: ['behavior', 'eds-behavior.js'],
   },
+  { from: ['packages', 'charts', 'dist', 'eds-charts.js'], to: ['charts', 'eds-charts.js'] },
+  {
+    from: ['packages', 'datagrid', 'dist', 'eds-datagrid.js'],
+    to: ['datagrid', 'eds-datagrid.js'],
+  },
 ];
 
 /** Só os templates premium (com trava de licença) recebem a verificação de licença. */

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="blue" data-mode="light" data-density="comfortable" data-shape="soft">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Categorias · Cadastro</title>
+    <link rel="stylesheet" href="vendor/efds-ui/core/index.css" />
+    <link rel="stylesheet" href="vendor/efds-ui/themes/index.css" />
+    <link rel="stylesheet" href="assets/cadastro.css" />
+    <script src="vendor/efds-ui/behavior/eds-behavior.js" defer></script>
+  </head>
+  <body data-page="categorias">
+    <div class="eds-app">
+      <a class="eds-skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+      <nav class="eds-sidebar" id="nav" popover aria-label="Principal">
+        <div class="eds-sidebar-header">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 2 3 7v10l9 5 9-5V7z" />
+            <path d="M3 7l9 5 9-5M12 12v10" />
+          </svg>
+          <span class="eds-sidebar-label">Compras Exemplo</span>
+          <button
+            type="button"
+            class="eds-sidebar-close eds-button eds-button-ghost eds-button-icon"
+            popovertarget="nav"
+            popovertargetaction="hide"
+            aria-label="Fechar menu"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="eds-sidebar-section">
+          <p class="eds-sidebar-section-title">Cadastros</p>
+          <a class="eds-sidebar-item" href="index.html">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6" />
+            </svg>
+            <span class="eds-sidebar-label">Fornecedores</span>
+          </a>
+          <a class="eds-sidebar-item" href="fornecedor-form.html">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span class="eds-sidebar-label">Novo fornecedor</span>
+          </a>
+          <a class="eds-sidebar-item" href="categorias.html" aria-current="page">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12V4h8l10 10-8 8L3 12zM7.5 8.5h.01" />
+            </svg>
+            <span class="eds-sidebar-label">Categorias</span>
+          </a>
+        </div>
+      </nav>
+
+      <header class="eds-app-header eds-navbar">
+        <button
+          type="button"
+          class="eds-button eds-button-ghost eds-button-icon eds-app-nav-toggle"
+          popovertarget="nav"
+          aria-label="Abrir navegação"
+          aria-expanded="false"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div class="eds-navbar-actions">
+          <span class="eds-text-small cad-muted">Ana Exemplo · Compras</span>
+          <span class="eds-avatar eds-avatar-tone-1" role="img" aria-label="Ana Exemplo">AE</span>
+        </div>
+      </header>
+
+      <main class="eds-app-main cad-main" id="conteudo" tabindex="-1">
+        <div class="eds-container eds-container-lg">
+          <div class="eds-page">
+            <header class="eds-page-header">
+              <nav class="eds-breadcrumb" aria-label="Trilha">
+                <ol class="eds-breadcrumb-list">
+                  <li class="eds-breadcrumb-item"><a href="index.html">Início</a></li>
+                  <li class="eds-breadcrumb-item"><a href="index.html">Fornecedores</a></li>
+                  <li class="eds-breadcrumb-item">
+                    <span aria-current="page">Categorias</span>
+                  </li>
+                </ol>
+              </nav>
+              <div class="eds-page-heading">
+                <h1 class="eds-page-title" id="titulo" tabindex="-1">Categorias</h1>
+                <p class="eds-page-description">
+                  Organize as categorias de compra e suas subcategorias.
+                </p>
+              </div>
+            </header>
+
+            <section class="eds-card" aria-labelledby="arvore-t">
+              <div class="eds-card-header">
+                <h2 class="eds-card-title" id="arvore-t">Árvore de categorias</h2>
+              </div>
+              <div class="eds-card-body">
+                <p class="cad-muted" id="arvore-ajuda">
+                  Selecione um item e use F2 para renomear, Insert para adicionar uma subcategoria e
+                  Delete para excluir (a exclusão pode ser desfeita por alguns segundos, também com
+                  Ctrl+Z). Para mover, arraste o item ou use Alt com as setas. O menu do item abre
+                  com Shift+F10.
+                </p>
+                <div
+                  class="eds-tree"
+                  id="arvore"
+                  data-eds-tree
+                  data-eds-editable
+                  aria-label="Categorias de compra"
+                  aria-describedby="arvore-ajuda"
+                ></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script src="assets/data.js"></script>
+    <script src="assets/app.js"></script>
+  </body>
+</html>

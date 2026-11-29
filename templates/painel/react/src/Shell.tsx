@@ -25,12 +25,28 @@ import {
 } from '@efds-ui/react';
 import { BellIcon, DashboardIcon, SearchIcon, UserIcon } from '@efds-ui/icons';
 import { usuario, type Notificacao } from './data';
-import { EngrenagemIcon, MarcaIcon, SairIcon, TracoIcon } from './icones';
+import {
+  EngrenagemIcon,
+  MarcaIcon,
+  QuadroIcon,
+  RelatorioIcon,
+  SairIcon,
+  TracoIcon,
+} from './icones';
 
-export type Rota = 'inicio' | 'notificacoes' | 'perfil' | 'configuracoes' | 'nao-encontrada';
+export type Rota =
+  | 'inicio'
+  | 'quadro'
+  | 'relatorios'
+  | 'notificacoes'
+  | 'perfil'
+  | 'configuracoes'
+  | 'nao-encontrada';
 
 export const caminhos: Record<Exclude<Rota, 'nao-encontrada'>, string> = {
   inicio: '#/',
+  quadro: '#/quadro',
+  relatorios: '#/relatorios',
   notificacoes: '#/notificacoes',
   perfil: '#/perfil',
   configuracoes: '#/configuracoes',
@@ -45,6 +61,24 @@ const comandos: CommandPaletteItem[] = [
     href: caminhos.inicio,
     icon: <DashboardIcon />,
     keywords: 'painel resumo indicadores',
+  },
+  {
+    value: 'quadro',
+    label: 'Quadro de chamados',
+    description: 'Chamados por situação, em colunas',
+    group: 'Páginas',
+    href: caminhos.quadro,
+    icon: <QuadroIcon />,
+    keywords: 'kanban chamados suporte atendimento',
+  },
+  {
+    value: 'relatorios',
+    label: 'Relatórios',
+    description: 'Registros de acesso, com filtros e exportação',
+    group: 'Páginas',
+    href: caminhos.relatorios,
+    icon: <RelatorioIcon />,
+    keywords: 'acessos registros exportar planilha tabela',
   },
   {
     value: 'notificacoes',
@@ -92,6 +126,8 @@ const comandos: CommandPaletteItem[] = [
 
 const navegacao = [
   { rota: 'inicio', label: 'Início', icon: <DashboardIcon /> },
+  { rota: 'quadro', label: 'Quadro de chamados', icon: <QuadroIcon /> },
+  { rota: 'relatorios', label: 'Relatórios', icon: <RelatorioIcon /> },
   { rota: 'notificacoes', label: 'Notificações', icon: <BellIcon /> },
   { rota: 'perfil', label: 'Meu perfil', icon: <UserIcon /> },
   { rota: 'configuracoes', label: 'Configurações', icon: <EngrenagemIcon /> },

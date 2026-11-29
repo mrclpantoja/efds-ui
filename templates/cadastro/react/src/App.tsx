@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
+import { CategoriasPage } from './pages/CategoriasPage';
 import { DetalhePage } from './pages/DetalhePage';
 import { FormPage } from './pages/FormPage';
 import { ListaPage } from './pages/ListaPage';
 import { shellState } from './Shell';
 
-/** Rotas por hash: `#/`, `#/novo`, `#/editar/FOR-0001` e `#/fornecedor/FOR-0001`. */
+/** Rotas por hash: `#/`, `#/novo`, `#/editar/FOR-0001`, `#/fornecedor/FOR-0001` e `#/categorias`. */
 function useHashRoute(): string {
   const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => {
@@ -22,6 +23,7 @@ export function App() {
   const route = useHashRoute();
   const [, area, id] = route.split('/');
 
+  if (area === 'categorias') return <CategoriasPage />;
   if (area === 'novo') return <FormPage key="novo" />;
   if (area === 'editar' && id) return <FormPage key={`editar-${id}`} id={id} />;
   if (area === 'fornecedor' && id) return <DetalhePage key={`det-${id}`} id={id} />;

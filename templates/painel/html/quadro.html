@@ -1,0 +1,1761 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="blue" data-mode="light" data-density="comfortable" data-shape="soft">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quadro de chamados · Painel administrativo</title>
+    <link rel="stylesheet" href="vendor/efds-ui/core/index.css" />
+    <link rel="stylesheet" href="vendor/efds-ui/themes/index.css" />
+    <link rel="stylesheet" href="assets/painel.css" />
+    <!-- Aparência guardada (antes do primeiro desenho) e tempo de sessão: ver assets/app.js. -->
+    <script src="assets/app.js"></script>
+    <script src="vendor/efds-ui/behavior/eds-behavior.js" defer></script>
+  </head>
+  <body>
+    <div class="eds-app">
+      <a class="eds-skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+      <nav class="eds-sidebar" id="nav" popover aria-label="Principal">
+        <div class="eds-sidebar-header">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10" />
+          </svg>
+          <span class="eds-sidebar-label">Painel Exemplo</span>
+          <button
+            type="button"
+            class="eds-sidebar-close eds-button eds-button-ghost eds-button-icon"
+            popovertarget="nav"
+            popovertargetaction="hide"
+            aria-label="Fechar menu"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="eds-sidebar-section">
+          <p class="eds-sidebar-section-title">Administração</p>
+          <a class="eds-sidebar-item" href="index.html">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M4 3h5a1 1 0 011 1v7a1 1 0 01-1 1H4a1 1 0 01-1-1V4a1 1 0 011-1zM15 3h5a1 1 0 011 1v3a1 1 0 01-1 1h-5a1 1 0 01-1-1V4a1 1 0 011-1zM15 12h5a1 1 0 011 1v7a1 1 0 01-1 1h-5a1 1 0 01-1-1v-7a1 1 0 011-1zM4 16h5a1 1 0 011 1v3a1 1 0 01-1 1H4a1 1 0 01-1-1v-3a1 1 0 011-1z"
+              />
+            </svg>
+            <span class="eds-sidebar-label">Início</span>
+          </a>
+          <a class="eds-sidebar-item" href="quadro.html" aria-current="page"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z" /></svg
+            ><span class="eds-sidebar-label">Quadro de chamados</span></a
+          >
+          <a class="eds-sidebar-item" href="relatorios.html"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M4 20V11M10 20V4M16 20v-6M21 20H3" /></svg
+            ><span class="eds-sidebar-label">Relatórios</span></a
+          >
+          <a class="eds-sidebar-item" href="notificacoes.html">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8zm4 13h4" />
+            </svg>
+            <span class="eds-sidebar-label">Notificações</span>
+          </a>
+          <a class="eds-sidebar-item" href="perfil.html">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M12 4a4 4 0 100 8 4 4 0 000-8zM4 21a8 8 0 0116 0" />
+            </svg>
+            <span class="eds-sidebar-label">Meu perfil</span>
+          </a>
+          <a class="eds-sidebar-item" href="configuracoes.html">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"
+              />
+            </svg>
+            <span class="eds-sidebar-label">Configurações</span>
+          </a>
+        </div>
+        <div class="eds-sidebar-footer">
+          <button
+            type="button"
+            class="eds-sidebar-item"
+            aria-expanded="true"
+            aria-controls="nav"
+            data-eds-sidebar-collapse
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M16 10l-2 2 2 2"
+              />
+            </svg>
+            <span class="eds-sidebar-label">Menu lateral</span>
+          </button>
+        </div>
+      </nav>
+
+      <header class="eds-app-header eds-navbar">
+        <button
+          type="button"
+          class="eds-button eds-button-ghost eds-button-icon eds-app-nav-toggle"
+          popovertarget="nav"
+          aria-label="Abrir navegação"
+          aria-expanded="false"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <button type="button" class="eds-button eds-button-secondary" data-eds-open="busca">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M11 4a7 7 0 100 14 7 7 0 000-14zm9 16l-4-4" />
+          </svg>
+          <span class="pn-search-label">Buscar</span>
+          <kbd class="eds-command-shortcut pn-wide-only">Ctrl K</kbd>
+        </button>
+        <div class="eds-navbar-actions">
+          <button
+            type="button"
+            class="eds-button eds-button-ghost eds-button-icon eds-notifications"
+            popovertarget="sino"
+            aria-expanded="false"
+            aria-label="Notificações, 3 não lidas"
+            data-eds-popover
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8zm4 13h4" />
+            </svg>
+            <span class="eds-notifications-count" aria-hidden="true">3</span>
+          </button>
+          <div
+            class="eds-popover eds-notifications-panel"
+            id="sino"
+            popover
+            role="dialog"
+            aria-labelledby="sino-t"
+            data-eds-notifications
+          >
+            <div class="eds-notifications-header">
+              <h2 class="eds-popover-title" id="sino-t">Notificações</h2>
+              <button
+                type="button"
+                class="eds-button eds-button-ghost eds-button-sm"
+                data-eds-notifications-read-all
+              >
+                Marcar todas como lidas
+              </button>
+            </div>
+            <ul class="eds-notifications-list">
+              <li class="eds-notification" data-id="n1" data-unread>
+                <a class="eds-notification-link" href="notificacoes.html">
+                  <span class="eds-notification-dot" aria-hidden="true"></span
+                  ><span
+                    class="eds-icon-disc eds-icon-disc-sm eds-icon-disc-info eds-notification-icon"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      focusable="false"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5" /></svg
+                  ></span>
+                  <span class="eds-icon-disc eds-icon-disc-sm eds-icon-disc-info"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      focusable="false"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5" /></svg
+                  ></span>
+                  <span class="eds-notification-body">
+                    <span class="eds-notification-status">Não lida</span>
+                    <span class="eds-notification-title"
+                      >Chamado CH-2026-0418 atribuído a você</span
+                    >
+                    <span class="eds-notification-text"
+                      >Acesso ao sistema de protocolo, unidade Financeiro.</span
+                    >
+                    <time class="eds-notification-time" datetime="2026-11-22T09:50"
+                      >há 10 minutos</time
+                    >
+                  </span>
+                </a>
+              </li>
+              <li class="eds-notification" data-id="n2" data-unread>
+                <a class="eds-notification-link" href="notificacoes.html">
+                  <span class="eds-notification-dot" aria-hidden="true"></span
+                  ><span class="eds-icon-disc eds-icon-disc-sm eds-notification-icon"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      focusable="false"
+                      aria-hidden="true"
+                    >
+                      <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6" /></svg
+                  ></span>
+                  <span class="eds-icon-disc eds-icon-disc-sm"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      focusable="false"
+                      aria-hidden="true"
+                    >
+                      <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6" /></svg
+                  ></span>
+                  <span class="eds-notification-body">
+                    <span class="eds-notification-status">Não lida</span>
+                    <span class="eds-notification-title"
+                      >Relatório mensal de acessos disponível</span
+                    >
+                    <span class="eds-notification-text">O arquivo fica disponível por 7 dias.</span>
+                    <time class="eds-notification-time" datetime="2026-11-22T09:00">há 1 hora</time>
+                  </span>
+                </a>
+              </li>
+              <li class="eds-notification" data-id="n3" data-unread>
+                <a class="eds-notification-link" href="notificacoes.html">
+                  <span class="eds-notification-dot" aria-hidden="true"></span
+                  ><span
+                    class="eds-icon-disc eds-icon-disc-sm eds-icon-disc-warning eds-notification-icon"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      focusable="false"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 3l10 18H2zM12 10v5M12 18h.01" /></svg
+                  ></span>
+                  <span class="eds-icon-disc eds-icon-disc-sm eds-icon-disc-warning"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      focusable="false"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 3l10 18H2zM12 10v5M12 18h.01" /></svg
+                  ></span>
+                  <span class="eds-notification-body">
+                    <span class="eds-notification-status">Não lida</span>
+                    <span class="eds-notification-title">Manutenção programada no sábado</span>
+                    <span class="eds-notification-text"
+                      >O sistema ficará indisponível das 22h às 23h.</span
+                    >
+                    <time class="eds-notification-time" datetime="2026-11-22T07:00"
+                      >há 3 horas</time
+                    >
+                  </span>
+                </a>
+              </li>
+              <li class="eds-notification" data-id="n4">
+                <a class="eds-notification-link" href="notificacoes.html">
+                  <span class="eds-notification-dot" aria-hidden="true"></span
+                  ><span
+                    class="eds-icon-disc eds-icon-disc-sm eds-icon-disc-neutral eds-notification-icon"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      focusable="false"
+                      aria-hidden="true"
+                    >
+                      <path d="M6 11h12v10H6zM8 11V8a4 4 0 018 0v3" /></svg
+                  ></span>
+                  <span class="eds-icon-disc eds-icon-disc-sm eds-icon-disc-neutral"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      focusable="false"
+                      aria-hidden="true"
+                    >
+                      <path d="M6 11h12v10H6zM8 11V8a4 4 0 018 0v3" /></svg
+                  ></span>
+                  <span class="eds-notification-body">
+                    <span class="eds-notification-status">Não lida</span>
+                    <span class="eds-notification-title">Senha alterada</span>
+                    <span class="eds-notification-text"
+                      >Se não foi você, avise a equipe de suporte.</span
+                    >
+                    <time class="eds-notification-time" datetime="2026-11-21T16:30">ontem</time>
+                  </span>
+                </a>
+              </li>
+              <li class="eds-notification" data-id="n5">
+                <a class="eds-notification-link" href="notificacoes.html">
+                  <span class="eds-notification-dot" aria-hidden="true"></span
+                  ><span
+                    class="eds-icon-disc eds-icon-disc-sm eds-icon-disc-success eds-notification-icon"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      focusable="false"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M15 20v-1a4 4 0 00-4-4H6a4 4 0 00-4 4v1M8.5 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7M19 8v6M16 11h6"
+                      /></svg
+                  ></span>
+                  <span class="eds-icon-disc eds-icon-disc-sm eds-icon-disc-success"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      focusable="false"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M15 20v-1a4 4 0 00-4-4H6a4 4 0 00-4 4v1M8.5 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7M19 8v6M16 11h6"
+                      /></svg
+                  ></span>
+                  <span class="eds-notification-body">
+                    <span class="eds-notification-status">Não lida</span>
+                    <span class="eds-notification-title"
+                      >Novo usuário cadastrado: Bruno Exemplo</span
+                    >
+                    <span class="eds-notification-text">Unidade Compras.</span>
+                    <time class="eds-notification-time" datetime="2026-11-20T10:05"
+                      >20/11/2026</time
+                    >
+                  </span>
+                </a>
+              </li>
+              <li class="eds-notification" data-id="n6">
+                <a class="eds-notification-link" href="notificacoes.html">
+                  <span class="eds-notification-dot" aria-hidden="true"></span
+                  ><span
+                    class="eds-icon-disc eds-icon-disc-sm eds-icon-disc-success eds-notification-icon"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      focusable="false"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12l5 5 9-10" /></svg
+                  ></span>
+                  <span class="eds-icon-disc eds-icon-disc-sm eds-icon-disc-success"
+                    ><svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      focusable="false"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12l5 5 9-10" /></svg
+                  ></span>
+                  <span class="eds-notification-body">
+                    <span class="eds-notification-status">Não lida</span>
+                    <span class="eds-notification-title">Cópia de segurança semanal concluída</span>
+                    <time class="eds-notification-time" datetime="2026-11-19T03:00"
+                      >19/11/2026</time
+                    >
+                  </span>
+                </a>
+              </li>
+            </ul>
+            <p class="eds-notifications-empty" hidden>Você não tem notificações.</p>
+          </div>
+
+          <button
+            type="button"
+            class="eds-button eds-button-ghost"
+            id="conta"
+            popovertarget="conta-menu"
+            aria-label="Ana Exemplo, menu da conta"
+          >
+            <span class="eds-avatar eds-avatar-sm eds-avatar-tone-2" aria-hidden="true">AE</span>
+            <span class="pn-wide-only">Ana Exemplo</span>
+          </button>
+          <div
+            class="eds-dropdown"
+            id="conta-menu"
+            role="group"
+            aria-labelledby="conta"
+            popover="auto"
+          >
+            <a class="eds-dropdown-item" href="perfil.html"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M12 4a4 4 0 100 8 4 4 0 000-8zM4 21a8 8 0 0116 0" />
+              </svg>
+              Meu perfil</a
+            >
+            <a class="eds-dropdown-item" href="configuracoes.html"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  d="M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"
+                />
+              </svg>
+              Configurações</a
+            >
+            <hr class="eds-dropdown-separator" />
+            <!-- Num sistema real, o href leva à saída (ex.: /sair). -->
+            <a
+              class="eds-dropdown-item"
+              href="index.html"
+              data-eds-confirm="Deseja sair do painel?"
+              data-eds-confirm-title="Sair"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M10 16l-4-4 4-4M6 12h10" />
+              </svg>
+              Sair</a
+            >
+          </div>
+        </div>
+      </header>
+
+      <main class="eds-app-main pn-main" id="conteudo" tabindex="-1">
+        <div class="eds-container">
+          <div class="eds-page">
+            <header class="eds-page-header">
+              <nav class="eds-breadcrumb" aria-label="Trilha">
+                <ol class="eds-breadcrumb-list">
+                  <li class="eds-breadcrumb-item"><a href="index.html">Início</a></li>
+                  <li class="eds-breadcrumb-item">
+                    <span aria-current="page">Quadro de chamados</span>
+                  </li>
+                </ol>
+              </nav>
+              <div class="eds-page-heading">
+                <h1 class="eds-page-title">Quadro de chamados</h1>
+                <p class="eds-page-description">
+                  12 chamados em 4 situações. Arraste pelo pegador, use Espaço e as setas ou o botão
+                  “Mover para…”. Dados fictícios.
+                </p>
+              </div>
+              <div class="eds-page-actions">
+                <a class="eds-button eds-button-secondary" href="relatorios.html">Ver relatórios</a>
+              </div>
+            </header>
+            <div class="eds-kanban" data-eds-kanban aria-label="Quadro de chamados">
+              <section class="eds-kanban-column" data-id="aberto" aria-labelledby="kb-aberto-t">
+                <header class="eds-kanban-column-header">
+                  <h2 class="eds-kanban-column-title" id="kb-aberto-t">Aberto</h2>
+                </header>
+                <div
+                  class="eds-sortable eds-kanban-list"
+                  data-eds-sortable
+                  data-eds-group="quadro-chamados"
+                  aria-labelledby="kb-aberto-t"
+                  data-eds-empty="Nenhum cartão"
+                >
+                  <div class="eds-sortable-item eds-kanban-card" data-id="CH-2026-0421">
+                    <button
+                      type="button"
+                      class="eds-sortable-handle"
+                      aria-label="Mover Solicitação de acesso ao módulo de compras"
+                    >
+                      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path
+                          d="M5 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 5 3Zm6 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 11 3ZM5 6.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM5 10.6a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z"
+                        />
+                      </svg>
+                    </button>
+                    <div class="eds-kanban-card-body">
+                      <p class="eds-kanban-card-title">
+                        Solicitação de acesso ao módulo de compras
+                      </p>
+                      <p class="eds-kanban-card-text">CH-2026-0421 · Compras</p>
+                      <div class="eds-kanban-card-meta">
+                        <span class="eds-tag eds-tag-warning">Prioridade média</span>
+                        <time class="eds-text-small pn-muted" datetime="2026-11-25"
+                          >Prazo 25/11</time
+                        >
+                        <span class="eds-avatar eds-avatar-sm eds-avatar-tone-4" aria-hidden="true"
+                          >BE</span
+                        >
+                        <span class="eds-visually-hidden">Responsável: Bruno Exemplo</span>
+                      </div>
+                      <div class="eds-kanban-card-actions">
+                        <button
+                          type="button"
+                          class="eds-button eds-button-ghost eds-button-sm"
+                          id="kb-gatilho-CH-2026-0421"
+                          popovertarget="kb-menu-CH-2026-0421"
+                        >
+                          Mover para…
+                          <span class="eds-visually-hidden"
+                            >(Solicitação de acesso ao módulo de compras)</span
+                          >
+                        </button>
+                        <div
+                          id="kb-menu-CH-2026-0421"
+                          class="eds-dropdown"
+                          role="group"
+                          aria-labelledby="kb-gatilho-CH-2026-0421"
+                          popover="auto"
+                        >
+                          <button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="andamento"
+                            popovertarget="kb-menu-CH-2026-0421"
+                            popovertargetaction="hide"
+                          >
+                            Em andamento</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aguardando"
+                            popovertarget="kb-menu-CH-2026-0421"
+                            popovertargetaction="hide"
+                          >
+                            Aguardando</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="concluido"
+                            popovertarget="kb-menu-CH-2026-0421"
+                            popovertargetaction="hide"
+                          >
+                            Concluído
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="eds-sortable-item eds-kanban-card" data-id="CH-2026-0420">
+                    <button
+                      type="button"
+                      class="eds-sortable-handle"
+                      aria-label="Mover Monitor sem imagem na recepção"
+                    >
+                      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path
+                          d="M5 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 5 3Zm6 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 11 3ZM5 6.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM5 10.6a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z"
+                        />
+                      </svg>
+                    </button>
+                    <div class="eds-kanban-card-body">
+                      <p class="eds-kanban-card-title">Monitor sem imagem na recepção</p>
+                      <p class="eds-kanban-card-text">CH-2026-0420 · Almoxarifado</p>
+                      <div class="eds-kanban-card-meta">
+                        <span class="eds-tag">Prioridade baixa</span>
+                        <time class="eds-text-small pn-muted" datetime="2026-11-27"
+                          >Prazo 27/11</time
+                        >
+                        <span class="eds-avatar eds-avatar-sm eds-avatar-tone-1" aria-hidden="true"
+                          >CE</span
+                        >
+                        <span class="eds-visually-hidden">Responsável: Carla Exemplo</span>
+                      </div>
+                      <div class="eds-kanban-card-actions">
+                        <button
+                          type="button"
+                          class="eds-button eds-button-ghost eds-button-sm"
+                          id="kb-gatilho-CH-2026-0420"
+                          popovertarget="kb-menu-CH-2026-0420"
+                        >
+                          Mover para…
+                          <span class="eds-visually-hidden">(Monitor sem imagem na recepção)</span>
+                        </button>
+                        <div
+                          id="kb-menu-CH-2026-0420"
+                          class="eds-dropdown"
+                          role="group"
+                          aria-labelledby="kb-gatilho-CH-2026-0420"
+                          popover="auto"
+                        >
+                          <button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="andamento"
+                            popovertarget="kb-menu-CH-2026-0420"
+                            popovertargetaction="hide"
+                          >
+                            Em andamento</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aguardando"
+                            popovertarget="kb-menu-CH-2026-0420"
+                            popovertargetaction="hide"
+                          >
+                            Aguardando</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="concluido"
+                            popovertarget="kb-menu-CH-2026-0420"
+                            popovertargetaction="hide"
+                          >
+                            Concluído
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="eds-sortable-item eds-kanban-card" data-id="CH-2026-0419">
+                    <button
+                      type="button"
+                      class="eds-sortable-handle"
+                      aria-label="Mover Lentidão no sistema de protocolo"
+                    >
+                      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path
+                          d="M5 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 5 3Zm6 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 11 3ZM5 6.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM5 10.6a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z"
+                        />
+                      </svg>
+                    </button>
+                    <div class="eds-kanban-card-body">
+                      <p class="eds-kanban-card-title">Lentidão no sistema de protocolo</p>
+                      <p class="eds-kanban-card-text">CH-2026-0419 · Financeiro</p>
+                      <div class="eds-kanban-card-meta">
+                        <span class="eds-tag eds-tag-danger">Prioridade alta</span>
+                        <time class="eds-text-small pn-muted" datetime="2026-11-23"
+                          >Prazo 23/11</time
+                        >
+                        <span class="eds-avatar eds-avatar-sm eds-avatar-tone-4" aria-hidden="true"
+                          >DE</span
+                        >
+                        <span class="eds-visually-hidden">Responsável: Diego Exemplo</span>
+                      </div>
+                      <div class="eds-kanban-card-actions">
+                        <button
+                          type="button"
+                          class="eds-button eds-button-ghost eds-button-sm"
+                          id="kb-gatilho-CH-2026-0419"
+                          popovertarget="kb-menu-CH-2026-0419"
+                        >
+                          Mover para…
+                          <span class="eds-visually-hidden"
+                            >(Lentidão no sistema de protocolo)</span
+                          >
+                        </button>
+                        <div
+                          id="kb-menu-CH-2026-0419"
+                          class="eds-dropdown"
+                          role="group"
+                          aria-labelledby="kb-gatilho-CH-2026-0419"
+                          popover="auto"
+                        >
+                          <button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="andamento"
+                            popovertarget="kb-menu-CH-2026-0419"
+                            popovertargetaction="hide"
+                          >
+                            Em andamento</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aguardando"
+                            popovertarget="kb-menu-CH-2026-0419"
+                            popovertargetaction="hide"
+                          >
+                            Aguardando</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="concluido"
+                            popovertarget="kb-menu-CH-2026-0419"
+                            popovertargetaction="hide"
+                          >
+                            Concluído
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="eds-kanban-column"
+                data-id="andamento"
+                aria-labelledby="kb-andamento-t"
+                data-eds-limit="4"
+              >
+                <header class="eds-kanban-column-header">
+                  <h2 class="eds-kanban-column-title" id="kb-andamento-t">Em andamento</h2>
+                </header>
+                <div
+                  class="eds-sortable eds-kanban-list"
+                  data-eds-sortable
+                  data-eds-group="quadro-chamados"
+                  aria-labelledby="kb-andamento-t"
+                  data-eds-empty="Nenhum cartão"
+                >
+                  <div class="eds-sortable-item eds-kanban-card" data-id="CH-2026-0418">
+                    <button
+                      type="button"
+                      class="eds-sortable-handle"
+                      aria-label="Mover Acesso ao sistema de protocolo"
+                    >
+                      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path
+                          d="M5 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 5 3Zm6 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 11 3ZM5 6.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM5 10.6a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z"
+                        />
+                      </svg>
+                    </button>
+                    <div class="eds-kanban-card-body">
+                      <p class="eds-kanban-card-title">Acesso ao sistema de protocolo</p>
+                      <p class="eds-kanban-card-text">CH-2026-0418 · Financeiro</p>
+                      <div class="eds-kanban-card-meta">
+                        <span class="eds-tag eds-tag-danger">Prioridade alta</span>
+                        <time class="eds-text-small pn-muted" datetime="2026-11-23"
+                          >Prazo 23/11</time
+                        >
+                        <span class="eds-avatar eds-avatar-sm eds-avatar-tone-2" aria-hidden="true"
+                          >AE</span
+                        >
+                        <span class="eds-visually-hidden">Responsável: Ana Exemplo</span>
+                      </div>
+                      <div class="eds-kanban-card-actions">
+                        <button
+                          type="button"
+                          class="eds-button eds-button-ghost eds-button-sm"
+                          id="kb-gatilho-CH-2026-0418"
+                          popovertarget="kb-menu-CH-2026-0418"
+                        >
+                          Mover para…
+                          <span class="eds-visually-hidden">(Acesso ao sistema de protocolo)</span>
+                        </button>
+                        <div
+                          id="kb-menu-CH-2026-0418"
+                          class="eds-dropdown"
+                          role="group"
+                          aria-labelledby="kb-gatilho-CH-2026-0418"
+                          popover="auto"
+                        >
+                          <button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aberto"
+                            popovertarget="kb-menu-CH-2026-0418"
+                            popovertargetaction="hide"
+                          >
+                            Aberto</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aguardando"
+                            popovertarget="kb-menu-CH-2026-0418"
+                            popovertargetaction="hide"
+                          >
+                            Aguardando</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="concluido"
+                            popovertarget="kb-menu-CH-2026-0418"
+                            popovertargetaction="hide"
+                          >
+                            Concluído
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="eds-sortable-item eds-kanban-card" data-id="CH-2026-0412">
+                    <button
+                      type="button"
+                      class="eds-sortable-handle"
+                      aria-label="Mover Falha no envio de relatório"
+                    >
+                      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path
+                          d="M5 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 5 3Zm6 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 11 3ZM5 6.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM5 10.6a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z"
+                        />
+                      </svg>
+                    </button>
+                    <div class="eds-kanban-card-body">
+                      <p class="eds-kanban-card-title">Falha no envio de relatório</p>
+                      <p class="eds-kanban-card-text">CH-2026-0412 · Planejamento</p>
+                      <div class="eds-kanban-card-meta">
+                        <span class="eds-tag eds-tag-danger">Prioridade alta</span>
+                        <time class="eds-text-small pn-muted" datetime="2026-11-20"
+                          >Prazo 20/11, vencido</time
+                        >
+                        <span class="eds-avatar eds-avatar-sm eds-avatar-tone-2" aria-hidden="true"
+                          >AE</span
+                        >
+                        <span class="eds-visually-hidden">Responsável: Ana Exemplo</span>
+                      </div>
+                      <div class="eds-kanban-card-actions">
+                        <button
+                          type="button"
+                          class="eds-button eds-button-ghost eds-button-sm"
+                          id="kb-gatilho-CH-2026-0412"
+                          popovertarget="kb-menu-CH-2026-0412"
+                        >
+                          Mover para…
+                          <span class="eds-visually-hidden">(Falha no envio de relatório)</span>
+                        </button>
+                        <div
+                          id="kb-menu-CH-2026-0412"
+                          class="eds-dropdown"
+                          role="group"
+                          aria-labelledby="kb-gatilho-CH-2026-0412"
+                          popover="auto"
+                        >
+                          <button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aberto"
+                            popovertarget="kb-menu-CH-2026-0412"
+                            popovertargetaction="hide"
+                          >
+                            Aberto</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aguardando"
+                            popovertarget="kb-menu-CH-2026-0412"
+                            popovertargetaction="hide"
+                          >
+                            Aguardando</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="concluido"
+                            popovertarget="kb-menu-CH-2026-0412"
+                            popovertargetaction="hide"
+                          >
+                            Concluído
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="eds-sortable-item eds-kanban-card" data-id="CH-2026-0411">
+                    <button
+                      type="button"
+                      class="eds-sortable-handle"
+                      aria-label="Mover Instalação de certificado digital"
+                    >
+                      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path
+                          d="M5 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 5 3Zm6 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 11 3ZM5 6.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM5 10.6a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z"
+                        />
+                      </svg>
+                    </button>
+                    <div class="eds-kanban-card-body">
+                      <p class="eds-kanban-card-title">Instalação de certificado digital</p>
+                      <p class="eds-kanban-card-text">CH-2026-0411 · Recursos Humanos</p>
+                      <div class="eds-kanban-card-meta">
+                        <span class="eds-tag eds-tag-warning">Prioridade média</span>
+                        <time class="eds-text-small pn-muted" datetime="2026-11-24"
+                          >Prazo 24/11</time
+                        >
+                        <span class="eds-avatar eds-avatar-sm eds-avatar-tone-4" aria-hidden="true"
+                          >BE</span
+                        >
+                        <span class="eds-visually-hidden">Responsável: Bruno Exemplo</span>
+                      </div>
+                      <div class="eds-kanban-card-actions">
+                        <button
+                          type="button"
+                          class="eds-button eds-button-ghost eds-button-sm"
+                          id="kb-gatilho-CH-2026-0411"
+                          popovertarget="kb-menu-CH-2026-0411"
+                        >
+                          Mover para…
+                          <span class="eds-visually-hidden"
+                            >(Instalação de certificado digital)</span
+                          >
+                        </button>
+                        <div
+                          id="kb-menu-CH-2026-0411"
+                          class="eds-dropdown"
+                          role="group"
+                          aria-labelledby="kb-gatilho-CH-2026-0411"
+                          popover="auto"
+                        >
+                          <button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aberto"
+                            popovertarget="kb-menu-CH-2026-0411"
+                            popovertargetaction="hide"
+                          >
+                            Aberto</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aguardando"
+                            popovertarget="kb-menu-CH-2026-0411"
+                            popovertargetaction="hide"
+                          >
+                            Aguardando</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="concluido"
+                            popovertarget="kb-menu-CH-2026-0411"
+                            popovertargetaction="hide"
+                          >
+                            Concluído
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="eds-sortable-item eds-kanban-card" data-id="CH-2026-0414">
+                    <button
+                      type="button"
+                      class="eds-sortable-handle"
+                      aria-label="Mover Atualização do cadastro de unidades"
+                    >
+                      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path
+                          d="M5 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 5 3Zm6 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 11 3ZM5 6.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM5 10.6a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z"
+                        />
+                      </svg>
+                    </button>
+                    <div class="eds-kanban-card-body">
+                      <p class="eds-kanban-card-title">Atualização do cadastro de unidades</p>
+                      <p class="eds-kanban-card-text">CH-2026-0414 · Planejamento</p>
+                      <div class="eds-kanban-card-meta">
+                        <span class="eds-tag eds-tag-warning">Prioridade média</span>
+                        <time class="eds-text-small pn-muted" datetime="2026-11-26"
+                          >Prazo 26/11</time
+                        >
+                        <span class="eds-avatar eds-avatar-sm eds-avatar-tone-4" aria-hidden="true"
+                          >DE</span
+                        >
+                        <span class="eds-visually-hidden">Responsável: Diego Exemplo</span>
+                      </div>
+                      <div class="eds-kanban-card-actions">
+                        <button
+                          type="button"
+                          class="eds-button eds-button-ghost eds-button-sm"
+                          id="kb-gatilho-CH-2026-0414"
+                          popovertarget="kb-menu-CH-2026-0414"
+                        >
+                          Mover para…
+                          <span class="eds-visually-hidden"
+                            >(Atualização do cadastro de unidades)</span
+                          >
+                        </button>
+                        <div
+                          id="kb-menu-CH-2026-0414"
+                          class="eds-dropdown"
+                          role="group"
+                          aria-labelledby="kb-gatilho-CH-2026-0414"
+                          popover="auto"
+                        >
+                          <button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aberto"
+                            popovertarget="kb-menu-CH-2026-0414"
+                            popovertargetaction="hide"
+                          >
+                            Aberto</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aguardando"
+                            popovertarget="kb-menu-CH-2026-0414"
+                            popovertargetaction="hide"
+                          >
+                            Aguardando</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="concluido"
+                            popovertarget="kb-menu-CH-2026-0414"
+                            popovertargetaction="hide"
+                          >
+                            Concluído
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="eds-kanban-column"
+                data-id="aguardando"
+                aria-labelledby="kb-aguardando-t"
+              >
+                <header class="eds-kanban-column-header">
+                  <h2 class="eds-kanban-column-title" id="kb-aguardando-t">Aguardando</h2>
+                </header>
+                <div
+                  class="eds-sortable eds-kanban-list"
+                  data-eds-sortable
+                  data-eds-group="quadro-chamados"
+                  aria-labelledby="kb-aguardando-t"
+                  data-eds-empty="Nenhum cartão"
+                >
+                  <div class="eds-sortable-item eds-kanban-card" data-id="CH-2026-0415">
+                    <button
+                      type="button"
+                      class="eds-sortable-handle"
+                      aria-label="Mover Impressora sem conexão"
+                    >
+                      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path
+                          d="M5 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 5 3Zm6 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 11 3ZM5 6.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM5 10.6a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z"
+                        />
+                      </svg>
+                    </button>
+                    <div class="eds-kanban-card-body">
+                      <p class="eds-kanban-card-title">Impressora sem conexão</p>
+                      <p class="eds-kanban-card-text">CH-2026-0415 · Almoxarifado</p>
+                      <div class="eds-kanban-card-meta">
+                        <span class="eds-tag eds-tag-warning">Prioridade média</span>
+                        <time class="eds-text-small pn-muted" datetime="2026-11-24"
+                          >Prazo 24/11</time
+                        >
+                        <span class="eds-avatar eds-avatar-sm eds-avatar-tone-1" aria-hidden="true"
+                          >CE</span
+                        >
+                        <span class="eds-visually-hidden">Responsável: Carla Exemplo</span>
+                      </div>
+                      <div class="eds-kanban-card-actions">
+                        <button
+                          type="button"
+                          class="eds-button eds-button-ghost eds-button-sm"
+                          id="kb-gatilho-CH-2026-0415"
+                          popovertarget="kb-menu-CH-2026-0415"
+                        >
+                          Mover para…
+                          <span class="eds-visually-hidden">(Impressora sem conexão)</span>
+                        </button>
+                        <div
+                          id="kb-menu-CH-2026-0415"
+                          class="eds-dropdown"
+                          role="group"
+                          aria-labelledby="kb-gatilho-CH-2026-0415"
+                          popover="auto"
+                        >
+                          <button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aberto"
+                            popovertarget="kb-menu-CH-2026-0415"
+                            popovertargetaction="hide"
+                          >
+                            Aberto</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="andamento"
+                            popovertarget="kb-menu-CH-2026-0415"
+                            popovertargetaction="hide"
+                          >
+                            Em andamento</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="concluido"
+                            popovertarget="kb-menu-CH-2026-0415"
+                            popovertargetaction="hide"
+                          >
+                            Concluído
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="eds-sortable-item eds-kanban-card" data-id="CH-2026-0408">
+                    <button
+                      type="button"
+                      class="eds-sortable-handle"
+                      aria-label="Mover Migração de caixa de e-mail"
+                    >
+                      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path
+                          d="M5 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 5 3Zm6 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 11 3ZM5 6.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM5 10.6a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z"
+                        />
+                      </svg>
+                    </button>
+                    <div class="eds-kanban-card-body">
+                      <p class="eds-kanban-card-title">Migração de caixa de e-mail</p>
+                      <p class="eds-kanban-card-text">CH-2026-0408 · Recursos Humanos</p>
+                      <div class="eds-kanban-card-meta">
+                        <span class="eds-tag">Prioridade baixa</span>
+                        <time class="eds-text-small pn-muted" datetime="2026-11-30"
+                          >Prazo 30/11</time
+                        >
+                        <span class="eds-avatar eds-avatar-sm eds-avatar-tone-1" aria-hidden="true"
+                          >CE</span
+                        >
+                        <span class="eds-visually-hidden">Responsável: Carla Exemplo</span>
+                      </div>
+                      <div class="eds-kanban-card-actions">
+                        <button
+                          type="button"
+                          class="eds-button eds-button-ghost eds-button-sm"
+                          id="kb-gatilho-CH-2026-0408"
+                          popovertarget="kb-menu-CH-2026-0408"
+                        >
+                          Mover para…
+                          <span class="eds-visually-hidden">(Migração de caixa de e-mail)</span>
+                        </button>
+                        <div
+                          id="kb-menu-CH-2026-0408"
+                          class="eds-dropdown"
+                          role="group"
+                          aria-labelledby="kb-gatilho-CH-2026-0408"
+                          popover="auto"
+                        >
+                          <button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aberto"
+                            popovertarget="kb-menu-CH-2026-0408"
+                            popovertargetaction="hide"
+                          >
+                            Aberto</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="andamento"
+                            popovertarget="kb-menu-CH-2026-0408"
+                            popovertargetaction="hide"
+                          >
+                            Em andamento</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="concluido"
+                            popovertarget="kb-menu-CH-2026-0408"
+                            popovertargetaction="hide"
+                          >
+                            Concluído
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="eds-kanban-column"
+                data-id="concluido"
+                aria-labelledby="kb-concluido-t"
+              >
+                <header class="eds-kanban-column-header">
+                  <h2 class="eds-kanban-column-title" id="kb-concluido-t">Concluído</h2>
+                </header>
+                <div
+                  class="eds-sortable eds-kanban-list"
+                  data-eds-sortable
+                  data-eds-group="quadro-chamados"
+                  aria-labelledby="kb-concluido-t"
+                  data-eds-empty="Nenhum cartão"
+                >
+                  <div class="eds-sortable-item eds-kanban-card" data-id="CH-2026-0417">
+                    <button
+                      type="button"
+                      class="eds-sortable-handle"
+                      aria-label="Mover Troca de senha de rede"
+                    >
+                      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path
+                          d="M5 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 5 3Zm6 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 11 3ZM5 6.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM5 10.6a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z"
+                        />
+                      </svg>
+                    </button>
+                    <div class="eds-kanban-card-body">
+                      <p class="eds-kanban-card-title">Troca de senha de rede</p>
+                      <p class="eds-kanban-card-text">CH-2026-0417 · Recursos Humanos</p>
+                      <div class="eds-kanban-card-meta">
+                        <span class="eds-tag">Prioridade baixa</span>
+                        <time class="eds-text-small pn-muted" datetime="2026-11-21"
+                          >Concluído em 21/11</time
+                        >
+                        <span class="eds-avatar eds-avatar-sm eds-avatar-tone-4" aria-hidden="true"
+                          >BE</span
+                        >
+                        <span class="eds-visually-hidden">Responsável: Bruno Exemplo</span>
+                      </div>
+                      <div class="eds-kanban-card-actions">
+                        <button
+                          type="button"
+                          class="eds-button eds-button-ghost eds-button-sm"
+                          id="kb-gatilho-CH-2026-0417"
+                          popovertarget="kb-menu-CH-2026-0417"
+                        >
+                          Mover para…
+                          <span class="eds-visually-hidden">(Troca de senha de rede)</span>
+                        </button>
+                        <div
+                          id="kb-menu-CH-2026-0417"
+                          class="eds-dropdown"
+                          role="group"
+                          aria-labelledby="kb-gatilho-CH-2026-0417"
+                          popover="auto"
+                        >
+                          <button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aberto"
+                            popovertarget="kb-menu-CH-2026-0417"
+                            popovertargetaction="hide"
+                          >
+                            Aberto</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="andamento"
+                            popovertarget="kb-menu-CH-2026-0417"
+                            popovertargetaction="hide"
+                          >
+                            Em andamento</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aguardando"
+                            popovertarget="kb-menu-CH-2026-0417"
+                            popovertargetaction="hide"
+                          >
+                            Aguardando
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="eds-sortable-item eds-kanban-card" data-id="CH-2026-0409">
+                    <button
+                      type="button"
+                      class="eds-sortable-handle"
+                      aria-label="Mover Novo usuário no módulo de compras"
+                    >
+                      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path
+                          d="M5 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 5 3Zm6 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 11 3ZM5 6.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM5 10.6a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z"
+                        />
+                      </svg>
+                    </button>
+                    <div class="eds-kanban-card-body">
+                      <p class="eds-kanban-card-title">Novo usuário no módulo de compras</p>
+                      <p class="eds-kanban-card-text">CH-2026-0409 · Compras</p>
+                      <div class="eds-kanban-card-meta">
+                        <span class="eds-tag eds-tag-warning">Prioridade média</span>
+                        <time class="eds-text-small pn-muted" datetime="2026-11-20"
+                          >Concluído em 20/11</time
+                        >
+                        <span class="eds-avatar eds-avatar-sm eds-avatar-tone-2" aria-hidden="true"
+                          >AE</span
+                        >
+                        <span class="eds-visually-hidden">Responsável: Ana Exemplo</span>
+                      </div>
+                      <div class="eds-kanban-card-actions">
+                        <button
+                          type="button"
+                          class="eds-button eds-button-ghost eds-button-sm"
+                          id="kb-gatilho-CH-2026-0409"
+                          popovertarget="kb-menu-CH-2026-0409"
+                        >
+                          Mover para…
+                          <span class="eds-visually-hidden"
+                            >(Novo usuário no módulo de compras)</span
+                          >
+                        </button>
+                        <div
+                          id="kb-menu-CH-2026-0409"
+                          class="eds-dropdown"
+                          role="group"
+                          aria-labelledby="kb-gatilho-CH-2026-0409"
+                          popover="auto"
+                        >
+                          <button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aberto"
+                            popovertarget="kb-menu-CH-2026-0409"
+                            popovertargetaction="hide"
+                          >
+                            Aberto</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="andamento"
+                            popovertarget="kb-menu-CH-2026-0409"
+                            popovertargetaction="hide"
+                          >
+                            Em andamento</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aguardando"
+                            popovertarget="kb-menu-CH-2026-0409"
+                            popovertargetaction="hide"
+                          >
+                            Aguardando
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="eds-sortable-item eds-kanban-card" data-id="CH-2026-0405">
+                    <button
+                      type="button"
+                      class="eds-sortable-handle"
+                      aria-label="Mover Revisão de permissões do perfil Gestor"
+                    >
+                      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                        <path
+                          d="M5 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 5 3Zm6 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 11 3ZM5 6.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM5 10.6a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z"
+                        />
+                      </svg>
+                    </button>
+                    <div class="eds-kanban-card-body">
+                      <p class="eds-kanban-card-title">Revisão de permissões do perfil Gestor</p>
+                      <p class="eds-kanban-card-text">CH-2026-0405 · Tecnologia</p>
+                      <div class="eds-kanban-card-meta">
+                        <span class="eds-tag eds-tag-danger">Prioridade alta</span>
+                        <time class="eds-text-small pn-muted" datetime="2026-11-19"
+                          >Concluído em 19/11</time
+                        >
+                        <span class="eds-avatar eds-avatar-sm eds-avatar-tone-4" aria-hidden="true"
+                          >DE</span
+                        >
+                        <span class="eds-visually-hidden">Responsável: Diego Exemplo</span>
+                      </div>
+                      <div class="eds-kanban-card-actions">
+                        <button
+                          type="button"
+                          class="eds-button eds-button-ghost eds-button-sm"
+                          id="kb-gatilho-CH-2026-0405"
+                          popovertarget="kb-menu-CH-2026-0405"
+                        >
+                          Mover para…
+                          <span class="eds-visually-hidden"
+                            >(Revisão de permissões do perfil Gestor)</span
+                          >
+                        </button>
+                        <div
+                          id="kb-menu-CH-2026-0405"
+                          class="eds-dropdown"
+                          role="group"
+                          aria-labelledby="kb-gatilho-CH-2026-0405"
+                          popover="auto"
+                        >
+                          <button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aberto"
+                            popovertarget="kb-menu-CH-2026-0405"
+                            popovertargetaction="hide"
+                          >
+                            Aberto</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="andamento"
+                            popovertarget="kb-menu-CH-2026-0405"
+                            popovertargetaction="hide"
+                          >
+                            Em andamento</button
+                          ><button
+                            type="button"
+                            class="eds-dropdown-item"
+                            data-eds-kanban-move-to="aguardando"
+                            popovertarget="kb-menu-CH-2026-0405"
+                            popovertargetaction="hide"
+                          >
+                            Aguardando
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <dialog
+      class="eds-modal eds-command"
+      id="busca"
+      data-eds-command
+      data-eds-command-shortcut="mod+k"
+      aria-label="Busca no painel"
+    >
+      <div class="eds-command-search">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M11 4a7 7 0 100 14 7 7 0 000-14zm9 16l-4-4" />
+        </svg>
+        <input
+          class="eds-command-input"
+          type="text"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="busca-lista"
+          aria-autocomplete="list"
+          autocomplete="off"
+          aria-label="Buscar páginas e ações"
+          placeholder="Buscar páginas e ações"
+        />
+      </div>
+      <div class="eds-command-list" id="busca-lista" role="listbox" aria-label="Resultados">
+        <div class="eds-command-group" role="group" aria-labelledby="busca-g1">
+          <div class="eds-command-group-label" id="busca-g1">Páginas</div>
+          <div
+            class="eds-command-item"
+            role="option"
+            id="busca-inicio"
+            data-value="inicio"
+            data-href="index.html"
+            data-keywords="painel resumo indicadores"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="eds-command-icon"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M4 3h5a1 1 0 011 1v7a1 1 0 01-1 1H4a1 1 0 01-1-1V4a1 1 0 011-1zM15 3h5a1 1 0 011 1v3a1 1 0 01-1 1h-5a1 1 0 01-1-1V4a1 1 0 011-1zM15 12h5a1 1 0 011 1v7a1 1 0 01-1 1h-5a1 1 0 01-1-1v-7a1 1 0 011-1zM4 16h5a1 1 0 011 1v3a1 1 0 01-1 1H4a1 1 0 01-1-1v-3a1 1 0 011-1z"
+              />
+            </svg>
+            <span class="eds-command-label">Início</span>
+            <span class="eds-command-description">Visão geral do painel</span>
+          </div>
+          <div
+            class="eds-command-item"
+            role="option"
+            id="busca-quadro"
+            data-value="quadro"
+            data-href="quadro.html"
+            data-keywords="kanban chamados suporte atendimento"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="eds-command-icon"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z" /></svg
+            ><span class="eds-command-label">Quadro de chamados</span
+            ><span class="eds-command-description">Chamados por situação, em colunas</span>
+          </div>
+          <div
+            class="eds-command-item"
+            role="option"
+            id="busca-relatorios"
+            data-value="relatorios"
+            data-href="relatorios.html"
+            data-keywords="acessos registros exportar planilha tabela"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="eds-command-icon"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M4 20V11M10 20V4M16 20v-6M21 20H3" /></svg
+            ><span class="eds-command-label">Relatórios</span
+            ><span class="eds-command-description"
+              >Registros de acesso, com filtros e exportação</span
+            >
+          </div>
+          <div
+            class="eds-command-item"
+            role="option"
+            id="busca-notificacoes"
+            data-value="notificacoes"
+            data-href="notificacoes.html"
+            data-keywords="avisos mensagens"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="eds-command-icon"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8zm4 13h4" />
+            </svg>
+            <span class="eds-command-label">Notificações</span>
+            <span class="eds-command-description">Avisos do sistema</span>
+          </div>
+          <div
+            class="eds-command-item"
+            role="option"
+            id="busca-perfil"
+            data-value="perfil"
+            data-href="perfil.html"
+            data-keywords="conta usuário"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="eds-command-icon"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M12 4a4 4 0 100 8 4 4 0 000-8zM4 21a8 8 0 0116 0" />
+            </svg>
+            <span class="eds-command-label">Meu perfil</span>
+            <span class="eds-command-description">Dados pessoais e foto</span>
+          </div>
+          <div
+            class="eds-command-item"
+            role="option"
+            id="busca-configuracoes"
+            data-value="configuracoes"
+            data-href="configuracoes.html"
+            data-keywords="ajustes opções"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="eds-command-icon"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"
+              />
+            </svg>
+            <span class="eds-command-label">Configurações</span>
+            <span class="eds-command-description">Aparência, preferências e sessão</span>
+          </div>
+        </div>
+        <div class="eds-command-group" role="group" aria-labelledby="busca-g2">
+          <div class="eds-command-group-label" id="busca-g2">Ações</div>
+          <div
+            class="eds-command-item"
+            role="option"
+            id="busca-senha"
+            data-value="senha"
+            data-href="perfil.html"
+            data-keywords="segurança acesso"
+          >
+            <span class="eds-command-label">Trocar senha</span>
+          </div>
+          <div
+            class="eds-command-item"
+            role="option"
+            id="busca-aparencia"
+            data-value="aparencia"
+            data-href="configuracoes.html"
+            data-keywords="tema escuro cores densidade"
+          >
+            <span class="eds-command-label">Mudar a aparência</span>
+            <span class="eds-command-description">Tema, modo escuro, densidade e forma</span>
+          </div>
+        </div>
+      </div>
+      <p class="eds-command-empty" hidden>Nada encontrado para a busca.</p>
+      <span class="eds-visually-hidden" role="status"></span>
+      <footer class="eds-command-footer">
+        <span><kbd>↑</kbd> <kbd>↓</kbd> navegar</span>
+        <span><kbd>Enter</kbd> abrir</span>
+        <span><kbd>Esc</kbd> fechar</span>
+      </footer>
+    </dialog>
+  </body>
+</html>

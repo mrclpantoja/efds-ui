@@ -105,6 +105,12 @@ export default function StatPage() {
               description: 'Tom do disco do ícone.',
             },
             {
+              name: 'chart',
+              type: 'ReactNode',
+              description:
+                'Gráfico opcional (ex.: Sparkline de @efds-ui/charts) na 4ª linha do card. Na StatGrid, os cards sem gráfico mantêm o alinhamento. O Stat não depende do pacote de gráficos.',
+            },
+            {
               name: 'texts',
               type: 'Partial<StatTexts>',
               description: 'up, down, flat (texto oculto da direção) e loading.',
@@ -145,6 +151,11 @@ export default function StatPage() {
             {
               name: 'svg.eds-stat-icon',
               effect: 'Ícone simples, sem disco, na coluna do indicador.',
+            },
+            {
+              name: '.eds-stat-chart',
+              effect:
+                'Slot do gráfico (último filho): 4ª linha da subgrade. Basta um card da .eds-stat-grid ter gráfico para todos reservarem a linha.',
             },
             { name: '[aria-busy="true"]', effect: 'Estado carregando (com Skeleton dentro).' },
             { name: '.eds-stat-grid', effect: 'Grade de 1, 2 e 4 colunas conforme o contêiner.' },

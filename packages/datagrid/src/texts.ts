@@ -27,6 +27,7 @@ export const defaultTexts: DataGridTexts = {
   rowsMany: '{count} linhas.',
   rowsNone: 'Nenhuma linha.',
   selectedCount: '{count} selecionadas.',
+  selectedInView: '{count} selecionadas na busca, {total} no total.',
   sortedBy: 'Ordenado por {column}, {direction}.',
   sortCleared: 'Ordenação removida.',
   ascending: 'crescente',

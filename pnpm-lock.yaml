@@ -794,6 +794,9 @@ importers:
       '@efds-ui/behavior':
         specifier: workspace:*
         version: link:../../../packages/behavior
+      '@efds-ui/charts':
+        specifier: workspace:*
+        version: link:../../../packages/charts
       '@efds-ui/core':
         specifier: workspace:*
         version: link:../../../packages/core
@@ -877,9 +880,15 @@ importers:
       '@efds-ui/behavior':
         specifier: workspace:*
         version: link:../../../packages/behavior
+      '@efds-ui/charts':
+        specifier: workspace:*
+        version: link:../../../packages/charts
       '@efds-ui/core':
         specifier: workspace:*
         version: link:../../../packages/core
+      '@efds-ui/datagrid':
+        specifier: workspace:*
+        version: link:../../../packages/datagrid
       '@efds-ui/icons':
         specifier: workspace:*
         version: link:../../../packages/icons
@@ -923,6 +932,9 @@ importers:
       '@efds-ui/behavior':
         specifier: workspace:*
         version: link:../../../packages/behavior
+      '@efds-ui/charts':
+        specifier: workspace:*
+        version: link:../../../packages/charts
       '@efds-ui/core':
         specifier: workspace:*
         version: link:../../../packages/core

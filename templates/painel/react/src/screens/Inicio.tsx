@@ -1,3 +1,4 @@
+import { BarChart, DonutChart, LineChart, Sparkline } from '@efds-ui/charts/react';
 import {
   Badge,
   Banner,
@@ -8,9 +9,9 @@ import {
   CardHeader,
   CardTitle,
   Grid,
+  Stat,
   Progress,
   Stack,
-  Stat,
   StatGrid,
   Table,
   TableBody,
@@ -20,11 +21,20 @@ import {
   TableRow,
   Timeline,
 } from '@efds-ui/react';
-import { acessos, atividades, chamados, indicadores, metas, situacoes } from '../data';
+import {
+  acessos,
+  atividades,
+  chamados,
+  chamadosPorCategoria,
+  chamadosPorDia,
+  indicadores,
+  mesesTendencia,
+  metas,
+  situacoes,
+  tendencias,
+} from '../data';
 import { AtencaoIcon, ConfereIcon, TracoIcon } from '../icones';
 import { caminhos, Shell, type ShellBaseProps } from '../Shell';
-
-const numero = new Intl.NumberFormat('pt-BR');
 
 export function Inicio(props: ShellBaseProps) {
   return (
@@ -56,22 +66,68 @@ export function Inicio(props: ShellBaseProps) {
           Indicadores do mês
         </h2>
         <StatGrid>
-          {indicadores.map((i) => (
-            <Stat
-              key={i.label}
-              icon={<TracoIcon d={i.icone} />}
-              label={i.label}
-              value={i.value}
-              delta={i.delta}
-              trend={i.trend}
-              tone={i.tone}
-              meta={i.meta}
-            />
-          ))}
+          {indicadores.map((i) => {
+            const t = tendencias[i.label];
+            return (
+              <Stat
+                key={i.label}
+                label={i.label}
+                value={i.value}
+                delta={i.delta}
+                trend={i.trend}
+                tone={i.tone}
+                meta={i.meta}
+                icon={<TracoIcon d={i.icone} />}
+                chart={
+                  t && (
+                    <Sparkline
+                      title={t.titulo}
+                      name={t.nome}
+                      categories={mesesTendencia}
+                      values={t.valores}
+                      format={t.formato}
+                    />
+                  )
+                }
+              />
+            );
+          })}
         </StatGrid>
       </Stack>
 
       <Grid>
+        <Card className="eds-col-span-lg-8" role="region" aria-labelledby="ini-dia-t">
+          <CardHeader>
+            <CardTitle level={2} id="ini-dia-t">
+              Chamados por dia
+            </CardTitle>
+          </CardHeader>
+          <CardBody>
+            <LineChart
+              title="Abertos e concluídos"
+              description="Últimos 30 dias, de 24/10 a 22/11/2026 (dados fictícios)."
+              categories={chamadosPorDia.categorias}
+              series={chamadosPorDia.series}
+            />
+          </CardBody>
+        </Card>
+
+        <Card className="eds-col-span-lg-4" role="region" aria-labelledby="ini-categoria-t">
+          <CardHeader>
+            <CardTitle level={2} id="ini-categoria-t">
+              Chamados por categoria
+            </CardTitle>
+          </CardHeader>
+          <CardBody>
+            <DonutChart
+              title="Chamados abertos"
+              description="Últimos 30 dias (dados fictícios)."
+              categories={chamadosPorCategoria.categorias}
+              series={[{ name: 'Chamados', values: chamadosPorCategoria.valores }]}
+            />
+          </CardBody>
+        </Card>
+
         <Card className="eds-col-span-lg-8" role="region" aria-labelledby="ini-chamados-t">
           <CardHeader>
             <CardTitle level={2} id="ini-chamados-t">
@@ -132,24 +188,19 @@ export function Inicio(props: ShellBaseProps) {
               </Button>
             </CardActions>
           </CardHeader>
-          <Table caption="Usuários e acessos de hoje por unidade">
-            <TableHead>
-              <TableRow>
-                <TableHeaderCell>Unidade</TableHeaderCell>
-                <TableHeaderCell numeric>Usuários</TableHeaderCell>
-                <TableHeaderCell numeric>Acessos hoje</TableHeaderCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {acessos.map((a) => (
-                <TableRow key={a.unidade}>
-                  <TableHeaderCell scope="row">{a.unidade}</TableHeaderCell>
-                  <TableCell numeric>{numero.format(a.usuarios)}</TableCell>
-                  <TableCell numeric>{numero.format(a.hoje)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <CardBody>
+            <BarChart
+              title="Usuários e acessos de hoje"
+              description="Por unidade (dados fictícios)."
+              orientation="horizontal"
+              categories={acessos.map((a) => a.unidade)}
+              series={[
+                { name: 'Usuários', values: acessos.map((a) => a.usuarios) },
+                { name: 'Acessos hoje', values: acessos.map((a) => a.hoje) },
+              ]}
+              format={{ maximumFractionDigits: 0 }}
+            />
+          </CardBody>
         </Card>
 
         <Card className="eds-col-span-lg-6" role="region" aria-labelledby="ini-atividades-t">

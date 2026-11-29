@@ -60,3 +60,11 @@ export const CopyIcon = /*#__PURE__*/ createIcon(
   'CopyIcon',
   'M11 9h8a2 2 0 012 2v8a2 2 0 01-2 2h-8a2 2 0 01-2-2v-8a2 2 0 012-2zM5 15H4a1 1 0 01-1-1V4a1 1 0 011-1h10a1 1 0 011 1v1',
 );
+export const CalendarIcon = /*#__PURE__*/ createIcon(
+  'CalendarIcon',
+  'M8 3v4M16 3v4M6 5h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2zM4 11h16',
+);
+export const ChartIcon = /*#__PURE__*/ createIcon(
+  'ChartIcon',
+  'M4 4v16h16M8 16v-5M12 16V8M16 16v-3',
+);

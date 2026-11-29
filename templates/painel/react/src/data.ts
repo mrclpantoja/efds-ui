@@ -1,3 +1,5 @@
+import type { KanbanCardData, KanbanColumnData } from '@efds-ui/react';
+
 /** Dados fictícios do template (os mesmos da versão HTML). */
 
 export const usuario = {
@@ -235,3 +237,267 @@ export const ultimoAcesso = [
   { label: 'Unidade', value: 'Departamento de Tecnologia' },
   { label: 'Conta criada em', value: '03/02/2025' },
 ] as const;
+
+/** Tendência de cada indicador (sparkline): os 6 últimos meses, de junho a novembro de 2026. */
+export interface Tendencia {
+  titulo: string;
+  nome: string;
+  valores: number[];
+  formato?: Intl.NumberFormatOptions;
+}
+
+export const mesesTendencia: string[] = ['Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov'];
+
+export const tendencias: Record<string, Tendencia> = {
+  'Usuários ativos': {
+    titulo: 'Usuários ativos por mês',
+    nome: 'Usuários',
+    valores: [1102, 1135, 1168, 1190, 1232, 1284],
+  },
+  'Chamados abertos': {
+    titulo: 'Chamados abertos por mês',
+    nome: 'Chamados',
+    valores: [52, 47, 49, 44, 42, 37],
+  },
+  'Tempo médio de resposta': {
+    titulo: 'Tempo médio de resposta por mês',
+    nome: 'Minutos',
+    valores: [118, 122, 120, 126, 124, 134],
+    formato: { style: 'unit', unit: 'minute' },
+  },
+  Satisfação: {
+    titulo: 'Satisfação por mês',
+    nome: 'Satisfação',
+    valores: [0.9, 0.91, 0.92, 0.91, 0.92, 0.92],
+    formato: { style: 'percent', maximumFractionDigits: 0 },
+  },
+};
+
+/** Chamados por dia, de 24/10 a 22/11/2026 (30 dias); rótulos curtos (dia/mês) para o eixo não se sobrepor. */
+export const chamadosPorDia = {
+  categorias: [
+    '24/10',
+    '25/10',
+    '26/10',
+    '27/10',
+    '28/10',
+    '29/10',
+    '30/10',
+    '31/10',
+    '01/11',
+    '02/11',
+    '03/11',
+    '04/11',
+    '05/11',
+    '06/11',
+    '07/11',
+    '08/11',
+    '09/11',
+    '10/11',
+    '11/11',
+    '12/11',
+    '13/11',
+    '14/11',
+    '15/11',
+    '16/11',
+    '17/11',
+    '18/11',
+    '19/11',
+    '20/11',
+    '21/11',
+    '22/11',
+  ],
+  series: [
+    {
+      name: 'Abertos',
+      values: [
+        4, 6, 14, 18, 16, 13, 17, 4, 3, 18, 15, 17, 14, 18, 5, 2, 17, 15, 14, 18, 15, 7, 4, 19, 17,
+        14, 18, 16, 4, 8,
+      ],
+    },
+    {
+      name: 'Concluídos',
+      values: [
+        4, 2, 16, 14, 12, 15, 17, 2, 3, 16, 15, 13, 16, 14, 1, 4, 17, 13, 14, 16, 15, 2, 5, 14, 12,
+        15, 17, 13, 3, 5,
+      ],
+    },
+  ],
+};
+
+/** Chamados abertos nos mesmos 30 dias, por categoria (soma 370, o total de "Abertos" acima). */
+export const chamadosPorCategoria = {
+  categorias: [
+    'Acesso e senhas',
+    'Sistemas e módulos',
+    'Equipamentos',
+    'Rede e internet',
+    'Outros',
+  ],
+  valores: [118, 96, 74, 52, 30],
+};
+
+export type Prioridade = 'alta' | 'media' | 'baixa';
+
+export const prioridades: Record<
+  Prioridade,
+  { label: string; tone: 'danger' | 'warning' | 'neutral' }
+> = {
+  alta: { label: 'Prioridade alta', tone: 'danger' },
+  media: { label: 'Prioridade média', tone: 'warning' },
+  baixa: { label: 'Prioridade baixa', tone: 'neutral' },
+};
+
+export interface ChamadoCartao extends KanbanCardData {
+  id: string;
+  protocolo: string;
+  /** Assunto: o nome do cartão (falado nos anúncios do arrasto). */
+  label: string;
+  unidade: string;
+  prioridade: Prioridade;
+  responsavel: string;
+  /** Prazo (ou, em "Concluído", a data da conclusão), ISO. */
+  data: string;
+  /** Prazo já vencido e ainda não concluído. */
+  vencido?: boolean;
+}
+
+export type ChamadoColuna = KanbanColumnData<ChamadoCartao>;
+
+/** Quadro de chamados (os protocolos seguem os da tabela da Visão geral). */
+export const quadroInicial: ChamadoColuna[] = [
+  {
+    id: 'aberto',
+    title: 'Aberto',
+    cards: [
+      {
+        id: 'CH-2026-0421',
+        protocolo: 'CH-2026-0421',
+        label: 'Solicitação de acesso ao módulo de compras',
+        unidade: 'Compras',
+        prioridade: 'media',
+        responsavel: 'Bruno Exemplo',
+        data: '2026-11-25',
+      },
+      {
+        id: 'CH-2026-0420',
+        protocolo: 'CH-2026-0420',
+        label: 'Monitor sem imagem na recepção',
+        unidade: 'Almoxarifado',
+        prioridade: 'baixa',
+        responsavel: 'Carla Exemplo',
+        data: '2026-11-27',
+      },
+      {
+        id: 'CH-2026-0419',
+        protocolo: 'CH-2026-0419',
+        label: 'Lentidão no sistema de protocolo',
+        unidade: 'Financeiro',
+        prioridade: 'alta',
+        responsavel: 'Diego Exemplo',
+        data: '2026-11-23',
+      },
+    ],
+  },
+  {
+    id: 'andamento',
+    title: 'Em andamento',
+    limit: 4,
+    cards: [
+      {
+        id: 'CH-2026-0418',
+        protocolo: 'CH-2026-0418',
+        label: 'Acesso ao sistema de protocolo',
+        unidade: 'Financeiro',
+        prioridade: 'alta',
+        responsavel: 'Ana Exemplo',
+        data: '2026-11-23',
+      },
+      {
+        id: 'CH-2026-0412',
+        protocolo: 'CH-2026-0412',
+        label: 'Falha no envio de relatório',
+        unidade: 'Planejamento',
+        prioridade: 'alta',
+        responsavel: 'Ana Exemplo',
+        data: '2026-11-20',
+        vencido: true,
+      },
+      {
+        id: 'CH-2026-0411',
+        protocolo: 'CH-2026-0411',
+        label: 'Instalação de certificado digital',
+        unidade: 'Recursos Humanos',
+        prioridade: 'media',
+        responsavel: 'Bruno Exemplo',
+        data: '2026-11-24',
+      },
+      {
+        id: 'CH-2026-0414',
+        protocolo: 'CH-2026-0414',
+        label: 'Atualização do cadastro de unidades',
+        unidade: 'Planejamento',
+        prioridade: 'media',
+        responsavel: 'Diego Exemplo',
+        data: '2026-11-26',
+      },
+    ],
+  },
+  {
+    id: 'aguardando',
+    title: 'Aguardando',
+    cards: [
+      {
+        id: 'CH-2026-0415',
+        protocolo: 'CH-2026-0415',
+        label: 'Impressora sem conexão',
+        unidade: 'Almoxarifado',
+        prioridade: 'media',
+        responsavel: 'Carla Exemplo',
+        data: '2026-11-24',
+      },
+      {
+        id: 'CH-2026-0408',
+        protocolo: 'CH-2026-0408',
+        label: 'Migração de caixa de e-mail',
+        unidade: 'Recursos Humanos',
+        prioridade: 'baixa',
+        responsavel: 'Carla Exemplo',
+        data: '2026-11-30',
+      },
+    ],
+  },
+  {
+    id: 'concluido',
+    title: 'Concluído',
+    cards: [
+      {
+        id: 'CH-2026-0417',
+        protocolo: 'CH-2026-0417',
+        label: 'Troca de senha de rede',
+        unidade: 'Recursos Humanos',
+        prioridade: 'baixa',
+        responsavel: 'Bruno Exemplo',
+        data: '2026-11-21',
+      },
+      {
+        id: 'CH-2026-0409',
+        protocolo: 'CH-2026-0409',
+        label: 'Novo usuário no módulo de compras',
+        unidade: 'Compras',
+        prioridade: 'media',
+        responsavel: 'Ana Exemplo',
+        data: '2026-11-20',
+      },
+      {
+        id: 'CH-2026-0405',
+        protocolo: 'CH-2026-0405',
+        label: 'Revisão de permissões do perfil Gestor',
+        unidade: 'Tecnologia',
+        prioridade: 'alta',
+        responsavel: 'Diego Exemplo',
+        data: '2026-11-19',
+      },
+    ],
+  },
+];

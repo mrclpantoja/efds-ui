@@ -18,6 +18,8 @@
      como primeiro filho do .eds-stat. Tom por .eds-icon-disc-{info,success,warning,danger} (independe do tom da
      variação); o rótulo ganha folga do lado do disco. O significado vem sempre do rótulo.
    - Carregando: aria-busy="true" no .eds-stat com .eds-skeleton dentro do rótulo, do valor e da variação.
+   - Gráfico opcional (sparkline): <figure class="eds-stat-chart">…</figure> como último filho (4ª linha). Na
+     .eds-stat-grid, basta um card ter gráfico para todos da grade reservarem a 4ª linha (alinhamento por subgrade).
    - .eds-stat-grid: grade que responde à largura do próprio contêiner (1 → 2 → 4 colunas). */
 @layer eds.components {
   .eds-stat {
@@ -130,6 +132,18 @@
     padding-inline-end: calc(var(--eds-icon-size-xl) + var(--eds-space-4));
   }
 
+  /* Gráfico: fica abaixo da variação e ocupa a largura do card. */
+  .eds-stat-chart {
+    min-inline-size: 0;
+    margin: 0;
+    margin-block-start: var(--eds-space-1);
+  }
+
+  /* Sparkline dentro do invólucro (React): ocupa a largura do slot, não a do conteúdo. */
+  .eds-stat-chart > .eds-chart[data-type='sparkline'] {
+    display: grid;
+  }
+
   /* Carregando: os blocos Skeleton ocupam a largura de um valor típico (sem layout shift). */
   .eds-stat[aria-busy='true'] {
     & .eds-stat-label > .eds-skeleton {
@@ -167,6 +181,17 @@
       & > .eds-stat-value {
         margin-block-start: 0;
       }
+
+      /* Sem variação o gráfico não sobe para a linha 3. */
+      & > .eds-stat-chart {
+        grid-row: 4;
+        margin-block-start: 0;
+      }
+    }
+
+    /* Se algum card da grade tem gráfico, todos reservam a 4ª linha (alinhamento entre cards). */
+    .eds-stat-grid:has(> .eds-stat > .eds-stat-chart) > .eds-stat {
+      grid-row: span 4;
     }
   }
 }

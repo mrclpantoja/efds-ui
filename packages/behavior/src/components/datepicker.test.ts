@@ -83,6 +83,18 @@ describe('datepicker: obrigatório no envio', () => {
     expect(input()).not.toHaveAttribute('aria-invalid');
   });
 
+  it('data-eds-error-message no campo troca a mensagem do obrigatório vazio', () => {
+    mount(single('', 'required data-eds-error-message="Informe o vencimento."'));
+    expect((document.getElementById('form') as HTMLFormElement).checkValidity()).toBe(false);
+    expect(document.querySelector('.eds-error')?.textContent).toBe('Informe o vencimento.');
+  });
+
+  it('o mesmo atributo no .eds-datepicker vale para o campo vazio', () => {
+    mount(single('data-eds-error-message="Informe o vencimento."', 'required'));
+    expect((document.getElementById('form') as HTMLFormElement).checkValidity()).toBe(false);
+    expect(document.querySelector('.eds-error')?.textContent).toBe('Informe o vencimento.');
+  });
+
   it('período obrigatório: erro no campo vazio', () => {
     mount(periodo('', 'required'));
     expect(($('ini') as HTMLInputElement).checkValidity()).toBe(false);

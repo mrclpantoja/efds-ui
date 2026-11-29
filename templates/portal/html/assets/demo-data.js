@@ -10,6 +10,20 @@ window.PORTAL_DEMO = {
       opened: '20/11/2026',
       status: ['info', 'Em análise'],
       forecast: '11/12/2026',
+      documents: [
+        {
+          name: 'Requerimento de alvará',
+          file: 'assets/docs/requerimento-alvara.pdf',
+          type: 'application/pdf',
+          size: 1009,
+        },
+        {
+          name: 'Comprovante de endereço',
+          file: 'assets/docs/comprovante-endereco.png',
+          type: 'image/png',
+          size: 1354,
+        },
+      ],
       events: [
         {
           id: 'e3',
@@ -41,6 +55,20 @@ window.PORTAL_DEMO = {
       opened: '03/11/2026',
       status: ['success', 'Concluída'],
       forecast: null,
+      documents: [
+        {
+          name: 'Laudo de vistoria',
+          file: 'assets/docs/laudo-vistoria.pdf',
+          type: 'application/pdf',
+          size: 935,
+        },
+        {
+          name: 'Foto da árvore',
+          file: 'assets/docs/foto-arvore.png',
+          type: 'image/png',
+          size: 2513,
+        },
+      ],
       events: [
         {
           id: 'e3',
@@ -72,6 +100,14 @@ window.PORTAL_DEMO = {
       opened: '28/10/2026',
       status: ['warning', 'Pendência de documento'],
       forecast: null,
+      documents: [
+        {
+          name: 'Documento de identificação',
+          file: 'assets/docs/documento-identidade.png',
+          type: 'image/png',
+          size: 1569,
+        },
+      ],
       events: [
         {
           id: 'e2',
@@ -95,6 +131,14 @@ window.PORTAL_DEMO = {
       opened: '10/11/2026',
       status: ['success', 'Vaga confirmada'],
       forecast: null,
+      documents: [
+        {
+          name: 'Comprovante de vaga',
+          file: 'assets/docs/comprovante-vaga.pdf',
+          type: 'application/pdf',
+          size: 923,
+        },
+      ],
       events: [
         {
           id: 'e2',
@@ -114,4 +158,16 @@ window.PORTAL_DEMO = {
     },
   ],
   failingProtocol: '0000500-00.2026.1.01.0001',
+};
+
+/* Agendamento de atendimento (fictício): unidades, turnos e feriados locais. */
+window.PORTAL_DEMO.booking = {
+  units: [
+    { id: 'central', name: 'Central de Atendimento', address: 'Praça da Fonte, 100, Centro' },
+    { id: 'norte', name: 'Posto Norte', address: 'Av. das Araras, 450, Bairro Norte' },
+    { id: 'rural', name: 'Posto do Distrito Rural', address: 'Estrada do Ipê, km 4' },
+  ],
+  morning: ['08:00', '09:00', '10:00', '11:00'],
+  afternoon: ['13:00', '14:00', '15:00', '16:00'],
+  holidays: ['2026-12-08', '2026-12-25', '2027-01-01'],
 };

@@ -9,15 +9,18 @@ import {
   DescriptionList,
   ErrorState,
   Field,
+  FileViewer,
   Input,
   Page,
   PageBody,
   PageHeader,
   Stack,
   Timeline,
+  useFileViewer,
   type TimelineItem,
+  type ViewerItem,
 } from '@efds-ui/react';
-import { failingProtocol, protocols, type Protocol } from '../data';
+import { failingProtocol, protocols, type Protocol, type ProtocolDocument } from '../data';
 import { usePageTitle } from '../components/usePageTitle';
 import { href } from '../router';
 import { storedProtocols } from '../storage';
@@ -47,6 +50,17 @@ function findProtocol(number: string): Protocol | null {
   }));
   return [...protocols, ...saved].find((item) => item.number === number) ?? null;
 }
+
+const typeLabel = (type: string) => (type === 'application/pdf' ? 'PDF' : 'Imagem PNG');
+const sizeLabel = (bytes: number) =>
+  `${(bytes / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} KB`;
+
+const toViewerItem = (doc: ProtocolDocument): ViewerItem => ({
+  src: doc.file,
+  name: doc.name,
+  type: doc.type,
+  size: doc.size,
+});
 
 const stateText = { done: 'concluída', current: 'em curso', upcoming: 'a fazer' } as const;
 
@@ -145,6 +159,7 @@ export function Protocolo({ params }: { params: URLSearchParams }) {
     if (result.kind !== 'idle' && result.kind !== 'loading') resultTitle.current?.focus();
   }, [result]);
 
+  const viewer = useFileViewer();
   const busy = result.kind === 'loading';
 
   return (
@@ -251,6 +266,29 @@ export function Protocolo({ params }: { params: URLSearchParams }) {
                       items={progressItems(result.record)}
                     />
                   </Stack>
+                  <Stack gap={3}>
+                    <h3 className="eds-text-h4">Documentos do protocolo</h3>
+                    {result.record.documents?.length ? (
+                      <ul className="portal-docs">
+                        {result.record.documents.map((doc, index, all) => (
+                          <li className="portal-doc" key={doc.file}>
+                            <span className="portal-doc-name">{doc.name}</span>
+                            <span className="eds-text-small portal-muted">
+                              {typeLabel(doc.type)}, {sizeLabel(doc.size)}
+                            </span>
+                            <Button
+                              size="sm"
+                              onClick={() => viewer.open(all.map(toViewerItem), index)}
+                            >
+                              Visualizar<span className="eds-visually-hidden"> {doc.name}</span>
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="portal-muted">Nenhum documento anexado a este protocolo.</p>
+                    )}
+                  </Stack>
                 </Stack>
               ) : null}
               {result.kind === 'notfound' ? (
@@ -285,6 +323,7 @@ export function Protocolo({ params }: { params: URLSearchParams }) {
           </Stack>
         </PageBody>
       </Page>
+      <FileViewer {...viewer.viewerProps} />
     </Container>
   );
 }

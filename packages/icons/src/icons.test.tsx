@@ -7,7 +7,7 @@ const all = Object.entries(icons).filter(([name]) => name.endsWith('Icon'));
 
 describe('@efds-ui/icons', () => {
   it('exporta o conjunto mínimo', () => {
-    expect(all.length).toBe(24);
+    expect(all.length).toBe(26);
   });
 
   it('por padrão é decorativo, 1em e currentColor', () => {

@@ -179,8 +179,16 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
     input.addEventListener(
       'invalid',
       () => {
-        const message = input.validationMessage;
-        if (!message) return;
+        const native = input.validationMessage;
+        if (!native) return;
+        // Texto do autor (`data-eds-error-message` no campo ou no .eds-datepicker) no lugar do nativo;
+        // o erro de data inválida/fora da faixa (validade personalizada) já vem calculado.
+        const own = input.validity.customError
+          ? ''
+          : (input.getAttribute('data-eds-error-message') ??
+            root.getAttribute('data-eds-error-message') ??
+            '');
+        const message = own || native;
         input.setAttribute('aria-invalid', 'true');
         flagged.add(i);
         showError(input, i, message);

@@ -146,8 +146,18 @@
       limite: 5000 + i * 2500,
       contratoEm: '2025-' + mes + '-' + dia,
       documentos: [
-        { nome: 'Contrato de fornecimento.pdf', tamanho: '184 kB' },
-        { nome: 'Certidão negativa.pdf', tamanho: '92 kB' },
+        {
+          nome: 'Contrato de fornecimento.pdf',
+          tamanho: '1 kB',
+          url: 'anexos/contrato-fornecimento.pdf',
+          mime: 'application/pdf',
+        },
+        {
+          nome: 'Fachada do estabelecimento.png',
+          tamanho: '5 kB',
+          url: 'anexos/fachada-fornecedor.png',
+          mime: 'image/png',
+        },
       ],
       historico: [
         {
@@ -190,7 +200,91 @@
     },
   };
 
+  // Meses do gráfico de compras (fixos, para os dados fictícios não mudarem com a data).
+  var MESES_COMPRAS = [
+    'nov/25',
+    'dez/25',
+    'jan/26',
+    'fev/26',
+    'mar/26',
+    'abr/26',
+    'mai/26',
+    'jun/26',
+    'jul/26',
+    'ago/26',
+    'set/26',
+    'out/26',
+  ];
+
+  // Compras FICTÍCIAS dos últimos 12 meses, derivadas do código e do limite do fornecedor.
+  // Em análise: nenhuma compra. Inativo: só os 8 primeiros meses. Em produção, venha do servidor.
+  function comprasPorMes(f) {
+    if (f.situacao === 'pendente') {
+      return MESES_COMPRAS.map(function () {
+        return 0;
+      });
+    }
+    var n = Number(f.id.replace(/\D/g, '')) || 1;
+    var base = Math.max(f.limite * 0.35, 1500);
+    return MESES_COMPRAS.map(function (_, m) {
+      if (f.situacao === 'inativo' && m >= 8) return 0;
+      return Math.round((base * (0.45 + ((n * 7 + m * 5) % 11) / 11)) / 10) * 10;
+    });
+  }
+
+  // Árvore inicial das categorias de compra (fictícia).
+  var ARVORE_CATEGORIAS = [
+    {
+      id: 'c-mat',
+      label: 'Materiais',
+      children: [
+        { id: 'c-mat-pap', label: 'Papelaria' },
+        { id: 'c-mat-ali', label: 'Alimentos' },
+        { id: 'c-mat-mob', label: 'Mobiliário' },
+        { id: 'c-mat-uni', label: 'Uniformes' },
+      ],
+    },
+    {
+      id: 'c-srv',
+      label: 'Serviços',
+      children: [
+        { id: 'c-srv-lim', label: 'Limpeza e conservação' },
+        { id: 'c-srv-con', label: 'Consultoria' },
+        { id: 'c-srv-gra', label: 'Gráfica' },
+        { id: 'c-srv-jar', label: 'Jardinagem' },
+      ],
+    },
+    {
+      id: 'c-tec',
+      label: 'Tecnologia',
+      children: [
+        { id: 'c-tec-sof', label: 'Software' },
+        { id: 'c-tec-nuv', label: 'Nuvem' },
+        { id: 'c-tec-equ', label: 'Equipamentos' },
+      ],
+    },
+    {
+      id: 'c-tra',
+      label: 'Transporte',
+      children: [
+        { id: 'c-tra-fre', label: 'Fretes' },
+        { id: 'c-tra-log', label: 'Logística' },
+      ],
+    },
+    {
+      id: 'c-man',
+      label: 'Manutenção',
+      children: [
+        { id: 'c-man-pre', label: 'Predial' },
+        { id: 'c-man-ele', label: 'Elétrica' },
+      ],
+    },
+  ];
+
   window.CADASTRO = {
+    mesesCompras: MESES_COMPRAS,
+    comprasPorMes: comprasPorMes,
+    arvoreCategorias: ARVORE_CATEGORIAS,
     cidades: CIDADES,
     categorias: CATEGORIAS,
     categoriasLookup: CATEGORIAS_LOOKUP,

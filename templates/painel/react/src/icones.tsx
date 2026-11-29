@@ -61,3 +61,15 @@ export const AtencaoIcon = () => (
     <path d="M12 8v4M12 16h.01" />
   </Glifo>
 );
+
+export const QuadroIcon = () => (
+  <Glifo>
+    <path d="M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z" />
+  </Glifo>
+);
+
+export const RelatorioIcon = () => (
+  <Glifo>
+    <path d="M4 20V11M10 20V4M16 20v-6M21 20H3" />
+  </Glifo>
+);

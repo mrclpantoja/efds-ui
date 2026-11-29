@@ -150,7 +150,8 @@ export default function DataGridPage() {
             },
             {
               name: 'eds:datagrid-select-change',
-              effect: '{ selected: string[], total } com os ids selecionados.',
+              effect:
+                '{ selected, count, total }: ids selecionados (todos, inclusive os fora da busca), quantas estão entre as linhas visíveis (filtradas) e o total de linhas. O cabeçalho e o “selecionar todas” olham só as linhas visíveis.',
             },
             {
               name: 'eds:datagrid-edit',

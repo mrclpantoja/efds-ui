@@ -61,6 +61,11 @@ export interface StatProps extends Omit<HTMLAttributes<HTMLDivElement>, 'childre
   icon?: ReactNode;
   /** Tom do disco do `icon`. Padrão: `accent`. */
   iconTone?: IconDiscTone;
+  /**
+   * Gráfico opcional (ex.: `<Sparkline />` de `@efds-ui/charts`) na 4ª linha do card. Na `StatGrid`,
+   * os cards sem gráfico mantêm o alinhamento dos números.
+   */
+  chart?: ReactNode;
   texts?: Partial<StatTexts>;
 }
 
@@ -76,6 +81,7 @@ export const Stat = forwardRef<HTMLDivElement, StatProps>(function Stat(
     loading = false,
     icon,
     iconTone,
+    chart,
     texts,
     className,
     ...rest
@@ -142,6 +148,7 @@ export const Stat = forwardRef<HTMLDivElement, StatProps>(function Stat(
           )}
         </>
       )}
+      {!loading && chart != null && <div className="eds-stat-chart">{chart}</div>}
     </div>
   );
 });

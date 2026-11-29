@@ -223,6 +223,37 @@ describe('wizard', () => {
     await user.type($('nome'), 'Maria{Enter}');
     expect($('p2')).not.toHaveAttribute('hidden');
   });
+
+  it('grupo de rádios: escolher outra opção limpa o erro e o aria-invalid do primeiro cartão', async () => {
+    destroy();
+    document.body.innerHTML = `
+      <form id="f" data-eds-wizard>
+        <section data-eds-wizard-step id="p1">
+          <fieldset><legend>Tipo</legend><div class="eds-option-cards">
+            <label class="eds-option-card"><input type="radio" name="t" value="a" required /><span>A</span></label>
+            <label class="eds-option-card"><input type="radio" name="t" value="b" required /><span>B</span></label>
+          </div></fieldset>
+          <label for="n">Nome</label><input id="n" name="n" required />
+        </section>
+        <section data-eds-wizard-step id="p2" hidden><p>Fim</p></section>
+        <button type="button" id="next" data-eds-wizard-next>Avançar</button>
+      </form>`;
+    destroy = initWizard(document);
+    const user = userEvent.setup();
+    const radios = document.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+    await user.click($('next'));
+    expect(radios[0]).toHaveAttribute('aria-invalid', 'true');
+    expect(document.querySelectorAll('p.eds-error')).toHaveLength(2);
+    await user.click(radios[1]!.closest('label') as HTMLElement);
+    await flush();
+    expect(radios[0]).not.toHaveAttribute('aria-invalid');
+    expect(radios[1]).not.toHaveAttribute('aria-invalid');
+    expect(document.querySelectorAll('p.eds-error')).toHaveLength(1);
+    await user.click($('n'));
+    await user.tab();
+    await flush();
+    expect(document.querySelectorAll('p.eds-error')).toHaveLength(1);
+  });
 });
 
 describe('wizard com resumo de erros', () => {

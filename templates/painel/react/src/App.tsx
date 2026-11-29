@@ -8,12 +8,16 @@ import { Inicio } from './screens/Inicio';
 import { NaoEncontrada } from './screens/NaoEncontrada';
 import { Notificacoes } from './screens/Notificacoes';
 import { Perfil } from './screens/Perfil';
+import { Quadro } from './screens/Quadro';
+import { Relatorios } from './screens/Relatorios';
 
-/** Roteamento por hash, sem biblioteca: #/, #/notificacoes, #/perfil, #/configuracoes. */
+/** Roteamento por hash, sem biblioteca: #/, #/quadro, #/relatorios, #/notificacoes, #/perfil, #/configuracoes. */
 const rotas: Record<string, Rota> = {
   '': 'inicio',
   '#': 'inicio',
   '#/': 'inicio',
+  '#/quadro': 'quadro',
+  '#/relatorios': 'relatorios',
   '#/notificacoes': 'notificacoes',
   '#/perfil': 'perfil',
   '#/configuracoes': 'configuracoes',
@@ -46,6 +50,8 @@ function Rotas() {
   return (
     <>
       {rota === 'inicio' && <Inicio {...base} />}
+      {rota === 'quadro' && <Quadro {...base} />}
+      {rota === 'relatorios' && <Relatorios {...base} />}
       {rota === 'notificacoes' && <Notificacoes {...base} />}
       {rota === 'perfil' && <Perfil {...base} />}
       {rota === 'configuracoes' && (

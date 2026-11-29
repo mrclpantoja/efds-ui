@@ -23,7 +23,7 @@ export function num(n: number): string {
 
 /** Largura estimada de um texto (sem layout; o jsdom também não tem). */
 export function estimateWidth(text: string, size = 12): number {
-  return text.length * size * 0.58;
+  return text.length * size * 0.62;
 }
 
 export type Corners = [tl: boolean, tr: boolean, br: boolean, bl: boolean];

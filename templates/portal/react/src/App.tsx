@@ -1,11 +1,13 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { SiteLayout, type NavId } from './components/SiteLayout';
 import { Acessibilidade } from './pages/Acessibilidade';
+import { Agendar } from './pages/Agendar';
 import { Carta } from './pages/Carta';
 import { Home } from './pages/Home';
 import { Protocolo } from './pages/Protocolo';
 import { Servico } from './pages/Servico';
 import { Solicitar } from './pages/Solicitar';
+import { Transparencia } from './pages/Transparencia';
 import { useRoute, type Route } from './router';
 
 interface Resolved {
@@ -25,6 +27,10 @@ function resolve(route: Route): Resolved {
       return { element: <Solicitar params={params} /> };
     case '/protocolo':
       return { nav: 'protocolo', element: <Protocolo params={params} /> };
+    case '/agendar':
+      return { nav: 'agendar', element: <Agendar /> };
+    case '/transparencia':
+      return { nav: 'transparencia', element: <Transparencia /> };
     case '/acessibilidade':
       return { nav: 'acessibilidade', element: <Acessibilidade /> };
     default:

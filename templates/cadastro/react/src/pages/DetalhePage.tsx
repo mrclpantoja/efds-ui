@@ -7,16 +7,32 @@ import {
   CardTitle,
   DescriptionList,
   EmptyState,
+  FileViewer,
+  Stat,
+  StatGrid,
   Tab,
   TabList,
   TabPanel,
   Tabs,
   Timeline,
   useDialog,
+  useFileViewer,
   useToast,
+  type ViewerItem,
 } from '@efds-ui/react';
+import { BarChart } from '@efds-ui/charts/react';
 import { EditIcon, SearchIcon, TrashIcon } from '@efds-ui/icons';
-import { dataBr, etapasSituacao, moeda, rotuloDocumento, rotuloTipo, situacoes } from '../data';
+import {
+  comprasPorMes,
+  dataBr,
+  etapasSituacao,
+  mesesCompras,
+  moeda,
+  resumirCompras,
+  rotuloDocumento,
+  rotuloTipo,
+  situacoes,
+} from '../data';
 import { Shell } from '../Shell';
 import { useStore } from '../store';
 
@@ -25,6 +41,7 @@ export function DetalhePage({ id }: { id: string }) {
   const { confirm } = useDialog();
   const { show } = useToast();
   const f = achar(id);
+  const viewer = useFileViewer();
 
   if (!f) {
     return (
@@ -53,6 +70,16 @@ export function DetalhePage({ id }: { id: string }) {
   }
 
   const sit = situacoes[f.situacao];
+  const compras = comprasPorMes(f);
+  const resumo = resumirCompras(compras);
+  const temCompras = resumo.total > 0;
+  const variacao =
+    resumo.anterior > 0 ? ((resumo.ultimo - resumo.anterior) / resumo.anterior) * 100 : null;
+  const percentual = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+  // Só os anexos com arquivo no template abrem no visualizador (os enviados no formulário não têm conteúdo).
+  const anexos: ViewerItem[] = f.documentos.flatMap((d) =>
+    d.url ? [{ src: d.url, name: d.nome, type: d.mime }] : [],
+  );
 
   const excluir = async () => {
     const ok = await confirm(
@@ -63,7 +90,7 @@ export function DetalhePage({ id }: { id: string }) {
     );
     if (!ok) return;
     remover([f.id]);
-    window.location.hash = '#/';
+    window.location.assign('#/');
     show({ tone: 'success', message: `Fornecedor ${f.razao} excluído (simulação).` });
   };
 
@@ -122,6 +149,52 @@ export function DetalhePage({ id }: { id: string }) {
         </CardBody>
       </Card>
 
+      <Card aria-labelledby="compras-t">
+        <CardHeader>
+          <CardTitle level={2} id="compras-t">
+            Resumo de compras
+          </CardTitle>
+        </CardHeader>
+        <CardBody>
+          {temCompras ? (
+            <div className="eds-stack eds-gap-5">
+              <StatGrid>
+                <Stat label="Total em 12 meses" value={moeda.format(resumo.total)} />
+                <Stat label="Média mensal" value={moeda.format(resumo.media)} />
+                <Stat
+                  label="Último mês"
+                  value={moeda.format(resumo.ultimo)}
+                  {...(variacao === null
+                    ? {}
+                    : {
+                        delta: `${percentual.format(Math.abs(variacao))}%`,
+                        trend: variacao > 0 ? 'up' : variacao < 0 ? 'down' : 'flat',
+                        meta: 'vs. mês anterior',
+                      })}
+                />
+                <Stat
+                  label="Maior mês"
+                  value={moeda.format(resumo.melhor)}
+                  meta={resumo.mesMelhor}
+                />
+              </StatGrid>
+              <BarChart
+                title="Compras por mês"
+                description="Valor comprado em cada mês, de novembro de 2025 a outubro de 2026 (dados fictícios)."
+                categories={mesesCompras}
+                series={[{ name: 'Compras', values: compras }]}
+                format={{ style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }}
+                height={260}
+              />
+            </div>
+          ) : (
+            <p className="cad-muted">
+              Nenhuma compra registrada: o cadastro ainda está em análise.
+            </p>
+          )}
+        </CardBody>
+      </Card>
+
       <Tabs defaultValue="dados">
         <TabList aria-label="Seções do fornecedor">
           <Tab value="dados">Dados</Tab>
@@ -153,16 +226,33 @@ export function DetalhePage({ id }: { id: string }) {
         </TabPanel>
         <TabPanel value="docs">
           {f.documentos.length > 0 ? (
-            <ul className="eds-stack eds-gap-2">
-              {f.documentos.map((d) => (
-                <li key={d.nome}>
-                  {d.nome} <span className="cad-muted">({d.tamanho})</span>
-                </li>
-              ))}
+            <ul className="eds-stack eds-gap-3">
+              {f.documentos.map((d) => {
+                const indice = anexos.findIndex((x) => x.src === d.url);
+                return (
+                  <li key={d.nome} className="eds-stack eds-stack-row eds-stack-wrap eds-gap-3">
+                    <span>
+                      {d.nome} <span className="cad-muted">({d.tamanho})</span>
+                    </span>
+                    {indice >= 0 ? (
+                      <Button
+                        size="sm"
+                        onClick={() => viewer.open(anexos, indice)}
+                        aria-label={`Visualizar ${d.nome}`}
+                      >
+                        Visualizar
+                      </Button>
+                    ) : (
+                      <span className="eds-text-small cad-muted">Sem pré-visualização</span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="cad-muted">Nenhum documento enviado.</p>
           )}
+          <FileViewer {...viewer.viewerProps} />
         </TabPanel>
         <TabPanel value="historico">
           <Timeline

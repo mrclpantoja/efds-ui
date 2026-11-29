@@ -282,6 +282,168 @@
     });
   }
 
+  /* ---------------------------------------------------------------- Agendamento */
+  function isoOf(date) {
+    var month = String(date.getMonth() + 1).padStart(2, '0');
+    var day = String(date.getDate()).padStart(2, '0');
+    return date.getFullYear() + '-' + month + '-' + day;
+  }
+
+  function dateOf(iso) {
+    var p = iso.split('-').map(Number);
+    return new Date(p[0], p[1] - 1, p[2]);
+  }
+
+  /* Regras fictícias: dia lotado a cada 9 dias do mês; horário ocupado varia com o dia, a hora e a unidade. */
+  function isFullDay(iso) {
+    return dateOf(iso).getDate() % 9 === 4;
+  }
+
+  function freeSlots(iso, unitIndex, slots) {
+    return slots.filter(function (slot) {
+      return (dateOf(iso).getDate() + Number(slot.slice(0, 2)) + unitIndex) % 3 !== 0;
+    });
+  }
+
+  function longDate(iso) {
+    return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(dateOf(iso));
+  }
+
+  function initAgendamento() {
+    var form = $('#form-agendamento');
+    if (!form) return;
+    var demo = (window.PORTAL_DEMO || {}).booking;
+    if (!demo) return;
+
+    /* Janela de agendamento: do dia seguinte a 45 dias à frente; feriados e dias lotados bloqueados. */
+    var picker = $('#data-picker');
+    var first = new Date();
+    first.setDate(first.getDate() + 1);
+    var last = new Date(first);
+    last.setDate(last.getDate() + 45);
+    var blocked = [];
+    for (var day = new Date(first); day <= last; day.setDate(day.getDate() + 1)) {
+      var iso = isoOf(day);
+      if (demo.holidays.indexOf(iso) !== -1 || isFullDay(iso)) blocked.push(iso);
+    }
+    picker.setAttribute('data-eds-min', isoOf(first));
+    picker.setAttribute('data-eds-max', isoOf(last));
+    picker.setAttribute('data-eds-disabled-dates', blocked.join(','));
+
+    var hiddenDate = $('input[type="hidden"][name="data"]', picker);
+    var slotsBox = $('#horarios');
+    var slotsList = $('#horarios-lista');
+    var slotsHelp = $('#horarios-ajuda');
+    var slotsTip = $('#horarios-dica');
+
+    function unitIndex() {
+      var checked = $('input[name="unidade"]:checked', form);
+      if (!checked) return -1;
+      return demo.units.findIndex(function (unit) {
+        return unit.id === checked.value;
+      });
+    }
+
+    function group(label, slots) {
+      if (slots.length === 0) {
+        var none = document.createElement('p');
+        none.className = 'eds-text-small portal-muted';
+        none.textContent = label + ': sem horários livres neste dia.';
+        return none;
+      }
+      var box = document.createElement('div');
+      box.className = 'eds-segmented eds-segmented-fill';
+      box.setAttribute('role', 'group');
+      box.setAttribute('aria-label', label);
+      slots.forEach(function (slot) {
+        var item = document.createElement('label');
+        var input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'horario';
+        input.value = slot;
+        input.required = true;
+        input.setAttribute('data-eds-error-message', 'Escolha um dos horários livres.');
+        item.append(input, slot);
+        box.appendChild(item);
+      });
+      return box;
+    }
+
+    /* Os horários livres dependem da unidade e do dia: a escolha anterior deixa de valer. */
+    function renderSlots() {
+      var index = unitIndex();
+      var chosen = hiddenDate.value;
+      var ready = index !== -1 && chosen !== '';
+      slotsBox.hidden = !ready;
+      slotsTip.hidden = ready;
+      slotsList.textContent = '';
+      if (!ready) return;
+      var morning = freeSlots(chosen, index, demo.morning);
+      var afternoon = freeSlots(chosen, index, demo.afternoon);
+      slotsList.append(group('Manhã', morning), group('Tarde', afternoon));
+      slotsHelp.textContent =
+        morning.length + afternoon.length + ' horários livres em ' + longDate(chosen) + '.';
+    }
+
+    form.addEventListener('change', function (event) {
+      if (event.target && event.target.name === 'unidade') renderSlots();
+    });
+    form.addEventListener('eds:date-change', renderSlots);
+
+    function hideCpf(cpf) {
+      return cpf.length === 14 ? cpf.slice(0, 3) + '.***.***-' + cpf.slice(-2) : cpf;
+    }
+
+    function confirmBooking() {
+      var data = new FormData(form);
+      var unit = demo.units[unitIndex()];
+      var subject = $('#assunto');
+      var digits = '';
+      for (var i = 0; i < 6; i += 1) digits += Math.floor(Math.random() * 10);
+      var values = {
+        unidade: unit ? unit.name : '',
+        endereco: unit ? unit.address : '',
+        data: longDate(hiddenDate.value),
+        horario: data.get('horario'),
+        assunto: subject.options[subject.selectedIndex].textContent,
+        nome: data.get('nome'),
+        cpf: hideCpf(String(data.get('cpf'))),
+        email: data.get('email'),
+      };
+      $$('[data-f]', $('#confirmacao')).forEach(function (cell) {
+        cell.textContent = String(values[cell.getAttribute('data-f')] || '');
+      });
+      $('#agendamento-numero').textContent = 'AG-2026-' + digits;
+      form.hidden = true;
+      $('#agendamento-aviso').hidden = true;
+      $('#confirmacao').hidden = false;
+      $('#confirmacao-t').focus();
+      window.scrollTo(0, 0);
+    }
+
+    /* Envio: só simulamos (900 ms fictícios). Num sistema real, troque a promessa por um fetch. */
+    var finish = $('#agendamento-enviar');
+    var finishLabel = finish.textContent;
+    form.addEventListener('submit', function (event) {
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      if (window.EDS.submit(form).state === 'busy') return;
+      finish.textContent = 'Agendando…';
+      var request = new Promise(function (resolve) {
+        window.setTimeout(resolve, 900);
+      });
+      window.EDS.submit(form)
+        .track(request)
+        .then(confirmBooking, function () {
+          finish.textContent = finishLabel;
+        });
+    });
+
+    $('[data-portal-print]').addEventListener('click', function () {
+      window.print();
+    });
+  }
+
   /* ---------------------------------------------------------------- Consultar protocolo */
   function initProtocolo() {
     var form = $('#form-protocolo');
@@ -370,6 +532,47 @@
       return items;
     }
 
+    function formatSize(bytes) {
+      return (bytes / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' KB';
+    }
+
+    /* Documentos: cada link abre o visualizador de arquivos (data-eds-viewer); o grupo navega entre eles. */
+    function renderDocuments(scope, record) {
+      var list = $('[data-f="documentos"]', scope);
+      var docs = record.documents || [];
+      if (docs.length === 0) {
+        list.hidden = true;
+        $('[data-f="sem-documentos"]', scope).hidden = false;
+        return;
+      }
+      docs.forEach(function (doc) {
+        var item = document.createElement('li');
+        item.className = 'portal-doc';
+        var name = document.createElement('span');
+        name.className = 'portal-doc-name';
+        name.textContent = doc.name;
+        var meta = document.createElement('span');
+        meta.className = 'eds-text-small portal-muted';
+        meta.textContent =
+          (doc.type === 'application/pdf' ? 'PDF' : 'Imagem PNG') + ', ' + formatSize(doc.size);
+        var link = document.createElement('a');
+        link.className = 'eds-button eds-button-secondary eds-button-sm';
+        link.href = doc.file;
+        link.setAttribute('data-eds-viewer', '');
+        link.setAttribute('data-eds-viewer-group', 'docs-' + record.number);
+        link.setAttribute('data-eds-viewer-type', doc.type);
+        link.setAttribute('data-eds-viewer-name', doc.name);
+        link.setAttribute('data-eds-viewer-size', String(doc.size));
+        link.textContent = 'Visualizar';
+        var hidden = document.createElement('span');
+        hidden.className = 'eds-visually-hidden';
+        hidden.textContent = ' ' + doc.name;
+        link.appendChild(hidden);
+        item.append(name, meta, link);
+        list.appendChild(item);
+      });
+    }
+
     function render(record) {
       var scope = show('tpl-encontrado');
       text(scope, 'numero', record.number);
@@ -393,6 +596,7 @@
       badge.textContent = record.status[1];
       var list = $('[data-f="andamento"]', scope);
       list.setAttribute('aria-label', 'Andamento do protocolo ' + record.number);
+      renderDocuments(scope, record);
       progressItems(record).forEach(function (event) {
         var item = document.createElement('li');
         item.className = 'eds-timeline-item';
@@ -490,6 +694,7 @@
     initPreferences();
     initCarta();
     initSolicitacao();
+    initAgendamento();
     initProtocolo();
   }
 

@@ -42,5 +42,7 @@ export const href = {
   solicitar: (slug?: string) => (slug ? `#/solicitar?servico=${slug}` : '#/solicitar'),
   protocolo: (number?: string) =>
     number ? `#/protocolo?protocolo=${encodeURIComponent(number)}` : '#/protocolo',
+  agendar: '#/agendar',
+  transparencia: '#/transparencia',
   acessibilidade: '#/acessibilidade',
 };

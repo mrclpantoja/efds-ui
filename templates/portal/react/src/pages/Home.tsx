@@ -93,6 +93,12 @@ export function Home() {
                   <a href={href.carta({ busca: 'alvará' })}>Alvará</a>
                   <a href={href.carta({ busca: 'matrícula' })}>Matrícula</a>
                 </p>
+                <p className="portal-suggestions">
+                  <span>Atendimento:</span>
+                  <a href={href.agendar}>Agendar horário</a>
+                  <a href={href.protocolo()}>Consultar protocolo</a>
+                  <a href={href.transparencia}>Transparência</a>
+                </p>
               </Stack>
             </GridItem>
           </Grid>

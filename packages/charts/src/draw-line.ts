@@ -1,5 +1,5 @@
-import { labelStep, seriesClass, type DrawContext, type Plot } from './draw';
-import { extent, linear, niceScale } from './scale';
+import { fitScale, labelStep, seriesClass, type DrawContext, type Plot } from './draw';
+import { extent, linear } from './scale';
 import { estimateWidth, num, shapePath, svg, textureFor } from './svg';
 
 const PAD = 8;
@@ -38,7 +38,13 @@ export function drawLine(ctx: DrawContext, kind: 'line' | 'area'): Plot {
   const [dlo, dhi] = extent(rows, area && stacked, false);
   // Linha: o zero só entra quando os dados ficam perto dele (senão a variação some).
   const useZero = area || (dlo >= 0 && dlo <= dhi * 0.6);
-  const scale = niceScale(ctx.min ?? (useZero ? lo : dlo), ctx.max ?? (useZero ? hi : dhi), 5);
+  const scale = fitScale(
+    ctx.min ?? (useZero ? lo : dlo),
+    ctx.max ?? (useZero ? hi : dhi),
+    Math.max(1, (ctx.height ?? 260) - 12 - 26),
+    (t, mx) => fmt.axis(t, mx),
+    false,
+  );
   const tickLabels = scale.ticks.map((t) => fmt.axis(t, scale.max));
   const catLabels = data.categories.map((c) => fmt.category(c, true));
 
@@ -90,7 +96,7 @@ export function drawLine(ctx: DrawContext, kind: 'line' | 'area'): Plot {
       ),
     );
   });
-  const step = labelStep(catLabels, stepX);
+  const step = labelStep(catLabels, stepX, 12, true);
   catLabels.forEach((label, i) => {
     if (i % step) return;
     root.append(

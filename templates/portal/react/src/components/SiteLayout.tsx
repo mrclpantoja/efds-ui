@@ -23,11 +23,14 @@ import { org } from '../data';
 import { href } from '../router';
 import { readStored, writeStored } from '../storage';
 
-export type NavId = 'inicio' | 'carta' | 'protocolo' | 'acessibilidade';
+export type NavId =
+  'inicio' | 'carta' | 'agendar' | 'transparencia' | 'protocolo' | 'acessibilidade';
 
 const navItems: { id: NavId; label: string; to: string }[] = [
   { id: 'inicio', label: 'Início', to: href.home },
   { id: 'carta', label: 'Carta de serviços', to: href.carta() },
+  { id: 'agendar', label: 'Agendamento', to: href.agendar },
+  { id: 'transparencia', label: 'Transparência', to: href.transparencia },
   { id: 'protocolo', label: 'Consultar protocolo', to: href.protocolo() },
   { id: 'acessibilidade', label: 'Acessibilidade e ajuda', to: href.acessibilidade },
 ];
@@ -109,6 +112,22 @@ function AccessibilityBar() {
     </div>
   );
 }
+
+/** Ícone de traço do conjunto do template (os ícones do pacote não cobrem calendário e gráfico). */
+const Glyph = ({ path }: { path: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    focusable="false"
+    aria-hidden="true"
+  >
+    <path d={path} />
+  </svg>
+);
 
 const BrandIcon = () => (
   <svg
@@ -197,6 +216,20 @@ export function SiteLayout({ current, children }: SiteLayoutProps) {
             </SidebarItem>
             <SidebarItem href={href.carta()} icon={<MenuIcon />} current={current === 'carta'}>
               Carta de serviços
+            </SidebarItem>
+            <SidebarItem
+              href={href.agendar}
+              icon={<Glyph path="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" />}
+              current={current === 'agendar'}
+            >
+              Agendamento
+            </SidebarItem>
+            <SidebarItem
+              href={href.transparencia}
+              icon={<Glyph path="M5 20V11M12 20V5M19 20v-8M3 20h18" />}
+              current={current === 'transparencia'}
+            >
+              Transparência
             </SidebarItem>
             <SidebarItem
               href={href.protocolo()}

@@ -93,6 +93,20 @@ describe('Stat', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Indicadores carregados');
   });
 
+  it('chart entra no slot .eds-stat-chart, depois da variação', () => {
+    const { container } = render(
+      <Stat label="A" value="1" delta="2%" chart={<svg data-testid="g" />} />,
+    );
+    const slot = container.querySelector('.eds-stat-chart');
+    expect(slot).toContainElement(screen.getByTestId('g'));
+    expect(container.querySelector('.eds-stat')?.lastElementChild).toBe(slot);
+  });
+
+  it('sem chart não há slot', () => {
+    const { container } = render(<Stat label="A" value="1" />);
+    expect(container.querySelector('.eds-stat-chart')).toBeNull();
+  });
+
   it('StatGrid', () => {
     const { container } = render(<StatGrid className="x" />);
     expect(container.firstElementChild).toHaveClass('eds-stat-grid', 'x');

@@ -77,6 +77,8 @@ export interface DataGridTexts {
   rowsMany: string;
   rowsNone: string;
   selectedCount: string;
+  /** Há linhas marcadas fora do filtro ou da busca ({count} visíveis, {total} no total). */
+  selectedInView: string;
   sortedBy: string;
   sortCleared: string;
   ascending: string;

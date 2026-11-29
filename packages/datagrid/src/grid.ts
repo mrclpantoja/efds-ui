@@ -3,8 +3,8 @@
  * O JS só monta elementos com as classes `.eds-datagrid*` do core e grava geometria em custom
  * properties (`--_dg-*`); nenhuma cor, espaço ou raio passa por aqui.
  */
-import { emptyTableQuery, getLocale } from '@efds-ui/behavior/export';
-import type { ExportFormat, ExportOptions } from '@efds-ui/behavior/export';
+import { emptyTableQuery, getLocale, toTableSearchParams } from '@efds-ui/behavior/export';
+import type { ExportData, ExportFormat, ExportOptions } from '@efds-ui/behavior/export';
 import {
   buildView,
   cycleSort,
@@ -34,6 +34,14 @@ const FALLBACK_ROWS = 12;
 const DEFAULT_WIDTH = 160;
 const MIN_WIDTH = 72;
 const RESIZE_STEP = 16;
+
+type FormatModule = { exportFile: (data: ExportData, options?: ExportOptions) => string };
+const FORMAT_LOADERS: Record<ExportFormat, () => Promise<FormatModule>> = {
+  csv: () => import('@efds-ui/behavior/export/csv'),
+  xlsx: () => import('@efds-ui/behavior/export/xlsx'),
+  json: () => import('@efds-ui/behavior/export/json'),
+  pdf: () => import('@efds-ui/behavior/export/pdf'),
+};
 
 type Display = { kind: 'select' } | { kind: 'data'; def: DataGridColumn; all: number };
 
@@ -560,9 +568,21 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
         : n === 1
           ? texts.rowsOne
           : fill(texts.rowsMany, { count: n.toLocaleString(locale) });
-    return selection.size > 0
-      ? `${base} ${fill(texts.selectedCount, { count: selection.size })}`
-      : base;
+    return selection.size > 0 ? `${base} ${selectionMessage()}` : base;
+  }
+
+  /** Marcadas entre as linhas visíveis (filtradas e carregadas): é o que o cabeçalho e a contagem mostram. */
+  function visibleSelected(): number {
+    let n = 0;
+    for (const row of loadedRows()) if (selection.has(idOf(row))) n++;
+    return n;
+  }
+
+  function selectionMessage(): string {
+    const count = visibleSelected();
+    return count === selection.size
+      ? fill(texts.selectedCount, { count })
+      : fill(texts.selectedInView, { count, total: selection.size });
   }
 
   // ---------- dados ----------
@@ -591,11 +611,11 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     view = buildView(rows, shownColumns(), { sort, filters, search }, locale);
     for (const [i, row] of view.entries()) idOf(row, i);
     rebuildRows();
+    syncSelection();
     if (announceCount) announce(countMessage(view.length));
   }
 
   async function requestJson(url: string, query: TableQuery, signal: AbortSignal) {
-    const { toTableSearchParams } = await import('@efds-ui/behavior/export');
     const target = new URL(url, document.baseURI);
     for (const [name, value] of toTableSearchParams(query)) target.searchParams.append(name, value);
     const response = await fetch(target, { signal, headers: { Accept: 'application/json' } });
@@ -672,6 +692,7 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
       }
       clampActive();
       render();
+      syncSelection();
       if (block === 0) announce(countMessage(count()));
       emit('load', { block, rows: result.rows.length, total: remoteTotal });
     } catch (error) {
@@ -732,8 +753,12 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
   }
 
   function emitSelection(): void {
-    announce(fill(texts.selectedCount, { count: selection.size }));
-    emit('select-change', { selected: [...selection], total: count() });
+    announce(selectionMessage());
+    emit('select-change', {
+      selected: [...selection],
+      count: visibleSelected(),
+      total: count(),
+    });
   }
 
   // ---------- ordenação e filtro ----------
@@ -1315,9 +1340,11 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
 
   // ---------- exportação ----------
   async function exportNow(format: ExportFormat, extra: ExportOptions = {}): Promise<string> {
-    const { exportData } = await import('@efds-ui/behavior/export');
+    // Só o gerador do formato pedido é carregado (import dinâmico por subcaminho); o `/export`
+    // inteiro entra estático só pelas regras de dados, então o carregamento sob demanda vale no ESM.
+    const { exportFile } = await FORMAT_LOADERS[format]();
     const cols = shownColumns();
-    const name = exportData(
+    const name = exportFile(
       {
         columns: cols.map((c) => ({ key: c.key, label: c.label, type: c.type })),
         rows: loadedRows().map((r) => {
@@ -1326,7 +1353,6 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
           return out;
         }),
       },
-      format,
       { ...options.exportOptions, ...extra },
     );
     announce(fill(texts.exported, { file: name }));

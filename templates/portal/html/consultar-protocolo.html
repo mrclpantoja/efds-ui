@@ -61,6 +61,8 @@
       <nav class="eds-navbar-nav portal-nav" aria-label="Principal">
         <a class="eds-navbar-link" href="index.html">Início</a>
         <a class="eds-navbar-link" href="carta-de-servicos.html">Carta de serviços</a>
+        <a class="eds-navbar-link" href="agendamento.html">Agendamento</a>
+        <a class="eds-navbar-link" href="transparencia.html">Transparência</a>
         <a class="eds-navbar-link" href="consultar-protocolo.html" aria-current="page"
           >Consultar protocolo</a
         >
@@ -176,6 +178,34 @@
               >
                 <path d="M4 6h16M4 12h16M4 18h16" /></svg
               ><span class="eds-sidebar-label">Carta de serviços</span></a
+            >
+            <a class="eds-sidebar-item" href="agendamento.html"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" /></svg
+              ><span class="eds-sidebar-label">Agendamento</span></a
+            >
+            <a class="eds-sidebar-item" href="transparencia.html"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                focusable="false"
+                aria-hidden="true"
+              >
+                <path d="M5 20V11M12 20V5M19 20v-8M3 20h18" /></svg
+              ><span class="eds-sidebar-label">Transparência</span></a
             >
             <a class="eds-sidebar-item" href="consultar-protocolo.html" aria-current="page"
               ><svg
@@ -317,6 +347,13 @@
                   <h3 class="eds-text-h4">Andamento</h3>
                   <ol class="eds-timeline eds-timeline-horizontal" data-f="andamento"></ol>
                 </div>
+                <div class="eds-stack eds-gap-3">
+                  <h3 class="eds-text-h4">Documentos do protocolo</h3>
+                  <ul class="portal-docs" data-f="documentos"></ul>
+                  <p class="portal-muted" data-f="sem-documentos" hidden>
+                    Nenhum documento anexado a este protocolo.
+                  </p>
+                </div>
               </section>
             </template>
 
@@ -401,6 +438,8 @@
             <ul class="portal-links">
               <li><a href="index.html">Início</a></li>
               <li><a href="carta-de-servicos.html">Carta de serviços</a></li>
+              <li><a href="agendamento.html">Agendamento</a></li>
+              <li><a href="transparencia.html">Transparência</a></li>
               <li><a href="consultar-protocolo.html">Consultar protocolo</a></li>
               <li><a href="acessibilidade.html">Acessibilidade e ajuda</a></li>
             </ul>

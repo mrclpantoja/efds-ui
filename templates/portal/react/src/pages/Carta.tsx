@@ -111,6 +111,11 @@ export function Carta({ params }: { params: URLSearchParams }) {
             <p className="eds-text-small portal-muted" role="status">
               {status}
             </p>
+            <p className="eds-text-small">
+              Prefere ser atendido no balcão? <a href={href.agendar}>Agende um horário</a>. Quer
+              saber quanto tempo cada serviço leva na prática?{' '}
+              <a href={href.transparencia}>Veja os prazos médios na transparência</a>.
+            </p>
           </Stack>
         </PageToolbar>
 

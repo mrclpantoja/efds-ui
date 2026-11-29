@@ -12,7 +12,9 @@
   },
   "dependencies": {
     "@efds-ui/behavior": "workspace:*",
+    "@efds-ui/charts": "workspace:*",
     "@efds-ui/core": "workspace:*",
+    "@efds-ui/datagrid": "workspace:*",
     "@efds-ui/icons": "workspace:*",
     "@efds-ui/react": "workspace:*",
     "@efds-ui/themes": "workspace:*",

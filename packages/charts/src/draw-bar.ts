@@ -1,5 +1,5 @@
-import { labelStep, seriesClass, type DrawContext, type Plot } from './draw';
-import { extent, linear, niceScale, stackCategory } from './scale';
+import { fitScale, labelStep, seriesClass, type DrawContext, type Plot } from './draw';
+import { extent, linear, stackCategory } from './scale';
 import { estimateWidth, num, rectPath, svg, textureFor, type Corners } from './svg';
 
 const RADIUS = 4;
@@ -11,23 +11,30 @@ export function drawBar(ctx: DrawContext): Plot {
   const m = data.series.length;
   const rows = data.series.map((s) => s.values);
   const [lo, hi] = extent(rows, stacked, true);
-  const scale = niceScale(ctx.min ?? lo, ctx.max ?? hi, 5);
-  const tickLabels = scale.ticks.map((t) => fmt.axis(t, scale.max));
   const catLabels = data.categories.map((c) => fmt.category(c, true));
   const wantLabels = ctx.valueLabels && !stacked;
 
-  // Margens: o eixo de valores leva texto, o de categorias também (na horizontal, à esquerda).
-  const tickW = Math.max(...tickLabels.map((t) => estimateWidth(t))) + 12;
   const catW = Math.min(
     Math.max(...catLabels.map((c) => estimateWidth(c)), 0) + 12,
     Math.max(80, width * 0.4),
   );
-  const left = horizontal ? Math.max(40, catW) : Math.max(32, tickW);
   const right = horizontal && wantLabels ? 56 : 12;
   const top = horizontal ? 8 : wantLabels ? 22 : 10;
   const bottom = 26;
   const rowH = stacked ? 30 : Math.max(30, m * 20 + 10);
   const height = horizontal ? top + bottom + n * rowH : (ctx.height ?? 280);
+  // Eixo de valores: densidade de marcas pela largura estimada dos rótulos (horizontal) ou pela altura.
+  const axisLeft = horizontal ? Math.max(40, catW) : 32;
+  const scale = fitScale(
+    ctx.min ?? lo,
+    ctx.max ?? hi,
+    horizontal ? Math.max(1, width - axisLeft - right) : Math.max(1, height - top - bottom),
+    (t, mx) => fmt.axis(t, mx),
+    horizontal,
+  );
+  const tickLabels = scale.ticks.map((t) => fmt.axis(t, scale.max));
+  const tickW = Math.max(...tickLabels.map((t) => estimateWidth(t))) + 12;
+  const left = horizontal ? axisLeft : Math.max(32, tickW);
   const iw = Math.max(1, width - left - right);
   const ih = Math.max(1, height - top - bottom);
   root.setAttribute('viewBox', `0 0 ${num(width)} ${num(height)}`);

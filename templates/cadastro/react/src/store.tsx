@@ -1,5 +1,12 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { categoriasLookup, seed, type CategoriaItem, type Fornecedor } from './data';
+import type { TreeNodeData } from '@efds-ui/react';
+import {
+  arvoreCategorias,
+  categoriasLookup,
+  seed,
+  type CategoriaItem,
+  type Fornecedor,
+} from './data';
 
 /** Estado em memória (some ao recarregar): a persistência real é do seu servidor. */
 interface Store {
@@ -12,6 +19,9 @@ interface Store {
   categorias: CategoriaItem[];
   /** Cadastra uma categoria (ou devolve a que já existe com esse nome). */
   adicionarCategoria: (nome: string) => CategoriaItem;
+  /** Árvore de categorias da página "Categorias" (em memória, como o resto). */
+  arvore: TreeNodeData[];
+  setArvore: (itens: TreeNodeData[]) => void;
 }
 
 const StoreContext = createContext<Store | null>(null);
@@ -21,6 +31,7 @@ const normalizar = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [lista, setLista] = useState<Fornecedor[]>(seed);
   const [extras, setExtras] = useState<CategoriaItem[]>([]);
+  const [arvore, setArvore] = useState<TreeNodeData[]>(arvoreCategorias);
   const categorias = useMemo(() => [...categoriasLookup, ...extras], [extras]);
 
   const achar = useCallback((id: string) => lista.find((f) => f.id === id), [lista]);
@@ -57,8 +68,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ lista, achar, salvar, remover, proximoId, categorias, adicionarCategoria }),
-    [lista, achar, salvar, remover, proximoId, categorias, adicionarCategoria],
+    () => ({
+      lista,
+      achar,
+      salvar,
+      remover,
+      proximoId,
+      categorias,
+      adicionarCategoria,
+      arvore,
+      setArvore,
+    }),
+    [lista, achar, salvar, remover, proximoId, categorias, adicionarCategoria, arvore],
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

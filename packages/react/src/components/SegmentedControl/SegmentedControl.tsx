@@ -36,6 +36,13 @@ export interface SegmentedControlProps extends Omit<
   size?: SegmentedControlSize;
   /** Segmentos iguais ocupando a largura toda. */
   fill?: boolean;
+  /**
+   * Escolha obrigatória: `required` real em cada rádio, então o grupo entra na validação nativa do
+   * formulário e no `useFormValidation`/`ErrorSummary`. Passe `name` para ler o erro por `errorOf(name)`.
+   */
+  required?: boolean;
+  /** Marca os rádios com `aria-invalid="true"` (o texto do erro fica a cargo de quem o exibe, ligado por `aria-describedby`). */
+  invalid?: boolean;
 }
 
 /**
@@ -54,6 +61,8 @@ export const SegmentedControl = forwardRef<HTMLFieldSetElement, SegmentedControl
       name: nameProp,
       size = 'md',
       fill = false,
+      required = false,
+      invalid = false,
       className,
       ...rest
     },
@@ -61,6 +70,11 @@ export const SegmentedControl = forwardRef<HTMLFieldSetElement, SegmentedControl
   ) {
     const generated = useId();
     const name = nameProp ?? generated;
+    // Espalhado: o erro do grupo vale para cada rádio (mesma técnica do OptionCard).
+    const ariaProps = {
+      'aria-invalid': invalid || undefined,
+      'aria-describedby': rest['aria-describedby'],
+    };
     const [value, setValue] = useControllable<string>(valueProp, defaultValue, onValueChange);
     return (
       <fieldset
@@ -82,6 +96,8 @@ export const SegmentedControl = forwardRef<HTMLFieldSetElement, SegmentedControl
               value={option.value}
               checked={value === option.value}
               disabled={option.disabled}
+              required={required || undefined}
+              {...ariaProps}
               onChange={() => setValue(option.value)}
             />
             {option.icon}

@@ -233,7 +233,7 @@ export default function GuiaSpring() {
         <CodeBlock code={controller} label="Código Java: salvar e avisar" />
         <Alert tone="info" title="Upload imediato e CSRF">
           <p>
-            A partir da próxima versão, o modo imediato (<code>data-eds-upload-url</code>) lê o{' '}
+            A partir da 1.5.0, o modo imediato (<code>data-eds-upload-url</code>) lê o{' '}
             <code>&lt;meta name=&quot;csrf-token&quot;&gt;</code> da página (no Thymeleaf,{' '}
             <code>{'th:content="${_csrf.token}"'}</code>) e envia <code>X-CSRF-TOKEN</code>, o
             cabeçalho padrão do Spring Security, só para a mesma origem. Nas versões anteriores,

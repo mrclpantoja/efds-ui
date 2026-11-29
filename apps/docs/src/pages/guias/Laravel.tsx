@@ -137,7 +137,7 @@ public function index(Request $request)
             ->orWhere('cnpj', 'like', "%{$q}%"));
     }
 
-    // Escolha múltipla. A partir da próxima versão, data-eds-table-array-format="brackets" manda
+    // Escolha múltipla. A partir da 1.5.0, data-eds-table-array-format="brackets" manda
     // filter[situacao][]=a&filter[situacao][]=b e o PHP já devolve a lista:
     //   $situacoes = (array) ($request->query('filter')['situacao'] ?? []);
     // Nas anteriores (e no formato padrão) a chave se repete e o PHP guarda só o último valor:
@@ -276,7 +276,7 @@ export default function GuiaLaravel() {
         <CodeBlock code={controller} label="Código PHP: salvar e avisar" />
         <Alert tone="info" title="Upload imediato e CSRF">
           <p>
-            A partir da próxima versão, o modo imediato (<code>data-eds-upload-url</code>) lê o{' '}
+            A partir da 1.5.0, o modo imediato (<code>data-eds-upload-url</code>) lê o{' '}
             <code>&lt;meta name=&quot;csrf-token&quot;&gt;</code> da página (
             <code>{'content="{{ csrf_token() }}"'}</code>) e envia o <code>X-CSRF-TOKEN</code> em
             cada arquivo, só para a mesma origem. Nas versões anteriores, essa requisição não leva o
@@ -291,9 +291,8 @@ export default function GuiaLaravel() {
         <p>
           A tabela remota usa a URL como contrato: o Laravel lê <code>page</code>, <code>size</code>
           , <code>sort</code>, <code>q</code> e <code>filter[campo]</code> e devolve a página
-          pronta. A partir da próxima versão,{' '}
-          <code>data-eds-table-array-format=&quot;brackets&quot;</code> (ou{' '}
-          <code>{"configure({ table: { arrayFormat: 'brackets' } })"}</code>) faz o filtro de
+          pronta. A partir da 1.5.0, <code>data-eds-table-array-format=&quot;brackets&quot;</code>{' '}
+          (ou <code>{"configure({ table: { arrayFormat: 'brackets' } })"}</code>) faz o filtro de
           escolha múltipla sair como <code>filter[campo][]</code>, que o PHP lê como lista. Sem
           JavaScript, os links e o formulário de busca bastam; com ele, o{' '}
           <code>eds:table-query</code> permite carregar sem recarregar a página (ver{' '}

@@ -2,6 +2,40 @@
 
 Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `@efds-ui/core`, `@efds-ui/themes`, `@efds-ui/react`, `@efds-ui/icons`, `@efds-ui/behavior`, `@efds-ui/editor`, `@efds-ui/charts`, `@efds-ui/datagrid` e `@efds-ui/vue`.
 
+## 1.5.0 (29/11/2026)
+
+Versão menor, sem quebra de API. Reúne o que saiu de uma auditoria do conjunto: refino visual, ferramentas para quem desenvolve, melhorias de uso e correções, uma delas de segurança.
+
+### Segurança
+
+- **Endereços vindos de dados**: a URL de um arquivo (listagem do servidor, atributo, API) só vira `src` ou `href` se for `http:`, `https:`, `blob:`, relativa ou, onde cabe, imagem `data:` que não seja SVG. Vale para o Visualizador, a Galeria, o Gerenciador de arquivos, a Agenda e a Paleta de comandos. Uma URL recusada cai em "sem pré-visualização". **Mudança de comportamento**: quem servia arquivos por `data:` de outro tipo (PDF, SVG, texto) deve passar a usar `blob:` ou um endereço do servidor.
+- **Upload imediato**: envia o token de `<meta name="csrf-token">` (`X-CSRF-TOKEN`) e os cabeçalhos de `data-eds-upload-headers` ou de `configure({ upload: { headers } })`, só para endereços da mesma origem. React: prop `headers` no `FileUpload`.
+
+### Novidades
+
+- **Diagnóstico para desenvolvimento**: `@efds-ui/behavior/debug` (`debug`, `watchDebug`) e `eds-behavior-debug.js` para HTML puro avisam atributo `data-eds-*` desconhecido (com sugestão), id inexistente, valor fora do conjunto aceito, número ou JSON inválido e três erros de markup. Não entra nos arquivos de produção.
+- **Eventos tipados**: `import '@efds-ui/behavior'` (ou `/events`) dá o `detail` tipado em `addEventListener('eds:…')`; `EdsEventMap` exportado.
+- **Autocomplete no VS Code**: `dist/ide/html.customData.json` com os atributos `data-eds-*` e `dist/ide/eds-classes.json` com as classes.
+- **`"use client"`** nos módulos de `@efds-ui/react` e nas entradas `/react` de editor, datagrid e charts: dá para importar direto num Server Component do Next.js.
+- **Table, edição na célula**: modo planilha opcional (`data-eds-edit-advance="down"`, React `editAdvance="down"`): Enter desce, Shift+Enter sobe, Tab e Shift+Tab vão à célula editável vizinha.
+- **Tabela remota**: `arrayFormat: 'brackets'` (`data-eds-table-array-format`, `configure`, `useTableQuery`) envia `filter[campo][]`, para servidores PHP. O padrão não muda.
+- **Envio por `fetch`**: uma resposta 422 ou 400 com erros por campo (formatos Laravel, ProblemDetails e Spring) é aplicada aos campos e ao Resumo de erros. React: `useFormValidation().setServerErrors`.
+- **Kanban**: `eds:kanban-beforechange` ganhou `detail.respondWith(promise)`; o cartão fica ocupado enquanto o servidor responde e volta sozinho se for recusado. React: `onBeforeChange` pode devolver uma Promise.
+- **Sessão por inatividade**: diálogo "Sessão expirada" quando não há `logoutUrl` nem `onExpire`, indicador de tempo restante (`[data-eds-session-remaining]`) e botão de estender (`[data-eds-session-extend]`). O aviso tem piso de 20 segundos.
+- **Gerenciador de arquivos**: Ctrl/Cmd+Z desfaz o envio à lixeira enquanto o aviso está na tela.
+- **DataGrid**: Ctrl/Cmd+C copia como TSV, com o evento cancelável `eds:datagrid-copy` (dá para mascarar dado pessoal antes de copiar); indicador "Linha X de N" (`position`); `rowLabel` para o nome da caixa de seleção.
+- **Visual**: modo escuro com mais profundidade (fundo de página mais escuro, superfícies um pouco mais claras, sombras mais densas com filete superior); indicador da aba selecionada desliza entre abas; botão com leve escala ao pressionar; Accordion anima a abertura; títulos com `text-wrap: balance`. Tudo com fallback para o visual anterior onde o navegador não oferece o recurso.
+- **Documentação**: página "Ferramentas de desenvolvimento", guia "Vindo do Bootstrap", `llms.txt` e `llms-full.txt` para assistentes de IA, o que o `@efds-ui/vue` cobre hoje e uma vitrine ao vivo na Introdução.
+
+### Corrigido
+
+- **Table**: quando o servidor recusa a edição de uma célula depois que o usuário já saiu dela, o foco não é mais puxado de volta; o erro fica na célula e é anunciado.
+- **Kanban**: uma jogada recusada não anuncia mais "movido" antes de "recusado"; o foco não se perde no "Mover para…".
+- **Sessão**: a expiração não fica mais presa no aviso de alterações não salvas.
+- **DataGrid**: os ouvintes do redimensionamento de coluna são removidos no `destroy()`; a falha de carga remota é anunciada; o foco não se perde quando um bloco remoto chega.
+- **Gráficos**: no toque, a dica não some ao levantar o dedo e fecha com Esc ou toque fora; a tabela alternativa oculta deixou de ser uma região rolável sem acesso por teclado.
+- **Gerenciador de arquivos**: `outline-offset` e `z-index` passam a usar os tokens (acompanham o modo de alto contraste).
+
 ## 1.4.1 (29/11/2026)
 
 Versão de correção, sem quebra de API. Traz também pequenos acréscimos compatíveis e os templates gratuitos enriquecidos.

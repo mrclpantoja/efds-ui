@@ -239,7 +239,7 @@ export {
 } from '@efds-ui/react';`;
 
 const nextPage = `// app/fornecedores/page.tsx (Server Component): importa pela ponte (versões anteriores);
-// a partir da próxima versão pode importar direto de '@efds-ui/react'.
+// a partir da 1.5.0 pode importar direto de '@efds-ui/react'.
 import { Button } from '../ui';
 
 export default async function Page() {
@@ -316,19 +316,19 @@ export default function GuiaReact() {
       <Section title="6. Next.js (App Router)">
         <p>
           Os componentes do <code>@efds-ui/react</code> usam estado e efeitos do React e, por isso,
-          rodam no cliente: a partir da próxima versão o pacote já marca isso; nas anteriores,
-          use-os em Client Components (arquivos com <code>&apos;use client&apos;</code>). O CSS e os
-          eixos ficam no layout raiz, que continua sendo Server Component; o HTML renderizado no
-          servidor já sai com o visual certo, sem piscar.
+          rodam no cliente: a partir da 1.5.0 o pacote já marca isso; nas anteriores, use-os em
+          Client Components (arquivos com <code>&apos;use client&apos;</code>). O CSS e os eixos
+          ficam no layout raiz, que continua sendo Server Component; o HTML renderizado no servidor
+          já sai com o visual certo, sem piscar.
         </p>
         <CodeBlock code={nextLayout} label="Código TypeScript: app/layout.tsx" />
         <CodeBlock code={nextProviders} label="Código TypeScript: app/providers.tsx" />
         <Alert tone="info" title="Server Components e a diretiva use client">
           <p>
-            A partir da próxima versão, os componentes do <code>@efds-ui/react</code> já trazem a
-            diretiva <code>&apos;use client&apos;</code> em cada módulo: dá para importá-los direto
-            do pacote, inclusive num Server Component (o que usa estado e efeitos roda no cliente;
-            as props que chegam a eles precisam ser serializáveis). Nas versões anteriores, o pacote
+            A partir da 1.5.0, os componentes do <code>@efds-ui/react</code> já trazem a diretiva{' '}
+            <code>&apos;use client&apos;</code> em cada módulo: dá para importá-los direto do
+            pacote, inclusive num Server Component (o que usa estado e efeitos roda no cliente; as
+            props que chegam a eles precisam ser serializáveis). Nas versões anteriores, o pacote
             não traz a diretiva e os componentes com estado ou efeitos (a maioria) falham se
             importados num Server Component: importe-os a partir de um arquivo seu que comece com{' '}
             <code>&apos;use client&apos;</code> (o <code>providers.tsx</code> acima já é um) e, para

@@ -2,19 +2,14 @@
 
 CSS do efDS.ui (Empresarial Framework Design System): tokens, base, layout e mais de 60 arquivos de componente. Sem JavaScript, sem dependência de runtime e sem conhecer o React. Serve a qualquer stack: HTML puro, PHP, Java, .NET, Vue, Angular ou React.
 
-> **Versão 1.4.0.** Licença MIT. Documentação: https://efds-ui.com.br
+> **Versão 1.5.0.** Licença MIT. Documentação: https://efds-ui.com.br
 
 ## Primeiro botão
 
 Por CDN, o **CSS único** (`index.css`, tudo de uma vez):
 
 ```html
-<link
-  rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/@efds-ui/core@1.4.0/dist/index.css"
-  integrity="sha384-QZpvnm/66EzxMZzUw0clyrRiPQTpiE1BbAm6i8J9GRbmXJv81utJ0DqUSeF9Qtk0"
-  crossorigin="anonymous"
-/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/core@1.5.0/dist/index.css" />
 <button type="button" class="eds-button eds-button-primary">Salvar</button>
 ```
 
@@ -63,12 +58,7 @@ Para tema, modo, densidade e forma, instale o [`@efds-ui/themes`](https://www.np
 ## Por CDN (sem instalar)
 
 ```html
-<link
-  rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/@efds-ui/core@1.4.0/dist/index.css"
-  integrity="sha384-QZpvnm/66EzxMZzUw0clyrRiPQTpiE1BbAm6i8J9GRbmXJv81utJ0DqUSeF9Qtk0"
-  crossorigin="anonymous"
-/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/core@1.5.0/dist/index.css" />
 ```
 
 Em produção, prefira servir o arquivo do seu servidor: o CDN recebe o IP de quem acessa. Hashes de integridade (SRI) em https://efds-ui.com.br/comecar/instalacao.

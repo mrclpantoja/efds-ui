@@ -325,7 +325,7 @@ export default function TableAvancadaPage() {
           </code>
           . <code>page</code> é base 1; <code>-</code> marca descendente; seleção múltipla repete a
           chave (<code>filter[x]=a&amp;filter[x]=b</code>). Para PHP e Laravel, que guardam só o
-          último valor de uma chave repetida, a partir da próxima versão{' '}
+          último valor de uma chave repetida, a partir da 1.5.0{' '}
           <code>data-eds-table-array-format=&quot;brackets&quot;</code> (ou{' '}
           <code>{"configure({ table: { arrayFormat: 'brackets' } })"}</code>, ou a opção{' '}
           <code>arrayFormat</code> do <code>useTableQuery</code>) manda{' '}

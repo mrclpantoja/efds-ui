@@ -203,9 +203,9 @@ export default function ReceitasPage() {
           <code>cnpj</code> → “CNPJ”), como no exemplo do Laravel. Para envio por <code>fetch</code>
           , veja o <a href={toHref('/componentes/form-submit')}>estado de envio</a>: o evento{' '}
           <code>eds:form-error</code> traz a resposta do servidor em <code>detail.response</code>. A
-          partir da próxima versão, um 422/400 com JSON no formato Laravel, ProblemDetails ou Spring
-          já é aplicado aos campos (e ao resumo de erros, se houver) sem código seu; nas anteriores,
-          leia a resposta nesse evento e mostre os erros por conta própria.
+          partir da 1.5.0, um 422/400 com JSON no formato Laravel, ProblemDetails ou Spring já é
+          aplicado aos campos (e ao resumo de erros, se houver) sem código seu; nas anteriores, leia
+          a resposta nesse evento e mostre os erros por conta própria.
         </p>
       </Section>
     </>

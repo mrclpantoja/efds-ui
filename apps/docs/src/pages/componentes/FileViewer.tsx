@@ -401,8 +401,8 @@ export default function FileViewerPage() {
             O texto é mostrado com <code>textContent</code>: tags no arquivo aparecem como texto.
           </li>
           <li>
-            <strong>Endereços vindos de dados</strong> (a partir da próxima versão): a URL do
-            arquivo, a de baixar, o pôster e as legendas só entram se forem <code>http:</code>,{' '}
+            <strong>Endereços vindos de dados</strong> (a partir da 1.5.0): a URL do arquivo, a de
+            baixar, o pôster e as legendas só entram se forem <code>http:</code>,{' '}
             <code>https:</code>, <code>blob:</code> ou relativas (e <code>data:image</code> de PNG,
             JPEG, GIF, WebP ou AVIF, nunca SVG). <code>javascript:</code>, <code>vbscript:</code>,{' '}
             <code>file:</code> e <code>data:</code> de outro tipo são recusados, mesmo com espaços,

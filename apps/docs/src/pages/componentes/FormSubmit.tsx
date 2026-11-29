@@ -100,7 +100,7 @@ export default function FormSubmitPage() {
         </Alert>
         <Alert tone="info" title="Erros de validação do servidor (fetch)">
           <p>
-            A partir da próxima versão, quando o modo <code>fetch</code> recebe HTTP{' '}
+            A partir da 1.5.0, quando o modo <code>fetch</code> recebe HTTP{' '}
             <strong>422 ou 400 com JSON</strong> de validação, cada erro vai ao campo de mesmo{' '}
             <code>name</code> (sem diferenciar maiúsculas; <code>a.b</code> vale <code>a[b]</code>),
             com o texto junto do campo e <code>aria-invalid</code>, no mesmo mecanismo da validação

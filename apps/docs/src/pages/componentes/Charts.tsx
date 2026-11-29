@@ -355,10 +355,10 @@ export default function ChartsPage() {
             dica. O valor é anunciado em uma região <code>role=&quot;status&quot;</code>.
           </li>
           <li>
-            <strong>Dica no toque e dispensa</strong> (a partir da próxima versão): tocar numa marca
-            mostra a dica e ela fica depois de levantar o dedo, até o próximo toque fora, Esc ou o
-            foco ir para outro lugar. A dica aberta pelo ponteiro também sai com Esc, sem o foco
-            estar no gráfico (WCAG 1.4.13).
+            <strong>Dica no toque e dispensa</strong> (a partir da 1.5.0): tocar numa marca mostra a
+            dica e ela fica depois de levantar o dedo, até o próximo toque fora, Esc ou o foco ir
+            para outro lugar. A dica aberta pelo ponteiro também sai com Esc, sem o foco estar no
+            gráfico (WCAG 1.4.13).
           </li>
           <li>
             <strong>Cor nunca sozinha:</strong> legenda com forma, marcadores de formato próprio nas

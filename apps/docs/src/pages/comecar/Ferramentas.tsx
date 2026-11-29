@@ -53,7 +53,7 @@ export default function Ferramentas() {
         autocomplete dos atributos <code>data-eds-*</code> no VS Code.
       </p>
 
-      <Alert tone="info" title="Disponível a partir da próxima versão">
+      <Alert tone="info" title="Disponível a partir da 1.5.0">
         <p>
           Estes recursos ainda não foram publicados no npm nem no CDN. Até lá, não há endereço para
           carregar o arquivo de diagnóstico por CDN.

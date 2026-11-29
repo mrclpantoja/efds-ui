@@ -260,8 +260,8 @@ export default function GuiaAspNet() {
         <CodeBlock code={pageModel} label="Código C#: salvar e avisar" />
         <Alert tone="info" title="Upload imediato e antiforgery">
           <p>
-            A partir da próxima versão, o modo imediato (<code>data-eds-upload-url</code>) aceita
-            cabeçalhos extras em <code>data-eds-upload-headers</code> (JSON) ou em{' '}
+            A partir da 1.5.0, o modo imediato (<code>data-eds-upload-url</code>) aceita cabeçalhos
+            extras em <code>data-eds-upload-headers</code> (JSON) ou em{' '}
             <code>{'configure({ upload: { headers } })'}</code>, enviados só para a mesma origem. No
             ASP.NET, defina o nome do cabeçalho do antiforgery (por exemplo{' '}
             <code>X-XSRF-TOKEN</code>) e entregue o token da página no atributo. Nas versões

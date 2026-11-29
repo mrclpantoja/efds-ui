@@ -156,7 +156,7 @@ export default function FileUploadPage() {
             (cabeçalho <code>X-EDS-Loader: off</code>): a lista já mostra o progresso.
           </li>
           <li>
-            <strong>CSRF e cabeçalhos</strong> (a partir da próxima versão): se a página tiver{' '}
+            <strong>CSRF e cabeçalhos</strong> (a partir da 1.5.0): se a página tiver{' '}
             <code>&lt;meta name=&quot;csrf-token&quot; content=&quot;...&quot;&gt;</code> (Laravel),
             o envio leva <code>X-CSRF-TOKEN</code>. Outros tokens vão em{' '}
             <code>data-eds-upload-headers</code> (JSON, ex.: <code>{'{"X-XSRF-TOKEN":"..."}'}</code>

@@ -2,7 +2,9 @@
 
 Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `@efds-ui/core`, `@efds-ui/themes`, `@efds-ui/react`, `@efds-ui/icons`, `@efds-ui/behavior`, `@efds-ui/editor`, `@efds-ui/charts`, `@efds-ui/datagrid` e `@efds-ui/vue`.
 
-## Não publicado
+## 1.4.1 (29/11/2026)
+
+Versão de correção, sem quebra de API. Traz também pequenos acréscimos compatíveis e os templates gratuitos enriquecidos.
 
 ### Novidades
 

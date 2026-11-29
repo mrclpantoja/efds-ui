@@ -48,6 +48,7 @@
 @import './components/drawer.css';
 @import './components/alert-dialog.css';
 @import './components/sortable.css';
+@import './components/kanban.css';
 @import './components/tree.css';
 @import './components/files.css';
 @import './components/accordion.css';
@@ -84,6 +85,7 @@
 @import './components/cropper.css';
 @import './components/viewer.css';
 @import './components/stat.css';
+@import './components/chart.css';
 @import './components/filter-bar.css';
 @import './components/progress.css';
 @import './components/timeline.css';
@@ -95,6 +97,7 @@
 @import './components/table.css';
 @import './components/table-columns.css';
 @import './components/table-edit.css';
+@import './components/datagrid.css';
 @import './components/pagination.css';
 @import './components/empty.css';
 @import './components/error-state.css';

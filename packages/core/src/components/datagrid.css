@@ -1,0 +1,484 @@
+/* DataGrid: grade por dados com virtualização de linhas, no padrão APG Grid (role="grid"). O markup é
+   montado por @efds-ui/datagrid (JS puro ou React); este arquivo só estiliza. Visual da Table.
+   Markup gerado:
+     <div class="eds-datagrid" data-eds-datagrid-ready>
+       <div class="eds-datagrid-toolbar">busca · contagem · .eds-datagrid-actions (Colunas, Exportar)</div>
+       <div class="eds-datagrid-viewport">                       área que rola nos dois eixos
+         <div class="eds-datagrid-grid" role="grid" aria-rowcount aria-colcount>
+           <div class="eds-datagrid-head" role="rowgroup">       fixa no topo (sticky)
+             <div class="eds-datagrid-row" role="row"><div class="eds-datagrid-cell eds-datagrid-hcell" role="columnheader" aria-sort>…</div></div></div>
+           <div class="eds-datagrid-body" role="rowgroup">       altura = linhas × altura da linha
+             <div class="eds-datagrid-row" role="row" aria-rowindex data-index>…</div>     só as linhas da janela
+         <div class="eds-datagrid-overlay">vazio · carregando · erro</div></div>
+       <div class="eds-datagrid-pop" role="dialog">filtro da coluna ou painel de colunas</div>
+     </div>
+   Geometria vinda do JS (custom properties, sem cor nem espaço): --_dg-cols (grid-template-columns) e
+   --_dg-width no .eds-datagrid-grid; --_dg-count no body; --_dg-row (índice) em cada linha; --_dg-pin
+   (deslocamento) nas células fixas; --_dg-pop-x/-y no popup. Altura da linha: --eds-table-row-height
+   (densidade) ou --eds-datagrid-row-height. Altura da grade: --eds-datagrid-height (padrão 12 linhas).
+   Estados por atributo: aria-sort, aria-selected, data-editing, data-loading, data-pin, data-pin-edge,
+   data-resizing, data-empty. Colunas fixas: data-pin="start|end" nas células. */
+@layer eds.components {
+  .eds-datagrid {
+    --_dg-row-h: var(--eds-datagrid-row-height, var(--eds-table-row-height));
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    block-size: var(--eds-datagrid-height, calc(var(--_dg-row-h) * 12));
+    max-inline-size: 100%;
+    border: var(--eds-border-width) solid var(--eds-color-border-default);
+    border-radius: var(--eds-radius-md);
+    background: var(--eds-color-bg-surface);
+    color: var(--eds-color-text-primary);
+    font-size: var(--eds-font-size-body);
+    line-height: var(--eds-line-height-body);
+    overflow: hidden;
+  }
+
+  .eds-datagrid-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--eds-space-3);
+    padding: var(--eds-space-2) var(--eds-inset-md);
+    border-block-end: var(--eds-border-width) solid var(--eds-color-border-default);
+  }
+
+  .eds-datagrid-search {
+    flex: 0 1 auto;
+    inline-size: auto;
+    min-inline-size: 0;
+  }
+
+  .eds-datagrid-count {
+    color: var(--eds-color-text-secondary);
+    font-size: var(--eds-font-size-small);
+    line-height: var(--eds-line-height-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .eds-datagrid-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--eds-space-2);
+    margin-inline-start: auto;
+  }
+
+  .eds-datagrid-viewport {
+    position: relative;
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    /* Foco não encoberto (2.4.11): a rolagem reserva o espaço das colunas fixas e do cabeçalho. */
+    scroll-padding-inline: var(--_dg-pin-start-size, 0) var(--_dg-pin-end-size, 0);
+    scroll-padding-block-start: var(--_dg-row-h);
+  }
+
+  .eds-datagrid-grid {
+    position: relative;
+    inline-size: var(--_dg-width, 100%);
+    min-inline-size: 100%;
+  }
+
+  .eds-datagrid-head {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: calc(var(--eds-z-sticky) + 1);
+  }
+
+  .eds-datagrid-body {
+    position: relative;
+    block-size: calc(var(--_dg-count, 0) * var(--_dg-row-h));
+  }
+
+  .eds-datagrid-row {
+    display: grid;
+    grid-template-columns: var(--_dg-cols);
+    box-sizing: border-box;
+    inline-size: var(--_dg-width);
+    block-size: var(--_dg-row-h);
+    background: var(--eds-color-bg-surface);
+    --_sticky-bg: var(--eds-color-bg-surface);
+  }
+
+  .eds-datagrid-body > .eds-datagrid-row {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: calc(var(--_dg-row, 0) * var(--_dg-row-h));
+  }
+
+  /* Linha de medida do JS (altura do token): fora do fluxo e invisível. */
+  .eds-datagrid-probe {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .eds-datagrid-cell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--eds-space-1);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding-inline: var(--eds-inset-md);
+    border-block-end: var(--eds-border-width) solid var(--eds-color-border-default);
+    overflow: hidden;
+    white-space: nowrap;
+
+    /* Célula ativa (roving tabindex): foco inset, o overflow não corta o anel. */
+    &:focus-visible {
+      outline: var(--eds-focus-ring-width) solid var(--eds-color-focus-ring);
+      outline-offset: calc(var(--eds-focus-ring-width) * -1);
+    }
+  }
+
+  .eds-datagrid-text {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .eds-datagrid-num {
+    justify-content: flex-end;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Cabeçalho: visual do th da Table. */
+  .eds-datagrid-hcell {
+    background: var(--eds-color-bg-subtle);
+    color: var(--eds-color-text-secondary);
+    font-size: var(--eds-font-size-small);
+    line-height: var(--eds-line-height-small);
+    font-weight: var(--eds-font-weight-semibold);
+    user-select: none;
+
+    &[data-sortable] {
+      cursor: pointer;
+    }
+
+    &[data-sortable]:hover {
+      background: color-mix(in srgb, var(--eds-color-bg-subtle), var(--eds-color-text-primary) 8%);
+    }
+
+    &:is([aria-sort='ascending'], [aria-sort='descending'], [data-sort-dir]) {
+      color: var(--eds-color-text-primary);
+    }
+  }
+
+  .eds-datagrid-head .eds-datagrid-row,
+  .eds-datagrid-head .eds-datagrid-hcell {
+    --_sticky-bg: var(--eds-color-bg-subtle);
+  }
+
+  .eds-datagrid-hlabel {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .eds-datagrid-sort-icon {
+    flex: none;
+    inline-size: var(--eds-icon-size-sm);
+    block-size: var(--eds-icon-size-sm);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: var(--eds-color-text-muted);
+  }
+
+  /* A direção também é dita por aria-sort e pelo número da ordem: nunca só cor. */
+  .eds-datagrid-hcell:is([aria-sort='ascending'], [aria-sort='descending'], [data-sort-dir])
+    .eds-datagrid-sort-icon {
+    color: currentColor;
+  }
+
+  .eds-datagrid-hcell:is([aria-sort='ascending'], [data-sort-dir='ascending'])
+    .eds-datagrid-sort-down,
+  .eds-datagrid-hcell:is([aria-sort='descending'], [data-sort-dir='descending'])
+    .eds-datagrid-sort-up {
+    display: none;
+  }
+
+  .eds-datagrid-sort-order {
+    color: var(--eds-color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .eds-datagrid-filter-btn {
+    position: relative;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: var(--eds-icon-size-lg);
+    block-size: var(--eds-icon-size-lg);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--eds-radius-sm);
+    background: transparent;
+    color: var(--eds-color-text-muted);
+    cursor: pointer;
+
+    & > svg {
+      inline-size: var(--eds-icon-size-sm);
+      block-size: var(--eds-icon-size-sm);
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    &:hover,
+    &[aria-expanded='true'] {
+      background: color-mix(in srgb, var(--eds-color-bg-subtle), var(--eds-color-text-primary) 14%);
+      color: var(--eds-color-text-secondary);
+    }
+
+    &:focus-visible {
+      outline: var(--eds-focus-ring-width) solid var(--eds-color-focus-ring);
+      outline-offset: calc(var(--eds-focus-ring-width) * -1);
+    }
+
+    /* Filtro ativo: fundo suave, ícone cheio e ponto no canto (forma, não só cor). */
+    &[data-active] {
+      background: var(--eds-color-action-primary-subtle);
+      color: var(--eds-color-text-primary);
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: 0;
+        inline-size: var(--eds-space-2);
+        block-size: var(--eds-space-2);
+        border-radius: 50%;
+        background: var(--eds-color-action-primary);
+      }
+
+      & > svg {
+        fill: currentColor;
+        fill-opacity: 0.25;
+      }
+    }
+  }
+
+  /* Borda de redimensionar: alvo do ponteiro (a alternativa de teclado é Alt+setas no cabeçalho). */
+  .eds-datagrid-resizer {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: var(--eds-space-2);
+    cursor: col-resize;
+    touch-action: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      border-inline-end: var(--eds-border-width-strong) solid var(--eds-color-action-primary);
+      opacity: 0;
+    }
+  }
+
+  .eds-datagrid-hcell:is(:hover, :focus-visible, [data-resizing]) .eds-datagrid-resizer::after {
+    opacity: 1;
+  }
+
+  /* Linhas do corpo: hover só com ponteiro real; selecionada = fundo + barra na primeira célula. */
+  .eds-datagrid-body > .eds-datagrid-row {
+    @media (hover: hover) {
+      &:hover {
+        --_sticky-bg: color-mix(
+          in srgb,
+          var(--eds-color-bg-subtle) 60%,
+          var(--eds-color-bg-surface)
+        );
+
+        background: var(--_sticky-bg);
+      }
+    }
+
+    &[aria-selected='true'] {
+      --_sticky-bg: var(--eds-color-action-primary-subtle);
+
+      background: var(--_sticky-bg);
+
+      & > :first-child {
+        box-shadow: inset var(--eds-focus-ring-width) 0 0 var(--eds-color-action-primary);
+      }
+    }
+
+    /* Linha ainda não carregada (modo remoto): faixa neutra, sem texto. */
+    &[data-loading] > .eds-datagrid-cell::after {
+      content: '';
+      inline-size: 60%;
+      block-size: var(--eds-space-2);
+      border-radius: var(--eds-radius-sm);
+      background: var(--eds-color-bg-subtle);
+    }
+  }
+
+  .eds-datagrid-select {
+    justify-content: center;
+    padding-inline: 0;
+
+    & > .eds-check {
+      align-items: center;
+      justify-content: center;
+      inline-size: 100%;
+      block-size: 100%;
+      padding-block: 0;
+    }
+
+    & .eds-checkbox {
+      margin: 0;
+    }
+  }
+
+  /* Células fixas: fundo opaco, acima das demais, com borda de separação na última do grupo. */
+  .eds-datagrid-cell[data-pin] {
+    position: sticky;
+    z-index: var(--eds-z-raised);
+    background: var(--_sticky-bg, var(--eds-color-bg-surface));
+  }
+
+  .eds-datagrid-cell[data-pin='start'] {
+    inset-inline-start: var(--_dg-pin, 0);
+
+    &[data-pin-edge] {
+      border-inline-end: var(--eds-border-width) solid var(--eds-color-border-default);
+    }
+  }
+
+  .eds-datagrid-cell[data-pin='end'] {
+    inset-inline-end: var(--_dg-pin, 0);
+
+    &[data-pin-edge] {
+      border-inline-start: var(--eds-border-width) solid var(--eds-color-border-default);
+    }
+  }
+
+  /* Reflow (1.4.10): fixas acima de 60% da largura deixam de fixar (o JS grava o atributo). */
+  .eds-datagrid-grid[data-pin-disabled] .eds-datagrid-cell[data-pin] {
+    position: static;
+    border-inline: 0;
+  }
+
+  .eds-datagrid-head .eds-datagrid-cell[data-pin] {
+    z-index: calc(var(--eds-z-raised) + 1);
+  }
+
+  /* Edição na célula. */
+  .eds-datagrid-cell[data-editable] {
+    cursor: text;
+  }
+
+  .eds-datagrid-cell[data-editing] {
+    padding-inline: var(--eds-space-1);
+
+    & > .eds-datagrid-editor {
+      inline-size: 100%;
+      min-inline-size: 0;
+    }
+  }
+
+  /* Vazio, carregando e erro. */
+  .eds-datagrid-overlay {
+    position: sticky;
+    inset-inline-start: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--eds-space-3);
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: var(--eds-space-6) var(--eds-inset-md);
+    color: var(--eds-color-text-secondary);
+    text-align: center;
+  }
+
+  .eds-datagrid-overlay[hidden] {
+    display: none;
+  }
+
+  .eds-datagrid-message {
+    margin: 0;
+  }
+
+  /* Popup do filtro da coluna e do painel de colunas (não modal, dentro da própria grade). */
+  .eds-datagrid-pop {
+    position: absolute;
+    left: var(--_dg-pop-x, 0);
+    top: var(--_dg-pop-y, 0);
+    z-index: var(--eds-z-dropdown);
+    box-sizing: border-box;
+    inline-size: max-content;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    max-block-size: 100%;
+    padding: var(--eds-inset-md);
+    border: var(--eds-border-width) solid var(--eds-color-border-default);
+    border-radius: var(--eds-radius-lg);
+    background: var(--eds-color-bg-surface);
+    color: var(--eds-color-text-primary);
+    box-shadow: var(--eds-shadow-md);
+    overflow: auto;
+  }
+
+  .eds-datagrid-pop[hidden] {
+    display: none;
+  }
+
+  .eds-datagrid-pop-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--eds-space-3);
+  }
+
+  .eds-datagrid-pop-title {
+    margin: 0;
+    font-size: var(--eds-font-size-label);
+    line-height: var(--eds-line-height-label);
+    font-weight: var(--eds-font-weight-semibold);
+  }
+
+  .eds-datagrid-pop-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--eds-space-1);
+  }
+
+  .eds-datagrid-pop-actions {
+    display: flex;
+    gap: var(--eds-space-2);
+  }
+
+  .eds-datagrid-pop-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--eds-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .eds-datagrid-pop-title + .eds-datagrid-pop-list {
+    margin-block-start: var(--eds-space-3);
+  }
+
+  @media (forced-colors: active) {
+    .eds-datagrid-body > .eds-datagrid-row[aria-selected='true'] {
+      outline: var(--eds-border-width-strong) solid Highlight;
+      outline-offset: calc(var(--eds-border-width-strong) * -1);
+    }
+  }
+}

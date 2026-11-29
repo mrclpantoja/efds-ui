@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, format, getLocale, getMessages } from '../core/config';
+import { DEFAULT_LOCALE, defaultCurrency, format, getLocale, getMessages } from '../core/config';
 import type { ExportColumnType, ExportData } from './types';
 
 /** Valor já interpretado de uma célula. */
@@ -296,7 +296,7 @@ export function formatNow(now: Date, locale: string = getLocale()): string {
 
 /**
  * Texto da célula. `csv`: números sem ponto de milhar e sem símbolo, para o Excel reconhecer;
- * `view` (PDF e larguras do XLSX): com milhar e "R$".
+ * `view` (PDF e larguras do XLSX): com milhar e símbolo da moeda ("R$"; "€" em pt-PT).
  */
 export function cellText(
   cell: Cell,
@@ -320,7 +320,11 @@ export function cellText(
       if (type === 'currency') {
         const n = formatDecimal(cell.value, 2, 2, group, locale);
         if (mode === 'csv') return n;
-        return n.startsWith('-') ? `-R$ ${n.slice(1)}` : `R$ ${n}`;
+        // Real: símbolo antes do valor; euro (pt-PT): depois, com espaço.
+        const euro = defaultCurrency(locale) === 'EUR';
+        const abs = n.startsWith('-') ? n.slice(1) : n;
+        const text = euro ? `${abs} €` : `R$ ${abs}`;
+        return n.startsWith('-') ? `-${text}` : text;
       }
       if (type === 'percent') return `${formatDecimal(cell.value, 0, 2, group, locale)}%`;
       return formatDecimal(cell.value, 0, 6, group, locale);

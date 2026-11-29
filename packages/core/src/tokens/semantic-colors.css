@@ -44,5 +44,16 @@
     --eds-color-status-danger-subtle: var(--eds-danger-50);
     --eds-color-status-danger-text: var(--eds-danger-700);
     --eds-color-focus-ring: var(--eds-accent-500);
+    --eds-chart-1: #2a78d6;
+    --eds-chart-2: #d9531e;
+    --eds-chart-3: #0f8f66;
+    --eds-chart-4: #a87000;
+    --eds-chart-5: #cf4a7e;
+    --eds-chart-6: #2f8a00;
+    --eds-chart-7: #6250d6;
+    --eds-chart-8: #d03b3b;
+    --eds-chart-grid: var(--eds-color-border-default);
+    --eds-chart-axis: var(--eds-color-text-muted);
+    --eds-chart-ring: var(--eds-color-bg-surface);
   }
 }

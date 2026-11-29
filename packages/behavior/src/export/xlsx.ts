@@ -1,4 +1,4 @@
-import { getMessages } from '../core/config';
+import { defaultCurrency, getMessages } from '../core/config';
 import {
   cellText,
   localeFormat,
@@ -109,6 +109,8 @@ function dateCode(locale: string): string {
 
 function stylesXml(locale: string): string {
   const date = dateCode(locale);
+  // Real: símbolo antes; euro (pt-PT): depois, como se escreve em Portugal.
+  const money = defaultCurrency(locale) === 'EUR' ? '#,##0.00\\ "€"' : '"R$"\\ #,##0.00';
   const fmt = (id: number, code: string) => `<numFmt numFmtId="${id}" formatCode="${esc(code)}"/>`;
   const xf = (numFmtId: number, extra = '', fontId = 0, fillId = 0, borderId = 0) =>
     `<xf numFmtId="${numFmtId}" fontId="${fontId}" fillId="${fillId}" borderId="${borderId}" xfId="0"` +
@@ -118,7 +120,7 @@ function stylesXml(locale: string): string {
   const right = '<alignment horizontal="right"/>';
   return (
     `${XML}<styleSheet xmlns="${NS}">` +
-    `<numFmts count="4">${fmt(164, '"R$"\\ #,##0.00')}${fmt(165, date)}` +
+    `<numFmts count="4">${fmt(164, money)}${fmt(165, date)}` +
     `${fmt(166, `${date}\\ hh:mm`)}${fmt(167, '#,##0.######')}</numFmts>` +
     '<fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font>' +
     '<font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts>' +

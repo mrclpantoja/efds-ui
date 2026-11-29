@@ -1,0 +1,94 @@
+{
+  "name": "@efds-ui/charts",
+  "version": "1.3.0",
+  "license": "MIT",
+  "author": "Marcelo Pantoja",
+  "homepage": "https://efds-ui.com.br",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mrclpantoja/efds-ui.git",
+    "directory": "packages/charts"
+  },
+  "bugs": {
+    "url": "https://github.com/mrclpantoja/efds-ui/issues"
+  },
+  "type": "module",
+  "description": "Gráficos em SVG do efDS.ui: barra, linha, área, rosca e sparkline com tokens, tabela alternativa e teclado, sem dependência. Núcleo vanilla, IIFE e wrapper React.",
+  "keywords": [
+    "design-system",
+    "accessibility",
+    "charts",
+    "svg",
+    "eds"
+  ],
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/eds-charts.js",
+  "jsdelivr": "./dist/eds-charts.js",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "development": "./src/react/index.ts",
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./eds-charts.js": "./dist/eds-charts.js"
+  },
+  "scripts": {
+    "build": "vite build && vite build --config vite.iife.config.ts && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@efds-ui/typescript-config": "workspace:*",
+    "@efds-ui/vitest-config": "workspace:*",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@testing-library/user-event": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./react": {
+        "types": "./dist/react/index.d.ts",
+        "default": "./dist/react/index.js"
+      },
+      "./eds-charts.js": "./dist/eds-charts.js"
+    }
+  }
+}

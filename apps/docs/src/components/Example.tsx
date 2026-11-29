@@ -98,6 +98,25 @@ function HtmlPreview({ html }: { html: string }) {
         if (!cancelled) stopEditors = initEditors(el);
       });
     }
+    // O DataGrid também é outro pacote (`@efds-ui/datagrid`), carregado só quando o exemplo o usa.
+    let stopGrids: (() => void) | undefined;
+    if (el.querySelector('[data-eds-datagrid]')) {
+      void import('@efds-ui/datagrid').then(({ initDataGrids }) => {
+        if (cancelled) return;
+        const grids = initDataGrids(el);
+        stopGrids = () => {
+          for (const grid of grids) grid.destroy();
+        };
+      });
+    }
+    // Os gráficos são outro pacote (`@efds-ui/charts`), carregado só quando o exemplo o usa.
+    let stopCharts: (() => void) | undefined;
+    if (el.querySelector('[data-eds-chart]')) {
+      void import('@efds-ui/charts').then(({ initCharts }) => {
+        if (cancelled) return;
+        stopCharts = initCharts(el);
+      });
+    }
     // Os formulários dos exemplos nunca navegam (a documentação é uma SPA sem servidor).
     // `method="dialog"` (ou `formmethod`) fecha o <dialog> sem navegar: esse envio passa.
     const block = (event: Event) => {
@@ -123,6 +142,8 @@ function HtmlPreview({ html }: { html: string }) {
       el.removeEventListener('eds:table-query', noNavigate);
       cancelled = true;
       stopEditors?.();
+      stopGrids?.();
+      stopCharts?.();
       stop();
     };
   }, [scoped]);

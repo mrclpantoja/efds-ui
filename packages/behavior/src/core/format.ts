@@ -5,7 +5,7 @@
  *
  * Datas só com dia (`2026-03-15` ou `15/03/2026`) são locais, sem deslocamento de fuso.
  */
-import { getLocale } from './config';
+import { defaultCurrency, getLocale } from './config';
 import { createMask } from './mask';
 import { parseDate, parseNumber } from './data';
 
@@ -22,7 +22,7 @@ export interface NumberFormatOptions extends FormatOptions {
 }
 
 export interface CurrencyFormatOptions extends NumberFormatOptions {
-  /** Código ISO 4217. Padrão `BRL`. */
+  /** Código ISO 4217. Padrão: `BRL` (`EUR` no locale pt-PT). */
   currency?: string;
 }
 
@@ -81,7 +81,7 @@ export function formatCurrency(value: unknown, options: CurrencyFormatOptions = 
   const { decimals } = options;
   return new Intl.NumberFormat(options.locale ?? getLocale(), {
     style: 'currency',
-    currency: options.currency ?? 'BRL',
+    currency: options.currency ?? defaultCurrency(options.locale ?? getLocale()),
     ...(decimals !== undefined
       ? { minimumFractionDigits: decimals, maximumFractionDigits: decimals }
       : {}),

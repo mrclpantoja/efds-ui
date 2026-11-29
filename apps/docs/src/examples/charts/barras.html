@@ -1,0 +1,36 @@
+<!-- Os dados ficam num <script type="application/json" data-eds-chart-data>. Sem JavaScript o <figure> fica vazio:
+     para o caso sem script, veja "A partir de uma tabela". Dados fictícios. -->
+<div class="eds-stack eds-gap-6">
+  <figure
+    data-eds-chart="bar"
+    data-eds-chart-title="Receita e despesa por trimestre"
+    data-eds-chart-description="Em reais, 2026 (dados fictícios)."
+    data-eds-chart-currency="BRL"
+    data-eds-chart-decimals="0"
+  >
+    <script type="application/json" data-eds-chart-data>
+      {
+        "categories": ["1º tri", "2º tri", "3º tri", "4º tri"],
+        "series": [
+          { "name": "Receita", "values": [182000, 205500, 231000, 248300] },
+          { "name": "Despesa", "values": [141200, 150800, 162400, 171900] }
+        ]
+      }
+    </script>
+  </figure>
+
+  <figure
+    data-eds-chart="bar"
+    data-eds-chart-orientation="horizontal"
+    data-eds-chart-title="Atendimentos por setor"
+    data-eds-chart-description="Total no mês (dados fictícios)."
+    data-eds-chart-labels
+  >
+    <script type="application/json" data-eds-chart-data>
+      {
+        "categories": ["Protocolo", "Ouvidoria", "Cadastro", "Financeiro", "Suporte"],
+        "series": [{ "name": "Atendimentos", "values": [412, 268, 231, 154, 97] }]
+      }
+    </script>
+  </figure>
+</div>

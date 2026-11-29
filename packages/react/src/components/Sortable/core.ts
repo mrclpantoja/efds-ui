@@ -12,6 +12,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { useAnnouncer } from '../../internal/announcer';
+import { useLocaleTexts } from '../Locale/Locale';
 import {
   beginPointerDrag,
   containsPoint,
@@ -212,7 +213,8 @@ export function useSortableCore(
   textsIn: Partial<SortableTexts> | undefined,
   commit: (next: SortableLists, change: SortableChange) => void,
 ): SortableCore {
-  const texts: SortableTexts = { ...defaultSortableTexts, ...textsIn };
+  const localeTexts = useLocaleTexts().sortable;
+  const texts: SortableTexts = { ...defaultSortableTexts, ...localeTexts, ...textsIn };
   const helpId = `${useId()}-help`;
   const announcer = useAnnouncer();
   const metas = useRef(new Map<string, ListMeta>());

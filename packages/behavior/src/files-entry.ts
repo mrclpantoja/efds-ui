@@ -26,6 +26,8 @@ export type {
 } from './files/types';
 export { defaultFilesTexts } from './files/texts';
 export type { FilesTexts } from './files/texts';
+// Textos em português europeu (experimental); o conjunto completo está em `@efds-ui/behavior/locale/pt-PT`.
+export { filesTextsPtPT } from './files/texts-pt-PT';
 export {
   baseName,
   entryKind,

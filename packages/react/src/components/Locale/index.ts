@@ -1,2 +1,2 @@
-export { LocaleProvider, useLocale } from './Locale';
-export type { LocaleProviderProps } from './Locale';
+export { LocaleProvider, useLocale, useLocaleTexts } from './Locale';
+export type { LocaleProviderProps, LocaleTexts } from './Locale';

@@ -26,6 +26,9 @@ const ARQUIVOS: Record<string, string[]> = {
   themes: ['index.css'],
   behavior: ['eds-behavior.js', 'eds-behavior-core.js', 'index.js'],
   editor: ['eds-editor.js', 'index.js'],
+  charts: ['eds-charts.js', 'index.js'],
+  datagrid: ['eds-datagrid.js', 'index.js'],
+  vue: ['index.js'],
   react: ['index.js'],
   icons: ['index.js'],
 };

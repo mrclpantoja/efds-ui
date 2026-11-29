@@ -45,7 +45,7 @@ import { cx } from '../../utils/cx';
 import { mergeTexts } from '../../utils/texts';
 import { Button } from '../Button';
 import { FileViewer, useFileViewer } from '../FileViewer';
-import { useLocale } from '../Locale';
+import { useLocale, useLocaleTexts } from '../Locale';
 import { useOptionalToast } from '../Toast/Toast';
 import {
   ConfirmDialog,
@@ -174,6 +174,7 @@ interface MenuState {
 export const FileManager = forwardRef<HTMLDivElement, FileManagerProps>(
   function FileManager(props, ref) {
     const { api, adapter: adapterProp, requestInit } = props;
+    const localeFiles = useLocaleTexts().files;
     const credentials = requestInit?.credentials;
     const headersRef = useRef(requestInit);
     useEffect(() => {
@@ -196,7 +197,7 @@ export const FileManager = forwardRef<HTMLDivElement, FileManagerProps>(
       [adapterProp, api, credentials],
     );
     if (!adapter) {
-      const t = mergeTexts(defaultFilesTexts, props.texts);
+      const t = mergeTexts(mergeTexts(defaultFilesTexts, localeFiles), props.texts);
       return (
         <div
           ref={ref}
@@ -237,7 +238,11 @@ function Manager({
 }) {
   const locale = useLocale();
   const toastApi = useOptionalToast();
-  const t = useMemo(() => mergeTexts(defaultFilesTexts, texts), [texts]);
+  const localeFiles = useLocaleTexts().files;
+  const t = useMemo(
+    () => mergeTexts(mergeTexts(defaultFilesTexts, localeFiles), texts),
+    [localeFiles, texts],
+  );
   const viewer = useFileViewer();
   const announcer = useAnnouncer();
   const [dialog, setDialog] = useState<DialogState | null>(null);

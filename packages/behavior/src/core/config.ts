@@ -122,6 +122,14 @@ export interface Messages extends ValidationMessages, Partial<FilesTexts> {
   sortableDropped: string;
   sortableCancelled: string;
   sortableNoList: string;
+  // Kanban (experimental): {label}, {list} (coluna), {pos}, {total}, {count}, {limit}
+  kanbanMovedList: string;
+  kanbanDropped: string;
+  kanbanCountLimit: string;
+  kanbanOver: string;
+  kanbanOverAnnounce: string;
+  kanbanBlocked: string;
+  kanbanRefused: string;
   // Tree: `{label}`, `{level}`, `{pos}`, `{size}`, `{parent}`, `{count}`
   treeLoading: string;
   treeLoadError: string;
@@ -521,6 +529,14 @@ export const defaultMessages: Messages = {
   sortableDropped: '{label} solto na posição {pos} de {total} em {list}.',
   sortableCancelled: 'Movimento cancelado.',
   sortableNoList: 'Não há outra lista nessa direção.',
+  // Kanban
+  kanbanMovedList: 'Movido para {list}, posição {pos} de {total}.',
+  kanbanDropped: '{label} solto em {list}, posição {pos} de {total}.',
+  kanbanCountLimit: '{count} de {limit}',
+  kanbanOver: 'Limite excedido: {count} de {limit}.',
+  kanbanOverAnnounce: '{list}: limite excedido, {count} de {limit} cartões.',
+  kanbanBlocked: 'Movimento recusado: {list} atingiu o limite de {limit}.',
+  kanbanRefused: 'Movimento recusado.',
   // Tree
   treeLoading: 'Carregando…',
   treeLoadError: 'Não foi possível carregar a árvore.',
@@ -827,6 +843,14 @@ export function setLocale(value: string | undefined): void {
   } catch {
     /* tag inválida: mantém o locale atual */
   }
+}
+
+/**
+ * Moeda padrão do locale, usada quando o autor não escolhe uma: euro para pt-PT (experimental) e
+ * real para os demais, que é o padrão do projeto.
+ */
+export function defaultCurrency(forLocale: string = locale): string {
+  return /^pt-PT(-|$)/i.test(forLocale) ? 'EUR' : 'BRL';
 }
 
 export function resetLocale(): void {

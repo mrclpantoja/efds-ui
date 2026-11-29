@@ -27,6 +27,19 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
+    // Vue: os composables `use*` rodam em `setup` (não em componentes React) e os validadores de
+    // `emits` têm parâmetros só para a assinatura (`_valor`). As regras de hooks do React não se aplicam.
+    files: ['packages/vue/**/*.ts'],
+    rules: {
+      'react-hooks/rules-of-hooks': 'off',
+      'react-hooks/exhaustive-deps': 'off',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+    },
+  },
+  {
     // Páginas HTML dos templates: scripts clássicos no navegador (sem módulos).
     files: ['templates/*/html/**/*.js'],
     languageOptions: { globals: globals.browser, sourceType: 'script' },

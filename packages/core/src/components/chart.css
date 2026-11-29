@@ -1,0 +1,510 @@
+/* Gráficos (casca e paleta categórica). O SVG é montado por @efds-ui/charts; este arquivo só dá a aparência.
+   Markup gerado:
+     <figure class="eds-chart" data-type="bar|line|area|donut|sparkline">
+       <figcaption class="eds-chart-header">
+         <span class="eds-chart-title">Receita por mês</span>
+         <span class="eds-chart-description">Valores em reais, 2026 (dados fictícios).</span>
+       </figcaption>
+       <ul class="eds-chart-legend"><li class="eds-chart-s1"><svg class="eds-chart-key" aria-hidden="true">…</svg> Série</li></ul>
+       <div class="eds-chart-plot" tabindex="0" role="group" aria-label="…">
+         <svg class="eds-chart-svg" role="img" aria-label="Resumo do gráfico">…</svg>
+         <div class="eds-chart-tooltip" hidden>…</div>
+       </div>
+       <p class="eds-chart-actions"><button class="eds-button eds-button-ghost eds-button-sm" aria-expanded="false">Ver dados em tabela</button></p>
+       <div class="eds-chart-table" hidden><div class="eds-table-wrap"><table class="eds-table">…</table></div></div>
+       <p class="eds-chart-status eds-visually-hidden" role="status"></p>
+     </figure>
+   - Cor da série: .eds-chart-s1 … .eds-chart-s8 definem --_c a partir de --eds-chart-1 … --eds-chart-8 (ordem fixa,
+     nunca cíclica; cada passo tem ≥ 3:1 contra a superfície em claro e escuro, em todos os temas).
+   - A cor nunca vai sozinha: legenda com forma, marcadores de formato diferente nas linhas, tabela de dados e,
+     com data-patterns (ou forced-colors / prefers-contrast: more), texturas e tracejados por série.
+   - Valores, rótulos e legenda usam tokens de texto, nunca a cor da série.
+   - Animação de entrada só com data-animate e sem prefers-reduced-motion: reduce. */
+@layer eds.components {
+  .eds-chart {
+    --_chart-series: var(--eds-chart-1);
+
+    container-type: inline-size;
+    display: grid;
+    gap: var(--eds-space-3);
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+    color: var(--eds-color-text-primary);
+    font-size: var(--eds-font-size-small);
+    line-height: var(--eds-line-height-small);
+    grid-template-areas:
+      'header'
+      'legend'
+      'plot'
+      'actions'
+      'table'
+      'status';
+  }
+
+  .eds-chart-header {
+    grid-area: header;
+    display: flex;
+    flex-direction: column;
+    gap: var(--eds-space-0-5);
+    min-inline-size: 0;
+  }
+
+  .eds-chart-title {
+    color: var(--eds-color-text-primary);
+    font-size: var(--eds-font-size-label);
+    line-height: var(--eds-line-height-label);
+    font-weight: var(--eds-font-weight-semibold);
+  }
+
+  .eds-chart-description {
+    color: var(--eds-color-text-secondary);
+  }
+
+  /* ---- Séries ---- */
+  .eds-chart-s1 {
+    --_c: var(--eds-chart-1);
+  }
+  .eds-chart-s2 {
+    --_c: var(--eds-chart-2);
+  }
+  .eds-chart-s3 {
+    --_c: var(--eds-chart-3);
+  }
+  .eds-chart-s4 {
+    --_c: var(--eds-chart-4);
+  }
+  .eds-chart-s5 {
+    --_c: var(--eds-chart-5);
+  }
+  .eds-chart-s6 {
+    --_c: var(--eds-chart-6);
+  }
+  .eds-chart-s7 {
+    --_c: var(--eds-chart-7);
+  }
+  .eds-chart-s8 {
+    --_c: var(--eds-chart-8);
+  }
+
+  /* "Outros" (rosca com mais de 8 fatias): neutro, nunca uma nona cor. */
+  .eds-chart-s-other {
+    --_c: var(--eds-color-text-muted);
+  }
+
+  /* ---- Legenda ---- */
+  .eds-chart-legend {
+    grid-area: legend;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--eds-space-1) var(--eds-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--eds-color-text-secondary);
+
+    & > li {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--eds-space-2);
+    }
+  }
+
+  .eds-chart-legend-value {
+    color: var(--eds-color-text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .eds-chart-key {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+    overflow: visible;
+  }
+
+  /* ---- Área do gráfico ---- */
+  .eds-chart-plot {
+    grid-area: plot;
+    position: relative;
+    min-inline-size: 0;
+    border-radius: var(--eds-radius-sm);
+
+    &:focus-visible {
+      outline: var(--eds-focus-ring-width) solid var(--eds-color-focus-ring);
+      outline-offset: var(--eds-focus-ring-offset);
+    }
+  }
+
+  .eds-chart-svg {
+    display: block;
+    inline-size: 100%;
+    overflow: visible;
+    font-family: inherit;
+    font-size: var(--eds-font-size-small);
+  }
+
+  .eds-chart[data-type='sparkline'] {
+    display: inline-grid;
+    inline-size: auto;
+    vertical-align: middle;
+    gap: 0;
+    grid-template-areas: 'plot' 'table' 'status';
+  }
+
+  .eds-chart[data-type='sparkline'] .eds-chart-plot {
+    border-radius: 0;
+  }
+
+  /* Texto do SVG: sempre em tokens de texto. */
+  .eds-chart-axis-label,
+  .eds-chart-tick {
+    fill: var(--eds-color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .eds-chart-direct-label,
+  .eds-chart-value-label,
+  .eds-chart-center-value {
+    fill: var(--eds-color-text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .eds-chart-direct-label {
+    font-weight: var(--eds-font-weight-medium);
+  }
+
+  .eds-chart-center-value {
+    font-size: var(--eds-font-size-h3);
+    font-weight: var(--eds-font-weight-semibold);
+  }
+
+  .eds-chart-center-label {
+    fill: var(--eds-color-text-secondary);
+  }
+
+  .eds-chart-grid {
+    stroke: var(--eds-chart-grid);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+  }
+
+  .eds-chart-baseline {
+    stroke: var(--eds-color-border-strong);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+  }
+
+  /* ---- Marcas ---- */
+  .eds-chart-bar,
+  .eds-chart-swatch {
+    fill: var(--_c);
+    stroke: var(--eds-chart-ring);
+    stroke-width: 1;
+  }
+
+  /* Folga de 2px entre fatias: o anel de superfície cobre 1px de cada lado. */
+  .eds-chart-slice {
+    fill: var(--_c);
+    stroke: var(--eds-chart-ring);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+
+  .eds-chart-area-fill {
+    fill: var(--_c);
+    fill-opacity: 0.2;
+    stroke: none;
+  }
+
+  .eds-chart-area-fill[data-stacked] {
+    fill-opacity: 0.85;
+    stroke: var(--eds-chart-ring);
+    stroke-width: 1;
+  }
+
+  .eds-chart-line {
+    fill: none;
+    stroke: var(--_c);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .eds-chart-marker {
+    fill: var(--_c);
+    stroke: var(--eds-chart-ring);
+    stroke-width: 2;
+    paint-order: stroke;
+  }
+
+  /* O preenchimento (url(#padrão)) vem do atributo fill do SVG. */
+  .eds-chart-texture {
+    display: none;
+    pointer-events: none;
+  }
+
+  .eds-chart-pattern-line {
+    stroke: var(--eds-chart-ring);
+    stroke-width: 1.5;
+    fill: none;
+  }
+
+  .eds-chart-pattern-dot {
+    fill: var(--eds-chart-ring);
+  }
+
+  .eds-chart-cursor {
+    display: none;
+    pointer-events: none;
+  }
+
+  .eds-chart-cursor[data-kind='band'] {
+    fill: var(--eds-color-bg-subtle);
+  }
+
+  .eds-chart-cursor[data-kind='line'] {
+    stroke: var(--eds-color-border-strong);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+
+  .eds-chart-cursor[data-visible] {
+    display: block;
+  }
+
+  /* Marca em foco (teclado) ou sob o ponteiro. */
+  .eds-chart :is(svg [data-active]) {
+    stroke: var(--eds-color-text-primary);
+    stroke-width: 2;
+  }
+
+  .eds-chart-marker[data-active] {
+    stroke: var(--eds-color-text-primary);
+  }
+
+  .eds-chart-marker[hidden] {
+    display: none;
+  }
+
+  /* ---- Dica de valor ---- */
+  .eds-chart-tooltip {
+    position: absolute;
+    /* Posição escrita pelo JS (px dentro da área do gráfico). */
+    inset-block-start: var(--_chart-tip-y, 0);
+    inset-inline-start: var(--_chart-tip-x, 0);
+    z-index: var(--eds-z-dropdown);
+    min-inline-size: 8rem;
+    max-inline-size: min(18rem, 100%);
+    padding: var(--eds-space-2) var(--eds-space-3);
+    border: var(--eds-border-width) solid var(--eds-color-border-default);
+    border-radius: var(--eds-radius-md);
+    background: var(--eds-color-bg-surface);
+    box-shadow: var(--eds-shadow-md);
+    color: var(--eds-color-text-primary);
+    pointer-events: none;
+  }
+
+  .eds-chart-tooltip[hidden] {
+    display: none;
+  }
+
+  .eds-chart-tooltip-title {
+    margin: 0 0 var(--eds-space-1);
+    font-weight: var(--eds-font-weight-semibold);
+  }
+
+  .eds-chart-tooltip-rows {
+    display: grid;
+    gap: var(--eds-space-0-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & > li {
+      display: flex;
+      align-items: center;
+      gap: var(--eds-space-2);
+    }
+
+    & > li[data-active] {
+      font-weight: var(--eds-font-weight-semibold);
+    }
+  }
+
+  .eds-chart-tooltip-value {
+    margin-inline-start: auto;
+    padding-inline-start: var(--eds-space-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- Tabela alternativa ---- */
+  .eds-chart-actions {
+    grid-area: actions;
+    margin: 0;
+  }
+
+  .eds-chart-table {
+    grid-area: table;
+    min-inline-size: 0;
+  }
+
+  .eds-chart-table[hidden] {
+    display: none;
+  }
+
+  .eds-chart-table .eds-table {
+    --_table-min-inline-size: 0;
+  }
+
+  .eds-chart-empty {
+    margin: 0;
+    padding: var(--eds-space-6) var(--eds-space-4);
+    color: var(--eds-color-text-secondary);
+    text-align: center;
+  }
+
+  .eds-chart-status {
+    grid-area: status;
+    margin: 0;
+  }
+
+  /* ---- Rosca: legenda ao lado quando há largura ---- */
+  @container (min-width: 36rem) {
+    .eds-chart[data-type='donut'] {
+      grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem);
+      grid-template-areas:
+        'header header'
+        'plot legend'
+        'actions actions'
+        'table table'
+        'status status';
+      align-items: center;
+    }
+
+    .eds-chart[data-type='donut'] .eds-chart-legend {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: var(--eds-space-2);
+
+      & > li {
+        justify-content: space-between;
+      }
+    }
+  }
+
+  /* ---- Texturas e tracejados por série: cor nunca sozinha ---- */
+  .eds-chart[data-patterns] .eds-chart-texture,
+  .eds-chart[data-patterns] .eds-chart-key-texture {
+    display: inline;
+  }
+
+  .eds-chart[data-patterns] .eds-chart-line[data-dash='1'] {
+    stroke-dasharray: 8 4;
+  }
+
+  .eds-chart[data-patterns] .eds-chart-line[data-dash='2'] {
+    stroke-dasharray: 2 4;
+  }
+
+  .eds-chart[data-patterns] .eds-chart-line[data-dash='3'] {
+    stroke-dasharray: 10 4 2 4;
+  }
+
+  @media (prefers-contrast: more) {
+    .eds-chart .eds-chart-texture,
+    .eds-chart .eds-chart-key-texture {
+      display: inline;
+    }
+  }
+
+  /* Cores de sistema: as séries se distinguem por textura, formato do marcador e tracejado. */
+  @media (forced-colors: active) {
+    .eds-chart .eds-chart-bar,
+    .eds-chart .eds-chart-slice,
+    .eds-chart .eds-chart-swatch,
+    .eds-chart .eds-chart-marker {
+      fill: CanvasText;
+      stroke: Canvas;
+    }
+
+    .eds-chart .eds-chart-area-fill {
+      fill: CanvasText;
+      fill-opacity: 0.25;
+    }
+
+    .eds-chart .eds-chart-line {
+      stroke: CanvasText;
+    }
+
+    .eds-chart .eds-chart-pattern-line {
+      stroke: Canvas;
+    }
+
+    .eds-chart .eds-chart-pattern-dot {
+      fill: Canvas;
+    }
+
+    .eds-chart .eds-chart-texture,
+    .eds-chart .eds-chart-key-texture {
+      display: inline;
+    }
+
+    .eds-chart .eds-chart-line[data-dash='1'] {
+      stroke-dasharray: 8 4;
+    }
+
+    .eds-chart .eds-chart-line[data-dash='2'] {
+      stroke-dasharray: 2 4;
+    }
+
+    .eds-chart .eds-chart-line[data-dash='3'] {
+      stroke-dasharray: 10 4 2 4;
+    }
+
+    .eds-chart .eds-chart-tick,
+    .eds-chart .eds-chart-axis-label,
+    .eds-chart .eds-chart-direct-label,
+    .eds-chart .eds-chart-value-label,
+    .eds-chart .eds-chart-center-value,
+    .eds-chart .eds-chart-center-label {
+      fill: CanvasText;
+    }
+
+    .eds-chart .eds-chart-grid {
+      stroke: GrayText;
+    }
+
+    .eds-chart .eds-chart-baseline {
+      stroke: CanvasText;
+    }
+
+    .eds-chart [data-active] {
+      stroke: Highlight;
+      stroke-width: 3;
+    }
+
+    .eds-chart .eds-chart-tooltip {
+      border-color: CanvasText;
+    }
+  }
+
+  /* Entrada: só na primeira renderização e sem reduced-motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    .eds-chart[data-animate]
+      :is(.eds-chart-bar, .eds-chart-slice, .eds-chart-area-fill, .eds-chart-line) {
+      animation: eds-chart-in var(--eds-motion-duration-slow) var(--eds-motion-easing-standard) both;
+    }
+  }
+
+  @keyframes eds-chart-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media print {
+    .eds-chart .eds-chart-actions {
+      display: none;
+    }
+  }
+}

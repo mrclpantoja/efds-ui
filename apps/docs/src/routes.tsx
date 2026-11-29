@@ -69,6 +69,10 @@ import SelectPage from './pages/componentes/Select';
 import SidebarPage from './pages/componentes/Sidebar';
 import SortablePage from './pages/componentes/Sortable';
 import TableAvancadaPage from './pages/componentes/TableAvancada';
+import KanbanPage from './pages/componentes/Kanban';
+import DataGridPage from './pages/componentes/DataGrid';
+import ChartsPage from './pages/componentes/Charts';
+import UsoComVuePage from './pages/comecar/UsoComVue';
 import SkeletonPage from './pages/componentes/Skeleton';
 import SpinnerPage from './pages/componentes/Spinner';
 import SwitchPage from './pages/componentes/Switch';
@@ -241,6 +245,8 @@ const componentCategory: Record<string, SectionId> = {
     [
       'table',
       'table-avancada',
+      'datagrid',
+      'graficos',
       'filter-bar',
       'stat',
       'description-list',
@@ -251,6 +257,7 @@ const componentCategory: Record<string, SectionId> = {
       'avatar',
       'tree',
       'sortable',
+      'kanban',
     ].map((s) => [s, 'dados']),
   ),
   ...Object.fromEntries(['image', 'gallery', 'image-cropper'].map((s) => [s, 'midia'])),
@@ -272,6 +279,9 @@ const experimentalComponents: ReadonlySet<string> = new Set([
   'sortable',
   'lookup',
   'table-avancada',
+  'datagrid',
+  'graficos',
+  'kanban',
   'file-viewer',
   'files',
 ]);
@@ -289,6 +299,12 @@ const allRoutes: readonly DocRoute[] = [
   { path: '/comecar/instalacao', title: 'Instalação', section: 'comecar', page: Instalacao },
   { path: '/comecar/uso-com-html', title: 'Uso com HTML', section: 'comecar', page: UsoComHtml },
   { path: '/comecar/uso-com-react', title: 'Uso com React', section: 'comecar', page: UsoComReact },
+  {
+    path: '/comecar/uso-com-vue',
+    title: 'Uso com Vue',
+    section: 'comecar',
+    page: UsoComVuePage,
+  },
   {
     path: '/comecar/comportamento',
     title: 'Comportamento (JS)',
@@ -526,6 +542,19 @@ const allRoutes: readonly DocRoute[] = [
   { path: '/componentes/spinner', title: 'Spinner', section: 'componentes', page: SpinnerPage },
   { path: '/componentes/switch', title: 'Switch', section: 'componentes', page: SwitchPage },
   { path: '/componentes/table', title: 'Table', section: 'componentes', page: TablePage },
+  { path: '/componentes/kanban', title: 'Kanban', section: 'componentes', page: KanbanPage },
+  {
+    path: '/componentes/datagrid',
+    title: 'DataGrid',
+    section: 'componentes',
+    page: DataGridPage,
+  },
+  {
+    path: '/componentes/graficos',
+    title: 'Gráficos',
+    section: 'componentes',
+    page: ChartsPage,
+  },
   {
     path: '/componentes/table-avancada',
     title: 'Table avançada',

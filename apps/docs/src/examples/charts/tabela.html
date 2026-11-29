@@ -1,0 +1,44 @@
+<!-- Melhoria progressiva: a <table> é o conteúdo sem JavaScript. Com o script ela vira o gráfico (título pela
+     <caption>) e a tabela passa a ser a alternativa do botão "Ver dados em tabela". td[data-value] vence o
+     texto. Ao destruir o gráfico, a tabela original volta. -->
+<figure
+  data-eds-chart="bar"
+  data-eds-chart-percent
+  data-eds-chart-max="1"
+  data-eds-chart-description="Dados fictícios."
+>
+  <table class="eds-table">
+    <caption>
+      Execução do orçamento por área
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Área</th>
+        <th scope="col">Empenhado</th>
+        <th scope="col">Pago</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">Saúde</th>
+        <td data-value="0.92">92%</td>
+        <td data-value="0.81">81%</td>
+      </tr>
+      <tr>
+        <th scope="row">Educação</th>
+        <td data-value="0.88">88%</td>
+        <td data-value="0.79">79%</td>
+      </tr>
+      <tr>
+        <th scope="row">Obras</th>
+        <td data-value="0.64">64%</td>
+        <td data-value="0.47">47%</td>
+      </tr>
+      <tr>
+        <th scope="row">Cultura</th>
+        <td data-value="0.51">51%</td>
+        <td data-value="0.38">38%</td>
+      </tr>
+    </tbody>
+  </table>
+</figure>

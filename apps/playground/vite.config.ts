@@ -45,6 +45,10 @@ export default defineConfig({
         replacement: fromSource('../../packages/behavior/src/fields-entry.ts'),
       },
       {
+        find: '@efds-ui/behavior/locale/pt-PT',
+        replacement: fromSource('../../packages/behavior/src/locale-pt-PT-entry.ts'),
+      },
+      {
         find: '@efds-ui/behavior/format',
         replacement: fromSource('../../packages/behavior/src/format-entry.ts'),
       },

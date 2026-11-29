@@ -1,4 +1,4 @@
-import { format, getLocale, getMessages } from './config';
+import { defaultCurrency, format, getLocale, getMessages } from './config';
 import { parseDate, parseNumber, type FilterValue } from './data';
 
 /** Tipo da coluna para exibir o valor do filtro (os mesmos de `th[data-type]` do exportador). */
@@ -9,7 +9,7 @@ export interface DescribeFilterOptions {
   type?: FilterTextType;
   /** Locale da formatação. Padrão: o do `configure` (`pt-BR`). */
   locale?: string;
-  /** Moeda de `currency`. Padrão: `BRL`. */
+  /** Moeda de `currency`. Padrão: `BRL` (`EUR` no locale pt-PT). */
   currency?: string;
 }
 
@@ -25,8 +25,9 @@ export function describeColumnFilter(
   const m = getMessages();
   if (typeof filter === 'string') return filter;
   if (Array.isArray(filter)) return filter.join(', ');
-  const { type, currency = 'BRL' } = options;
+  const { type } = options;
   const locale = options.locale ?? getLocale();
+  const currency = options.currency ?? defaultCurrency(locale);
   const show = (bound: string | undefined): string => {
     const raw = bound ?? '';
     if (raw === '' || type === undefined) return raw;

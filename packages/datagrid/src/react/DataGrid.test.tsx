@@ -1,0 +1,118 @@
+import { act, render } from '@testing-library/react';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { DataGrid } from './DataGrid';
+import type { DataGridColumn, SortCriterion } from '../types';
+
+const columns: DataGridColumn[] = [
+  { key: 'nome', label: 'Nome', editable: true },
+  { key: 'valor', label: 'Valor', type: 'number' },
+];
+const rows = Array.from({ length: 200 }, (_, i) => ({
+  id: i + 1,
+  nome: `Pessoa ${i + 1}`,
+  valor: i,
+}));
+
+const press = (target: Element, key: string, init: KeyboardEventInit = {}) =>
+  act(() => {
+    target.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+    );
+  });
+
+describe('<DataGrid>', () => {
+  it('monta o grid com nome e virtualiza as linhas', () => {
+    const { container } = render(<DataGrid columns={columns} rows={rows} label="Pessoas" />);
+    const grid = container.querySelector('[role="grid"]');
+    expect(grid).toHaveAccessibleName('Pessoas');
+    expect(grid).toHaveAttribute('aria-rowcount', '201');
+    expect(container.querySelectorAll('.eds-datagrid-body [role="row"]').length).toBeLessThan(40);
+    expect(container.firstElementChild).toHaveClass('eds-datagrid');
+  });
+
+  it('repassa className e atributos ao elemento raiz', () => {
+    const { container } = render(
+      <DataGrid columns={columns} rows={rows} className="minha" data-testid="g" />,
+    );
+    expect(container.firstElementChild).toHaveClass('minha');
+    expect(container.firstElementChild).toHaveAttribute('data-testid', 'g');
+  });
+
+  it('onSortChange dispara e a ordenação controlada é aplicada', () => {
+    const seen: SortCriterion[][] = [];
+    function Host() {
+      const [sort, setSort] = useState<SortCriterion[]>([
+        { key: 'valor', direction: 'descending' },
+      ]);
+      return (
+        <DataGrid
+          columns={columns}
+          rows={rows}
+          sort={sort}
+          onSortChange={(next) => {
+            seen.push(next);
+            setSort(next);
+          }}
+        />
+      );
+    }
+    const { container } = render(<Host />);
+    const first = container.querySelector('.eds-datagrid-body [data-col="1"]');
+    expect(first?.textContent).toBe('199');
+    const head = container.querySelector('.eds-datagrid-head [data-key="nome"]') as Element;
+    press(head, 'Enter');
+    expect(seen.at(-1)).toEqual([{ key: 'nome', direction: 'ascending' }]);
+    expect(head).toHaveAttribute('aria-sort');
+  });
+
+  it('seleção controlada e onSelectedIdsChange', () => {
+    const onChange = vi.fn();
+    const { container, rerender } = render(
+      <DataGrid
+        columns={columns}
+        rows={rows}
+        selectable
+        selectedIds={['3']}
+        onSelectedIdsChange={onChange}
+      />,
+    );
+    expect(container.querySelector('[data-index="2"]')).toHaveAttribute('aria-selected', 'true');
+    (container.querySelector('[data-index="0"] input') as HTMLInputElement).click();
+    expect(onChange).toHaveBeenLastCalledWith(expect.arrayContaining(['1', '3']));
+    rerender(
+      <DataGrid
+        columns={columns}
+        rows={rows}
+        selectable
+        selectedIds={[]}
+        onSelectedIdsChange={onChange}
+      />,
+    );
+    expect(container.querySelector('[data-index="2"]')).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('trocar rows atualiza a grade; onCellEdit devolvendo false recusa', () => {
+    const { container, rerender } = render(
+      <DataGrid columns={columns} rows={rows} onCellEdit={() => false} />,
+    );
+    rerender(<DataGrid columns={columns} rows={rows.slice(0, 5)} onCellEdit={() => false} />);
+    expect(container.querySelectorAll('.eds-datagrid-body [role="row"]')).toHaveLength(5);
+    const cell = container.querySelector('[data-index="0"] [data-col="0"]') as HTMLElement;
+    cell.focus();
+    press(cell, 'Enter');
+    const input = cell.querySelector('input') as HTMLInputElement;
+    input.value = 'Outro';
+    press(input, 'Enter');
+    expect(container.querySelector('[data-index="0"] [data-col="0"]')?.textContent).toBe(
+      'Pessoa 1',
+    );
+  });
+
+  it('desmonta limpando listeners e o conteúdo', () => {
+    const { container, unmount } = render(<DataGrid columns={columns} rows={rows} />);
+    const host = container.firstElementChild as HTMLElement;
+    unmount();
+    expect(host.querySelector('[role="grid"]')).toBeNull();
+  });
+});

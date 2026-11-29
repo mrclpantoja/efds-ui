@@ -309,6 +309,16 @@ export type {
   SortableOrientation,
   SortableTexts,
 } from './components/Sortable';
+export { Kanban, KanbanCard, KanbanColumn } from './components/Kanban';
+export type {
+  KanbanProps,
+  KanbanCardData,
+  KanbanColumnData,
+  KanbanChange,
+  KanbanTexts,
+  KanbanCardProps,
+  KanbanColumnProps,
+} from './components/Kanban';
 export { Tree } from './components/Tree';
 export type { TreeProps, TreeNodeData, TreeChange, TreeAction, TreeTexts } from './components/Tree';
 export { ToastProvider, useToast } from './components/Toast';
@@ -338,8 +348,10 @@ export type {
 } from '@efds-ui/behavior/export';
 
 // Locale
-export { LocaleProvider, useLocale } from './components/Locale';
-export type { LocaleProviderProps } from './components/Locale';
+export { LocaleProvider, useLocale, useLocaleTexts } from './components/Locale';
+export type { LocaleProviderProps, LocaleTexts } from './components/Locale';
+// Português europeu (experimental, revisão por falante nativo pendente)
+export { textsPtPT, LOCALE_PT_PT } from './locale/pt-PT';
 
 // Campos: InputGroup, senha, OTP, número, lookup
 export { InputGroup } from './components/InputGroup';

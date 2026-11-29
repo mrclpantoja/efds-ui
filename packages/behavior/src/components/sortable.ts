@@ -31,6 +31,12 @@ interface Grab {
 /** Só um item pode estar "pego" por teclado de cada vez, em qualquer contêiner do grupo. */
 let grab: Grab | null = null;
 
+/** Dentro de um Kanban as falas citam a coluna ("Movido para Em andamento, posição 2 de 5"). */
+const droppedText = (to: Element): string =>
+  to.closest('[data-eds-kanban]') ? getMessages().kanbanDropped : getMessages().sortableDropped;
+const movedListText = (to: Element): string =>
+  to.closest('[data-eds-kanban]') ? getMessages().kanbanMovedList : getMessages().sortableMovedList;
+
 const itemsOf = (container: HTMLElement): HTMLElement[] =>
   Array.from(container.children).filter((c): c is HTMLElement => c.matches(ITEM));
 
@@ -261,7 +267,7 @@ export const sortableBehavior: Behavior = {
       const toIndex = itemsOf(to).indexOf(g.item);
       const { pos, total, list } = position(g.item);
       clearGrab(g);
-      g.say(format(getMessages().sortableDropped, { label: itemLabel(g.item), pos, total, list }));
+      g.say(format(droppedText(to), { label: itemLabel(g.item), pos, total, list }));
       if (to !== g.from || toIndex !== g.fromIndex) {
         emitSort(g.item, g.from, to, g.fromIndex, toIndex);
       }
@@ -374,7 +380,7 @@ export const sortableBehavior: Behavior = {
           return;
         }
         relocate(g, next, index);
-        g.say(format(getMessages().sortableMovedList, position(item)));
+        g.say(format(movedListText(next), position(item)));
         return;
       }
       if (along !== 0 || jump !== null) {
@@ -501,9 +507,7 @@ export const sortableBehavior: Behavior = {
         if (from !== to) syncInputs(from);
         if (hadFocus) (handleOf(source) ?? source).focus();
         const { pos, total, list } = position(source);
-        announce(
-          format(getMessages().sortableDropped, { label: itemLabel(source), pos, total, list }),
-        );
+        announce(format(droppedText(to), { label: itemLabel(source), pos, total, list }));
         if (to !== from || toIndex !== fromIndex) emitSort(source, from, to, fromIndex, toIndex);
         origin = null;
       },

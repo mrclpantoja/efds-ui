@@ -45,6 +45,23 @@ const react = `import { LocaleProvider, DatePicker, CommandPalette } from '@efds
   <CommandPalette items={items} texts={{ title: 'Command palette', search: 'Search' }} />
 </LocaleProvider>`;
 
+const htmlPtPT = `<script type="module">
+  import { messagesPtPT, LOCALE_PT_PT } from 'https://cdn.jsdelivr.net/npm/@efds-ui/behavior@<versão>/dist/locale-pt-PT-entry.js';
+
+  window.addEventListener('DOMContentLoaded', () => {
+    // Com o eds-behavior.js carregado em modo manual (data-eds-manual):
+    EDS.configure({ locale: LOCALE_PT_PT, messages: messagesPtPT });
+    EDS.init();
+  });
+</script>`;
+
+const reactPtPT = `import { LocaleProvider, Kanban, textsPtPT, LOCALE_PT_PT } from '@efds-ui/react';
+
+<LocaleProvider locale={LOCALE_PT_PT} texts={textsPtPT}>
+  {/* Intl em pt-PT (euro como moeda padrão) e textos de Sortable, Kanban e Gestor de ficheiros */}
+  <Kanban columns={colunas} onChange={setColunas} />
+</LocaleProvider>`;
+
 export default function Idiomas() {
   const [query, setQuery] = useState('');
   const entries = useMemo(
@@ -65,7 +82,7 @@ export default function Idiomas() {
       </p>
 
       <Section title="O que foi decidido">
-        <Alert tone="info" title="Sem pacotes de idioma por enquanto">
+        <Alert tone="info" title="Sem pacotes de inglês e espanhol por enquanto">
           <p>
             O pacote não traz mensagens em inglês ou espanhol. São mais de duzentas chaves no{' '}
             <code>@efds-ui/behavior</code> e outros textos espalhados pelos componentes React;
@@ -75,9 +92,45 @@ export default function Idiomas() {
             já segue o locale: nomes de mês e de dia (Date Picker, Agenda), ordem de texto da Table,
             datas e números da exportação e o <code>/Lang</code> do PDF. Pacotes opcionais{' '}
             <code>locales/en</code> e <code>locales/es</code> poderão entrar depois sem inflar o
-            bundle principal (seriam entradas separadas).
+            bundle principal, como já é o caso do pt-PT experimental (entrada separada).
           </p>
         </Alert>
+      </Section>
+
+      <Section title="Português europeu (pt-PT), experimental">
+        <Alert tone="warning" title="Revisão por falante nativo pendente">
+          <p>
+            O conjunto pt-PT foi escrito sem revisão de um falante nativo e está marcado como
+            experimental. Ele usa o registo europeu (ecrã, ficheiro, guardar, eliminar,
+            palavra-passe, carregar, descarregar, &quot;A carregar…&quot;) e só traz as chaves que
+            diferem do pt-BR; as demais seguem em pt-BR, que já serve ao registo europeu. Revise
+            antes de usar em produção.
+          </p>
+        </Alert>
+        <p>
+          O locale <code>pt-PT</code> também troca a <strong>moeda padrão para o euro</strong> nos
+          formatadores (<code>formatCurrency</code> e{' '}
+          <code>data-eds-format=&quot;currency&quot;</code>
+          ), no chip do filtro por coluna e nas exportações (valor seguido de &quot;€&quot;, e o
+          formato do Excel acompanha). Uma moeda escolhida pelo autor vence o padrão, e o pt-BR
+          segue em real. As datas continuam dd/mm/aaaa. Limitações: os validadores (CPF, CNPJ, CEP,
+          telefone com DDD) continuam sendo os brasileiros (só a redação das mensagens muda) e a
+          máscara <code>moeda</code> mantém o prefixo configurável (
+          <code>data-eds-mask-prefix</code>
+          ).
+        </p>
+        <CodeBlock
+          code={htmlPtPT}
+          label="Código HTML: configurar pt-PT (módulo ES de @efds-ui/behavior/locale/pt-PT)"
+        />
+        <p>
+          No React, <code>textsPtPT</code> cobre{' '}
+          <strong>Sortable, Kanban e Gestor de ficheiros</strong>; os demais componentes seguem em
+          pt-BR até terem o seu <code>texts</code> traduzido (troque pela prop <code>texts</code> de
+          cada um). O <code>LocaleProvider</code> entrega o conjunto à subárvore e a prop{' '}
+          <code>texts</code> do componente continua vencendo.
+        </p>
+        <CodeBlock code={reactPtPT} label="Código React: LocaleProvider com textsPtPT" />
       </Section>
 
       <Section title="HTML puro">

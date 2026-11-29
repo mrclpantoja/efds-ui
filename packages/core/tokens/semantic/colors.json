@@ -40,5 +40,16 @@
   "color-status-danger": "{danger-500}",
   "color-status-danger-subtle": "{danger-50}",
   "color-status-danger-text": "{danger-700}",
-  "color-focus-ring": "{accent-500}"
+  "color-focus-ring": "{accent-500}",
+  "chart-1": "#2a78d6",
+  "chart-2": "#d9531e",
+  "chart-3": "#0f8f66",
+  "chart-4": "#a87000",
+  "chart-5": "#cf4a7e",
+  "chart-6": "#2f8a00",
+  "chart-7": "#6250d6",
+  "chart-8": "#d03b3b",
+  "chart-grid": "{color-border-default}",
+  "chart-axis": "{color-text-muted}",
+  "chart-ring": "{color-bg-surface}"
 }

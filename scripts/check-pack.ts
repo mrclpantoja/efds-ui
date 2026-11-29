@@ -14,11 +14,23 @@ import process from 'node:process';
 import { checkIife, checkTarball, formatSize, type PackManifest } from './pack/check.ts';
 
 const root = join(import.meta.dirname, '..');
-const PACKAGES = ['core', 'themes', 'react', 'icons', 'behavior', 'editor'];
+const PACKAGES = [
+  'core',
+  'themes',
+  'react',
+  'icons',
+  'behavior',
+  'editor',
+  'charts',
+  'datagrid',
+  'vue',
+];
 /** Arquivos que o tarball precisa ter além dos alvos do manifest. */
 const REQUIRED: Record<string, string[]> = {
   behavior: ['dist/eds-behavior.js'],
   editor: ['dist/eds-editor.js'],
+  charts: ['dist/eds-charts.js'],
+  datagrid: ['dist/eds-datagrid.js'],
 };
 /** Versão esperada: a do core (todos os pacotes sobem juntos). */
 const EXPECTED_VERSION = (
@@ -89,6 +101,17 @@ try {
     if (pkg === 'editor') {
       problems.push(
         ...checkIife(readFileSync(join(base, 'dist', 'eds-editor.js'), 'utf8'), 'EDSEditor'),
+      );
+    }
+
+    if (pkg === 'charts') {
+      problems.push(
+        ...checkIife(readFileSync(join(base, 'dist', 'eds-charts.js'), 'utf8'), 'EDSCharts'),
+      );
+    }
+    if (pkg === 'datagrid') {
+      problems.push(
+        ...checkIife(readFileSync(join(base, 'dist', 'eds-datagrid.js'), 'utf8'), 'EDSDataGrid'),
       );
     }
 

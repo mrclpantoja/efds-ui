@@ -1,0 +1,396 @@
+import { Alert } from '@efds-ui/react';
+import { ClassTable } from '../../components/ClassTable';
+import { CodeBlock } from '../../components/CodeBlock';
+import { Example } from '../../components/Example';
+import { PropsTable } from '../../components/PropsTable';
+import { Section } from '../../components/Section';
+import { UseCases } from '../../components/UseCases';
+import Basico from '../../examples/datagrid/basico';
+import basicoHtml from '../../examples/datagrid/basico.html?raw';
+import basicoSource from '../../examples/datagrid/basico.tsx?raw';
+import Edicao from '../../examples/datagrid/edicao';
+import edicaoHtml from '../../examples/datagrid/edicao.html?raw';
+import edicaoSource from '../../examples/datagrid/edicao.tsx?raw';
+import Remoto from '../../examples/datagrid/remoto';
+import remotoSource from '../../examples/datagrid/remoto.tsx?raw';
+import { VERSION, cdn, cssTag, scriptTag as scriptTag_ } from '../../cdn';
+
+const scriptTag = `${cssTag(cdn.coreCss)}
+${scriptTag_(cdn.behavior)}
+<script src="https://cdn.jsdelivr.net/npm/@efds-ui/datagrid@${VERSION}/dist/eds-datagrid.js" defer></script>`;
+
+const scriptApi = `const grid = EDS.datagrid.createDataGrid(document.getElementById('pedidos'), {
+  columns: [
+    { key: 'id', label: 'Pedido', pin: 'start' },
+    { key: 'total', label: 'Total', type: 'currency', editable: true },
+  ],
+  data: linhas,              // modo local; ou source: '/api/pedidos' | (consulta, sinal) => Promise
+  rowId: 'id',
+  selectable: true,
+});
+grid.setData(novasLinhas);   // troca as linhas
+grid.refresh();              // remoto: descarta e pede de novo
+grid.getSelection();         // ids selecionados
+grid.export('xlsx');         // colunas visíveis e linhas da vista
+grid.destroy();`;
+
+const contrato = `GET /api/pedidos?page=2&size=100&sort=cliente,-total&q=ana&filter[situacao]=pago
+→ { "rows": [ … ], "total": 50000 }`;
+
+export default function DataGridPage() {
+  return (
+    <>
+      <p className="eds-text-body-lg docs-muted">
+        Grade de dados por <strong>dados</strong> (não por DOM existente) para milhares de linhas:{' '}
+        <strong>virtualiza as linhas</strong> (só as visíveis existem no DOM), mantém o cabeçalho e
+        colunas fixos e segue o padrão <strong>APG Grid</strong> (<code>role="grid"</code>,
+        navegação célula a célula). Soma ordenação múltipla, filtro por coluna, redimensionar,
+        reordenar e ocultar colunas, seleção, edição na célula, exportação e uma fonte de dados
+        remota. Pacote à parte, <code>@efds-ui/datagrid</code> (MIT, sem dependência além do{' '}
+        <code>@efds-ui/behavior</code>).
+      </p>
+
+      <Alert tone="info" title="Experimental">
+        <p>
+          O DataGrid estreia como experimental: a API pode mudar em versão menor. Para tabelas
+          pequenas, com linhas já no HTML, a <a href="/componentes/table">Table</a> segue sendo a
+          escolha (menos JavaScript, funciona sem ele).
+        </p>
+      </Alert>
+
+      <UseCases
+        use={[
+          'Para listas grandes (milhares a dezenas de milhares de linhas) que não cabem inteiras no DOM.',
+          'Para grades de trabalho: navegação por teclado como planilha, edição na célula, seleção e exportação.',
+          'Para dados remotos carregados por blocos conforme o usuário rola, com ordenação e filtro no servidor.',
+        ]}
+        avoid={[
+          <>
+            Para poucas dezenas de linhas, ou conteúdo que precisa funcionar sem JavaScript: use a{' '}
+            <a href="/componentes/table">Table</a>.
+          </>,
+          'Para linhas de altura variável ou células com conteúdo rico (a altura da linha é uma só, a da densidade).',
+        ]}
+      />
+
+      <Section title="Exemplos">
+        <Example
+          title="10.000 linhas"
+          description="Só cerca de vinte linhas existem no DOM. Role, ordene (Enter no cabeçalho, Shift+Enter para somar um critério), filtre pelo ícone do cabeçalho ou com Alt+Seta para baixo, e use as setas, Home, End, PageUp e PageDown. No exemplo em HTML são só seis linhas, lidas do JSON da própria página."
+          html={basicoHtml}
+          react={{ Component: Basico, source: basicoSource }}
+        />
+        <Example
+          title="Fonte remota por blocos"
+          description="Cinquenta mil linhas num servidor simulado: a grade pede 100 por vez conforme a rolagem, mostra faixas nas linhas ainda não carregadas e cancela o pedido anterior quando a consulta muda (digite na busca)."
+          react={{ Component: Remoto, source: remotoSource }}
+        />
+        <Example
+          title="Edição na célula"
+          description="Enter ou F2 (ou duplo clique) edita; Enter grava, Esc cancela. A coluna Total valida o valor (erro mantém o editor aberto) e a Situação usa uma lista. A ordenação é controlada pelo React."
+          html={edicaoHtml}
+          react={{ Component: Edicao, source: edicaoSource }}
+        />
+      </Section>
+
+      <Section title="HTML puro">
+        <p>
+          Marque um <code>div</code> com <code>data-eds-datagrid</code>, coloque colunas e linhas
+          num <code>&lt;script type="application/json"&gt;</code> dentro dele e carregue o script.
+          Sem JavaScript sobra só o JSON (o DataGrid não tem versão sem script; para isso use a
+          Table).
+        </p>
+        <CodeBlock code={scriptTag} label="Código HTML: carregar o eds-datagrid.js" />
+        <p>
+          O <code>eds-datagrid.js</code> liga sozinho os elementos da página e expõe{' '}
+          <code>window.EDS.datagrid</code>, junto do <code>eds-behavior.js</code>, em qualquer
+          ordem. Com <code>data-eds-manual</code> na tag, ligue você mesmo:
+        </p>
+        <CodeBlock code={scriptApi} label="Código JavaScript: EDS.datagrid" />
+        <ClassTable
+          caption="Atributos do elemento"
+          headers={['Atributo', 'Efeito']}
+          rows={[
+            {
+              name: 'data-eds-datagrid',
+              effect: 'Liga a grade. Colunas e linhas vêm do JSON embutido.',
+            },
+            {
+              name: 'data-eds-source',
+              effect:
+                'URL do modo remoto (o JSON traz só as colunas). Contrato: ?page=&size=&sort=&q=&filter[x]= e resposta { rows, total }.',
+            },
+            { name: 'data-eds-label', effect: 'Nome acessível da grade.' },
+            { name: 'data-eds-selectable', effect: 'Mostra a coluna de seleção.' },
+            { name: 'data-eds-row-id', effect: 'Chave que identifica a linha (padrão id).' },
+            { name: 'data-eds-page-size', effect: 'Linhas por requisição no modo remoto (100).' },
+            {
+              name: 'data-eds-export',
+              effect:
+                'Botões de exportação na barra: csv, json, xlsx, pdf (separados por vírgula).',
+            },
+            {
+              name: 'data-eds-preferences',
+              effect: 'Chave do localStorage onde ficam larguras, ordem e colunas ocultas.',
+            },
+            {
+              name: 'data-eds-toolbar="false"',
+              effect: 'Esconde a barra (busca, colunas, exportar).',
+            },
+          ]}
+        />
+        <ClassTable
+          caption="Eventos (bubbles, no elemento)"
+          headers={['Evento', 'detail']}
+          rows={[
+            { name: 'eds:datagrid-sort', effect: '{ sort } depois de ordenar pelo usuário.' },
+            {
+              name: 'eds:datagrid-filter',
+              effect: '{ filters, search } depois de filtrar ou buscar.',
+            },
+            {
+              name: 'eds:datagrid-select-change',
+              effect: '{ selected: string[], total } com os ids selecionados.',
+            },
+            {
+              name: 'eds:datagrid-edit',
+              effect:
+                'Cancelável. { rowId, key, value, previous, row } antes de gravar a edição; preventDefault recusa.',
+            },
+            {
+              name: 'eds:datagrid-column-change',
+              effect: '{ action: resize | move | hide | show, key, … }.',
+            },
+            { name: 'eds:datagrid-load / -error', effect: 'Bloco remoto carregado / falha.' },
+          ]}
+        />
+        <p>
+          Os métodos que mudam o estado por código (<code>setSort</code>, <code>setFilters</code>,{' '}
+          <code>setSelection</code>, <code>setData</code>…) não disparam eventos: só a ação do
+          usuário dispara.
+        </p>
+      </Section>
+
+      <Section title="Fonte remota">
+        <p>
+          Com <code>source</code> (URL ou função) a grade não guarda todas as linhas: pede blocos de{' '}
+          <code>pageSize</code> conforme a rolagem, descarta o que carregou quando ordenação, filtro
+          ou busca mudam e cancela, por <code>AbortController</code>, o pedido que ficou velho.
+          Ordenar, filtrar e buscar passam a ser do servidor.
+        </p>
+        <CodeBlock code={contrato} label="Contrato da consulta (o mesmo da Table remota)" />
+        <p>
+          Sem <code>total</code> na resposta a grade soma enquanto o usuário rola e o{' '}
+          <code>aria-rowcount</code> vira <code>-1</code> (desconhecido). &quot;Selecionar
+          todas&quot;, a exportação e a contagem olham só as linhas já carregadas.
+        </p>
+      </Section>
+
+      <Section title="React">
+        <p>
+          Importe de <code>@efds-ui/datagrid/react</code>. O componente não tem estilo próprio:
+          monta as classes do core dentro do próprio elemento. Defina <code>columns</code> fora do
+          render (ou com <code>useMemo</code>).
+        </p>
+        <PropsTable
+          caption="Props de DataGrid"
+          rows={[
+            {
+              name: 'columns',
+              type: 'DataGridColumn[]',
+              required: true,
+              description:
+                'key, label, type (text, number, currency, percent, date), width, minWidth, sortable, filterable, resizable, hidden, pin (start | end), editable, editor (text | number | date | select), options, format, validate.',
+            },
+            {
+              name: 'rows',
+              type: 'readonly DataGridRow[]',
+              description: 'Linhas em memória (modo local). Trocar a identidade atualiza a grade.',
+            },
+            {
+              name: 'source',
+              type: 'string | (query, signal) => Promise<{ rows, total? }>',
+              description: 'Modo remoto. Trocar a fonte recria a grade.',
+            },
+            {
+              name: 'pageSize',
+              type: 'number',
+              default: '100',
+              description: 'Linhas por bloco remoto.',
+            },
+            {
+              name: 'rowId',
+              type: 'string | (row, index) => string',
+              description: 'Identifica a linha na seleção e nos eventos (padrão: id).',
+            },
+            { name: 'label', type: 'string', description: 'Nome acessível da grade.' },
+            {
+              name: 'selectable',
+              type: 'boolean',
+              default: 'false',
+              description: 'Coluna de seleção.',
+            },
+            {
+              name: 'toolbar',
+              type: 'boolean',
+              default: 'true',
+              description: 'Busca, colunas e exportação.',
+            },
+            {
+              name: 'exportFormats / exportOptions',
+              type: 'ExportFormat[] / ExportOptions',
+              description: 'Botões de exportação da barra e as opções do arquivo.',
+            },
+            {
+              name: 'sort / onSortChange',
+              type: 'SortCriterion[] / (sort) => void',
+              description: 'Ordenação controlada.',
+            },
+            {
+              name: 'filters / onFiltersChange',
+              type: 'Record<string, FilterValue> / (filters, search) => void',
+              description: 'Filtros por coluna controlados.',
+            },
+            {
+              name: 'selectedIds / onSelectedIdsChange',
+              type: 'string[] / (ids) => void',
+              description: 'Seleção controlada.',
+            },
+            {
+              name: 'onCellEdit',
+              type: '(detail) => void | false',
+              description: 'Edição confirmada; devolver false recusa a gravação.',
+            },
+            {
+              name: 'onColumnChange / onBlockLoad / onLoadError',
+              type: 'funções',
+              description: 'Redimensionar, mover, ocultar; bloco remoto carregado; falha de carga.',
+            },
+            {
+              name: 'rowHeight',
+              type: 'number',
+              description: 'Altura da linha em px (padrão: a da densidade).',
+            },
+            {
+              name: 'overscan',
+              type: 'number',
+              default: '6',
+              description: 'Linhas extras além da janela.',
+            },
+            {
+              name: 'locale / currency',
+              type: 'string',
+              default: "'pt-BR' / 'BRL'",
+              description: 'Formatação de datas e números.',
+            },
+            {
+              name: 'preferencesKey',
+              type: 'string',
+              description: 'Guarda larguras, ordem e colunas ocultas no localStorage.',
+            },
+            {
+              name: 'texts',
+              type: 'Partial<DataGridTexts>',
+              description: 'Todos os textos internos (padrão pt-BR).',
+            },
+            {
+              name: 'ref',
+              type: 'DataGridHandle',
+              description:
+                'setData, setColumns, refresh, setSort, setFilters, setSearch, getSelection, scrollToRow, focusCell, export.',
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="Teclado e acessibilidade">
+        <ul>
+          <li>
+            <strong>Padrão APG Grid:</strong> <code>role="grid"</code> com{' '}
+            <code>aria-rowcount</code> e <code>aria-colcount</code> (o total, mesmo com linhas fora
+            do DOM), e <code>aria-rowindex</code>/<code>aria-colindex</code> em cada linha e célula.
+            Um só tab stop (roving tabindex): Tab entra na célula ativa e Tab seguinte sai da grade.
+          </li>
+          <li>
+            <strong>Navegação:</strong> setas entre células (o cabeçalho é a primeira linha), Home e
+            End na linha, Ctrl+Home e Ctrl+End nas pontas da grade, PageUp e PageDown por página. A
+            linha ativa nunca sai do DOM, então o foco não se perde ao rolar.
+          </li>
+          <li>
+            <strong>Cabeçalho:</strong> Enter ou Espaço ordena (Shift soma um critério; o número da
+            ordem aparece e <code>aria-sort</code> marca a primária); Alt+Seta para baixo ou F4 abre
+            o filtro; Alt+Seta para os lados redimensiona (Shift = passo maior); Ctrl+Shift+Seta
+            reordena.
+          </li>
+          <li>
+            <strong>Seleção:</strong> Espaço na linha, Ctrl+A seleciona tudo, caixa de marcação no
+            cabeçalho com estado misto; <code>aria-selected</code> em cada linha.
+          </li>
+          <li>
+            <strong>Edição:</strong> Enter ou F2 abre o editor (nome &quot;Editar coluna&quot;),
+            Enter grava, Esc cancela e devolve o foco à célula. Valor inválido mantém o editor
+            aberto, <code>aria-invalid</code>, e a mensagem é anunciada.
+          </li>
+          <li>
+            <strong>Anúncios:</strong> contagem de linhas, ordenação (&quot;Ordenado por Valor,
+            decrescente&quot;), colunas exibidas ou ocultas, redimensionamento e edição, em região{' '}
+            <code>role="status"</code>. Estados vazio, carregando e erro (com &quot;Tentar de
+            novo&quot;) são visíveis na grade.
+          </li>
+          <li>
+            <strong>Reflow e foco:</strong> colunas fixas deixam de fixar quando passam de 60% da
+            largura; a rolagem reserva o espaço delas e do cabeçalho (WCAG 2.4.11). Cor nunca é o
+            único sinal: filtro ativo tem ponto, ordenação tem chevron e número.
+          </li>
+        </ul>
+        <p>
+          Limitações: reordenar colunas é só por teclado (sem arrastar); linhas de altura única; o
+          arrasto da borda de redimensionar não tem teste automatizado; leitor de tela e toque reais
+          ainda por validar.
+        </p>
+      </Section>
+
+      <Section title="Classes CSS">
+        <ClassTable
+          caption="Classes do DataGrid"
+          rows={[
+            {
+              name: '.eds-datagrid',
+              effect: 'Casca. Altura: --eds-datagrid-height (padrão 12 linhas).',
+            },
+            {
+              name: '.eds-datagrid-toolbar / -search / -count / -actions',
+              effect: 'Barra com busca, contagem e ações.',
+            },
+            {
+              name: '.eds-datagrid-viewport / -grid / -head / -body / -row / -cell',
+              effect: 'Estrutura da grade; role="grid" no -grid.',
+            },
+            {
+              name: '.eds-datagrid-hcell [aria-sort]',
+              effect: 'Célula do cabeçalho; aria-sort e data-sort-dir mostram a ordem.',
+            },
+            {
+              name: '[aria-selected="true"]',
+              effect: 'Linha selecionada: fundo e barra na primeira célula.',
+            },
+            {
+              name: '[data-pin="start|end"], [data-pin-edge]',
+              effect: 'Coluna fixa e a última do grupo.',
+            },
+            { name: '[data-editing]', effect: 'Célula em edição.' },
+            { name: '[data-loading]', effect: 'Linha remota ainda não carregada.' },
+            {
+              name: '.eds-datagrid-overlay / -pop',
+              effect: 'Vazio, carregando e erro; popup de filtro e colunas.',
+            },
+          ]}
+        />
+        <p>
+          A altura da linha vem do token de densidade (<code>--eds-table-row-height</code>); o JS
+          mede a linha e só grava a geometria (<code>--_dg-*</code>) em custom properties.
+        </p>
+      </Section>
+    </>
+  );
+}

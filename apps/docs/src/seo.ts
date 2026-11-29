@@ -44,6 +44,14 @@ const descriptions: Record<string, string> = {
     'Acessibilidade no efDS.ui: WCAG 2.2 AA, teclado, foco visível, leitores de tela, contraste e o que cabe a quem usa os componentes.',
   '/comecar/politicas':
     'Políticas do efDS.ui: versionamento semântico, depreciação, navegadores e versões de React suportados, suporte, segurança e selo de estabilidade dos componentes.',
+  '/comecar/uso-com-vue':
+    'Uso do efDS.ui com Vue 3 (experimental): componentes sobre o behavior, v-model, eventos, formulário e tabela.',
+  '/componentes/kanban':
+    'Kanban do efDS.ui: quadro de colunas sobre o Sortable, com teclado, menu "Mover para…", limite por coluna e eventos canceláveis.',
+  '/componentes/datagrid':
+    'DataGrid do efDS.ui: grade virtualizada para milhares de linhas, teclado APG Grid, ordenação, filtros, colunas, edição e modo remoto.',
+  '/componentes/graficos':
+    'Gráficos em SVG do efDS.ui: barras, linhas, áreas, rosca e sparkline acessíveis, com tabela de dados e teclado.',
   '/guias/react':
     'Guia do efDS.ui com Vite, React e Next.js: provedores, AppShell, formulário validado e listagem com consulta no servidor.',
   '/guias/laravel':

@@ -1,0 +1,182 @@
+/*
+ * Kanban (experimental): quadro de colunas com cartões, montado sobre o Sortable. O CSS cuida só
+ * da casca (colunas, cabeçalho, contador, aviso de limite); o arrasto e o teclado são do Sortable
+ * (data-eds-sortable + data-eds-group) e o contador e o limite, do JS (data-eds-kanban).
+ *
+ *   <div class="eds-kanban" data-eds-kanban>
+ *     <section class="eds-kanban-column" aria-labelledby="k1-t" data-eds-limit="3">
+ *       <header class="eds-kanban-column-header">
+ *         <h3 class="eds-kanban-column-title" id="k1-t">Em andamento</h3>
+ *         <span class="eds-kanban-count">2 de 3</span>
+ *         <p class="eds-kanban-warning" hidden>Limite excedido</p>
+ *       </header>
+ *       <div class="eds-sortable eds-kanban-list" data-eds-sortable data-eds-group="quadro"
+ *            aria-labelledby="k1-t" data-eds-empty="Nenhum cartão">
+ *         <div class="eds-sortable-item eds-kanban-card" data-id="c1">
+ *           <button type="button" class="eds-sortable-handle" aria-label="Mover …">…</button>
+ *           <div class="eds-kanban-card-body">
+ *             <p class="eds-kanban-card-title">Título</p>
+ *             <p class="eds-kanban-card-text">Texto opcional</p>
+ *             <div class="eds-kanban-card-meta">Tag, Avatar, data…</div>
+ *           </div>
+ *         </div>
+ *       </div>
+ *     </section>
+ *   </div>
+ *
+ * - Largo: as colunas dividem a linha; estreito (contêiner < 40rem): rolagem horizontal com
+ *   encaixe, uma coluna quase inteira por vez (a rolagem é a alternativa a empilhar, que esconderia
+ *   o alvo de soltar).
+ * - Limite (WIP): coluna[data-over] ganha contorno tracejado, o contador vira rótulo com borda e o
+ *   .eds-kanban-warning mostra o texto. A cor nunca está sozinha (texto + forma da borda).
+ * - Cartão = .eds-sortable-item (mesmo estado de pego, arrastado e desabilitado do Sortable).
+ */
+@layer eds.components {
+  .eds-kanban {
+    --_kanban-gap: var(--eds-inset-md);
+    --_kanban-column-min: 16rem;
+
+    container: eds-kanban / inline-size;
+    /* Contém os elementos absolutos dos cartões (texto oculto): sem isso eles escapam da rolagem
+       e criam rolagem horizontal na página. */
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--_kanban-gap);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding-block-end: var(--eds-space-2);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    /* Os cartões são focáveis, então a rolagem horizontal é alcançável por teclado. */
+    scrollbar-gutter: stable;
+  }
+
+  .eds-kanban-column {
+    flex: 1 1 var(--_kanban-column-min);
+    box-sizing: border-box;
+    min-inline-size: min(var(--_kanban-column-min), 100%);
+    padding: var(--eds-space-2);
+    border: var(--eds-border-width) solid transparent;
+    border-radius: var(--eds-radius-lg);
+    background: var(--eds-color-bg-subtle);
+
+    & > .eds-sortable {
+      padding-inline: 0;
+      /* Fundo e borda do alvo de soltar continuam os do Sortable. */
+    }
+
+    /* Acima do limite: contorno tracejado (forma) + aviso em texto (conteúdo). */
+    &[data-over] {
+      border-color: var(--eds-color-status-warning-text);
+      border-style: dashed;
+    }
+  }
+
+  @container eds-kanban (inline-size < 40rem) {
+    .eds-kanban {
+      scroll-snap-type: x proximity;
+    }
+
+    .eds-kanban-column {
+      flex: 0 0 min(85cqi, 22rem);
+      scroll-snap-align: start;
+    }
+  }
+
+  .eds-kanban-column-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--eds-space-1) var(--eds-space-2);
+    padding: var(--eds-space-2) var(--eds-space-1);
+  }
+
+  .eds-kanban-column-title {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    margin: 0;
+    font-size: var(--eds-font-size-label);
+    line-height: var(--eds-line-height-label);
+    font-weight: var(--eds-font-weight-semibold);
+  }
+
+  .eds-kanban-count {
+    flex: none;
+    box-sizing: border-box;
+    padding: 0 var(--eds-space-2);
+    border: var(--eds-border-width) solid var(--eds-color-border-default);
+    border-radius: var(--eds-radius-sm);
+    background: var(--eds-color-bg-surface);
+    color: var(--eds-color-text-secondary);
+    font-size: var(--eds-font-size-small);
+    line-height: var(--eds-line-height-small);
+    font-variant-numeric: tabular-nums;
+
+    :where([data-over]) > .eds-kanban-column-header > & {
+      border-color: var(--eds-color-status-warning-text);
+      border-style: dashed;
+      background: var(--eds-color-status-warning-subtle);
+      color: var(--eds-color-status-warning-text);
+      font-weight: var(--eds-font-weight-semibold);
+    }
+  }
+
+  .eds-kanban-warning {
+    flex: 1 0 100%;
+    margin: 0;
+    color: var(--eds-color-status-warning-text);
+    font-size: var(--eds-font-size-small);
+    line-height: var(--eds-line-height-small);
+    font-weight: var(--eds-font-weight-semibold);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  /* O cartão aproveita o item do Sortable; aqui só o conteúdo. */
+  .eds-kanban-card {
+    align-items: flex-start;
+  }
+
+  .eds-kanban-card-body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--eds-space-1);
+    min-inline-size: 0;
+  }
+
+  .eds-kanban-card-title {
+    margin: 0;
+    font-size: var(--eds-font-size-body);
+    line-height: var(--eds-line-height-body);
+    font-weight: var(--eds-font-weight-semibold);
+  }
+
+  .eds-kanban-card-text {
+    margin: 0;
+    color: var(--eds-color-text-secondary);
+    font-size: var(--eds-font-size-small);
+    line-height: var(--eds-line-height-small);
+  }
+
+  .eds-kanban-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--eds-space-1) var(--eds-space-2);
+  }
+
+  /* Rótulo do menu "Mover para…" (toque): empurra o gatilho para o fim da linha de metadados. */
+  .eds-kanban-card-actions {
+    margin-inline-start: auto;
+  }
+
+  @media (forced-colors: active) {
+    .eds-kanban-column[data-over] {
+      border-color: Highlight;
+    }
+  }
+}

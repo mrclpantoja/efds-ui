@@ -1,0 +1,97 @@
+<!-- O contador e o aviso de limite são criados pelo JS. data-eds-limit na coluna define o limite de
+     cartões em andamento (WIP): passando dele, a coluna ganha contorno tracejado e o texto
+     "Limite excedido". As colunas do mesmo data-eds-group trocam cartões; data-id da coluna é o
+     destino do botão "Mover para…" (data-eds-kanban-move-to), a alternativa ao arrasto no toque. -->
+<div class="eds-kanban" data-eds-kanban>
+  <section class="eds-kanban-column" data-id="afazer" aria-labelledby="kb-afazer-titulo">
+    <header class="eds-kanban-column-header">
+      <h3 class="eds-kanban-column-title" id="kb-afazer-titulo">A fazer</h3>
+    </header>
+    <div class="eds-sortable eds-kanban-list" data-eds-sortable data-eds-group="quadro-kb" aria-labelledby="kb-afazer-titulo" data-eds-empty="Nenhum cartão">
+      <div class="eds-sortable-item eds-kanban-card" data-id="c1">
+        <button type="button" class="eds-sortable-handle" aria-label="Mover Revisar contrato"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 5 3Zm6 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 11 3ZM5 6.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM5 10.6a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z" /></svg></button>
+        <div class="eds-kanban-card-body">
+          <p class="eds-kanban-card-title">Revisar contrato</p>
+          <p class="eds-kanban-card-text">Cláusulas 3 e 4</p>
+          <div class="eds-kanban-card-meta">
+            <span class="eds-tag eds-tag-info">Jurídico</span>
+            <div class="eds-kanban-card-actions">
+              <button type="button" class="eds-button eds-button-ghost eds-button-sm" id="kb-gatilho-c1" popovertarget="kb-menu-c1">Mover para… <span class="eds-visually-hidden">(Revisar contrato)</span></button>
+              <div id="kb-menu-c1" class="eds-dropdown" role="group" aria-labelledby="kb-gatilho-c1" popover="auto">
+                <button type="button" class="eds-dropdown-item" data-eds-kanban-move-to="afazer" popovertarget="kb-menu-c1" popovertargetaction="hide">A fazer</button>
+                <button type="button" class="eds-dropdown-item" data-eds-kanban-move-to="fazendo" popovertarget="kb-menu-c1" popovertargetaction="hide">Em andamento</button>
+                <button type="button" class="eds-dropdown-item" data-eds-kanban-move-to="feito" popovertarget="kb-menu-c1" popovertargetaction="hide">Feito</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="eds-sortable-item eds-kanban-card" data-id="c2">
+        <button type="button" class="eds-sortable-handle" aria-label="Mover Enviar proposta"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 5 3Zm6 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 11 3ZM5 6.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM5 10.6a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z" /></svg></button>
+        <div class="eds-kanban-card-body">
+          <p class="eds-kanban-card-title">Enviar proposta</p>
+          <div class="eds-kanban-card-meta">
+            <span class="eds-tag eds-tag-accent">Comercial</span>
+            <div class="eds-kanban-card-actions">
+              <button type="button" class="eds-button eds-button-ghost eds-button-sm" id="kb-gatilho-c2" popovertarget="kb-menu-c2">Mover para… <span class="eds-visually-hidden">(Enviar proposta)</span></button>
+              <div id="kb-menu-c2" class="eds-dropdown" role="group" aria-labelledby="kb-gatilho-c2" popover="auto">
+                <button type="button" class="eds-dropdown-item" data-eds-kanban-move-to="afazer" popovertarget="kb-menu-c2" popovertargetaction="hide">A fazer</button>
+                <button type="button" class="eds-dropdown-item" data-eds-kanban-move-to="fazendo" popovertarget="kb-menu-c2" popovertargetaction="hide">Em andamento</button>
+                <button type="button" class="eds-dropdown-item" data-eds-kanban-move-to="feito" popovertarget="kb-menu-c2" popovertargetaction="hide">Feito</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="eds-kanban-column" data-id="fazendo" aria-labelledby="kb-fazendo-titulo" data-eds-limit="2">
+    <header class="eds-kanban-column-header">
+      <h3 class="eds-kanban-column-title" id="kb-fazendo-titulo">Em andamento</h3>
+    </header>
+    <div class="eds-sortable eds-kanban-list" data-eds-sortable data-eds-group="quadro-kb" aria-labelledby="kb-fazendo-titulo" data-eds-empty="Nenhum cartão">
+      <div class="eds-sortable-item eds-kanban-card" data-id="c3">
+        <button type="button" class="eds-sortable-handle" aria-label="Mover Montar relatório"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 5 3Zm6 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 11 3ZM5 6.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM5 10.6a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z" /></svg></button>
+        <div class="eds-kanban-card-body">
+          <p class="eds-kanban-card-title">Montar relatório</p>
+          <p class="eds-kanban-card-text">Fechamento de abril</p>
+          <div class="eds-kanban-card-meta">
+            <span class="eds-tag eds-tag-warning">Financeiro</span>
+            <div class="eds-kanban-card-actions">
+              <button type="button" class="eds-button eds-button-ghost eds-button-sm" id="kb-gatilho-c3" popovertarget="kb-menu-c3">Mover para… <span class="eds-visually-hidden">(Montar relatório)</span></button>
+              <div id="kb-menu-c3" class="eds-dropdown" role="group" aria-labelledby="kb-gatilho-c3" popover="auto">
+                <button type="button" class="eds-dropdown-item" data-eds-kanban-move-to="afazer" popovertarget="kb-menu-c3" popovertargetaction="hide">A fazer</button>
+                <button type="button" class="eds-dropdown-item" data-eds-kanban-move-to="fazendo" popovertarget="kb-menu-c3" popovertargetaction="hide">Em andamento</button>
+                <button type="button" class="eds-dropdown-item" data-eds-kanban-move-to="feito" popovertarget="kb-menu-c3" popovertargetaction="hide">Feito</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="eds-sortable-item eds-kanban-card" data-id="c4">
+        <button type="button" class="eds-sortable-handle" aria-label="Mover Conciliar extrato"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 3a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 5 3Zm6 0a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 11 3ZM5 6.8a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM5 10.6a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Zm6 0a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z" /></svg></button>
+        <div class="eds-kanban-card-body">
+          <p class="eds-kanban-card-title">Conciliar extrato</p>
+          <div class="eds-kanban-card-meta">
+            <span class="eds-tag eds-tag-warning">Financeiro</span>
+            <div class="eds-kanban-card-actions">
+              <button type="button" class="eds-button eds-button-ghost eds-button-sm" id="kb-gatilho-c4" popovertarget="kb-menu-c4">Mover para… <span class="eds-visually-hidden">(Conciliar extrato)</span></button>
+              <div id="kb-menu-c4" class="eds-dropdown" role="group" aria-labelledby="kb-gatilho-c4" popover="auto">
+                <button type="button" class="eds-dropdown-item" data-eds-kanban-move-to="afazer" popovertarget="kb-menu-c4" popovertargetaction="hide">A fazer</button>
+                <button type="button" class="eds-dropdown-item" data-eds-kanban-move-to="fazendo" popovertarget="kb-menu-c4" popovertargetaction="hide">Em andamento</button>
+                <button type="button" class="eds-dropdown-item" data-eds-kanban-move-to="feito" popovertarget="kb-menu-c4" popovertargetaction="hide">Feito</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="eds-kanban-column" data-id="feito" aria-labelledby="kb-feito-titulo">
+    <header class="eds-kanban-column-header">
+      <h3 class="eds-kanban-column-title" id="kb-feito-titulo">Feito</h3>
+    </header>
+    <div class="eds-sortable eds-kanban-list" data-eds-sortable data-eds-group="quadro-kb" aria-labelledby="kb-feito-titulo" data-eds-empty="Nenhum cartão">
+    </div>
+  </section>
+</div>

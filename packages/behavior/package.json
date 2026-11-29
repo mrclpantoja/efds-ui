@@ -84,6 +84,11 @@
       "types": "./dist/files-entry.d.ts",
       "default": "./dist/files-entry.js"
     },
+    "./locale/pt-PT": {
+      "development": "./src/locale-pt-PT-entry.ts",
+      "types": "./dist/locale-pt-PT-entry.d.ts",
+      "default": "./dist/locale-pt-PT-entry.js"
+    },
     "./eds-behavior.js": "./dist/eds-behavior.js",
     "./eds-behavior-core.js": "./dist/eds-behavior-core.js",
     "./package.json": "./package.json"
@@ -150,6 +155,10 @@
       "./files": {
         "types": "./dist/files-entry.d.ts",
         "default": "./dist/files-entry.js"
+      },
+      "./locale/pt-PT": {
+        "types": "./dist/locale-pt-PT-entry.d.ts",
+        "default": "./dist/locale-pt-PT-entry.js"
       },
       "./eds-behavior.js": "./dist/eds-behavior.js",
       "./eds-behavior-core.js": "./dist/eds-behavior-core.js",

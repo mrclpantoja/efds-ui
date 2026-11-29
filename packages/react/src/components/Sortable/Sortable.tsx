@@ -69,6 +69,8 @@ export interface SortableProps<T extends SortableItemData = SortableItemData> ex
   getLabel?: (item: T) => string;
   /** `ul`/`ol` geram `li` nos itens. Padrão: `div`. */
   as?: 'div' | 'ul' | 'ol';
+  /** Classe extra de cada item (por exemplo, a de um cartão do Kanban). */
+  itemClassName?: string;
   texts?: Partial<SortableTexts>;
 }
 
@@ -99,6 +101,7 @@ function SortableList<T extends SortableItemData>({
   handle = true,
   getLabel,
   as = 'div',
+  itemClassName,
   className,
   ...rest
 }: ListProps<T>) {
@@ -190,7 +193,7 @@ function SortableList<T extends SortableItemData>({
       <ItemTag
         key={item.id}
         {...itemProps}
-        className="eds-sortable-item"
+        className={cx('eds-sortable-item', itemClassName)}
         data-id={item.id}
         data-dragging={dragging && active?.mode === 'pointer' ? '' : undefined}
         data-eds-disabled={off ? '' : undefined}

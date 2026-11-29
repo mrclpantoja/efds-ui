@@ -1,0 +1,374 @@
+import { Alert } from '@efds-ui/react';
+import { ClassTable } from '../../components/ClassTable';
+import { CodeBlock } from '../../components/CodeBlock';
+import { Example } from '../../components/Example';
+import { PropsTable } from '../../components/PropsTable';
+import { Section } from '../../components/Section';
+import { UseCases } from '../../components/UseCases';
+import Barras from '../../examples/charts/barras';
+import barrasHtml from '../../examples/charts/barras.html?raw';
+import barrasSource from '../../examples/charts/barras.tsx?raw';
+import Empilhadas from '../../examples/charts/empilhadas';
+import empilhadasHtml from '../../examples/charts/empilhadas.html?raw';
+import empilhadasSource from '../../examples/charts/empilhadas.tsx?raw';
+import Linhas from '../../examples/charts/linhas';
+import linhasHtml from '../../examples/charts/linhas.html?raw';
+import linhasSource from '../../examples/charts/linhas.tsx?raw';
+import Rosca from '../../examples/charts/rosca';
+import roscaHtml from '../../examples/charts/rosca.html?raw';
+import roscaSource from '../../examples/charts/rosca.tsx?raw';
+import SparklineExemplo from '../../examples/charts/sparkline';
+import sparklineHtml from '../../examples/charts/sparkline.html?raw';
+import sparklineSource from '../../examples/charts/sparkline.tsx?raw';
+import DeTabela from '../../examples/charts/tabela';
+import tabelaHtml from '../../examples/charts/tabela.html?raw';
+import tabelaSource from '../../examples/charts/tabela.tsx?raw';
+
+const cdn = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/core/dist/index.css" />
+<script src="https://cdn.jsdelivr.net/npm/@efds-ui/charts/dist/eds-charts.js" defer></script>`;
+
+const jsApi = `import { createChart } from '@efds-ui/charts';
+
+const chart = createChart(document.querySelector('#grafico'), {
+  type: 'line',
+  title: 'Acessos por dia',
+  data: { categories: ['Seg', 'Ter'], series: [{ name: 'Portal', values: [120, 150] }] },
+  format: { maximumFractionDigits: 0 },
+});
+
+chart.update({ categories: ['Seg', 'Ter', 'Qua'], series: [{ name: 'Portal', values: [120, 150, 98] }] });
+chart.destroy(); // devolve o conteúdo original (a tabela, se havia)
+
+// Com o script do CDN: EDS.chart(el) liga (ou devolve) o gráfico a partir dos atributos data-eds-chart*.`;
+
+export default function ChartsPage() {
+  return (
+    <>
+      <p className="eds-text-body-lg docs-muted">
+        Gráficos em SVG próprio, sem dependência: barras (verticais e horizontais, agrupadas ou
+        empilhadas), linhas, áreas, rosca e sparkline. As cores vêm só dos tokens{' '}
+        <code>--eds-chart-*</code>; toda marca tem alternativa que não depende de cor, e todo
+        gráfico traz a tabela dos seus dados.
+      </p>
+
+      <Alert tone="info" title="Pacote à parte">
+        <p>
+          Os gráficos vivem em <code>@efds-ui/charts</code> (MIT, sem dependência de runtime): o
+          núcleo vanilla, o subcaminho <code>/react</code> e o script <code>eds-charts.js</code>{' '}
+          para quem usa só HTML. O CSS (<code>chart.css</code>) é do core.
+        </p>
+      </Alert>
+
+      <UseCases
+        use={[
+          'Para comparar magnitudes (barras), acompanhar uma série no tempo (linha e área) e mostrar a composição de um todo com poucas partes (rosca).',
+          'Para uma tendência discreta dentro de um indicador (sparkline).',
+        ]}
+        avoid={[
+          'Para o número exato de poucos valores: uma tabela ou o Stat leem melhor.',
+          'Rosca com muitas fatias parecidas: use barras horizontais ordenadas.',
+          'Dois eixos de valor no mesmo gráfico: use dois gráficos.',
+          'Mais de 8 séries: a paleta tem 8 passos fixos e não cicla; agrupe o resto em "Outros".',
+        ]}
+      />
+
+      <Section title="Exemplos">
+        <Example
+          title="Barras"
+          description="Agrupada (moeda via Intl) e horizontal com o valor sobre cada barra. Passe o ponteiro ou use as setas (Esc fecha a dica); o botão abre a tabela dos dados."
+          html={barrasHtml}
+          react={{ Component: Barras, source: barrasSource }}
+        />
+        <Example
+          title="Barras empilhadas"
+          description="Positivos sobem e negativos descem; a ponta arredondada fica só no último segmento e há 2 px de folga entre segmentos."
+          html={empilhadasHtml}
+          react={{ Component: Empilhadas, source: empilhadasSource }}
+        />
+        <Example
+          title="Linha e área"
+          description="Valor nulo interrompe o traço. Cada série tem marcador de formato próprio e nome direto no fim da linha (2 a 4 séries). Datas ISO são formatadas por Intl."
+          html={linhasHtml}
+          react={{ Component: Linhas, source: linhasSource }}
+        />
+        <Example
+          title="Rosca"
+          description="Total no centro; a legenda traz valor e participação. Mais de 8 partes viram 7 + Outros (neutro)."
+          html={roscaHtml}
+          react={{ Component: Rosca, source: roscaSource }}
+        />
+        <Example
+          title="Sparkline"
+          description="Linha sem eixos, para dentro de indicadores. O resumo vai no texto alternativo."
+          html={sparklineHtml}
+          react={{ Component: SparklineExemplo, source: sparklineSource }}
+        />
+        <Example
+          title="A partir de uma tabela"
+          description="Melhoria progressiva: sem JavaScript fica a tabela; com ele a tabela vira o gráfico e passa a ser a alternativa de dados."
+          html={tabelaHtml}
+          react={{ Component: DeTabela, source: tabelaSource }}
+        />
+      </Section>
+
+      <Section title="Instalação e HTML puro">
+        <CodeBlock code={cdn} label="Código HTML: instalação dos gráficos" />
+        <p>
+          O gráfico nasce de um elemento com <code>data-eds-chart</code> (barra, linha, área, rosca
+          ou sparkline). Os dados vêm de um{' '}
+          <code>&lt;script type=&quot;application/json&quot; data-eds-chart-data&gt;</code> no
+          formato <code>{'{ categories, series: [{ name, values }] }'}</code> ou de uma{' '}
+          <code>&lt;table&gt;</code> dentro do elemento (1ª coluna = categorias, demais = séries;{' '}
+          <code>td[data-value]</code> vence o texto).
+        </p>
+        <ClassTable
+          caption="Atributos HTML dos gráficos"
+          headers={['Atributo', 'Efeito']}
+          rows={[
+            {
+              name: 'data-eds-chart="bar|line|area|donut|sparkline"',
+              effect: 'Tipo; liga o gráfico.',
+            },
+            {
+              name: 'data-eds-chart-title / -description',
+              effect:
+                'Título e descrição. Sem título, vale o <figcaption> ou a <caption> da tabela.',
+            },
+            {
+              name: 'data-eds-chart-orientation="horizontal"',
+              effect: 'Barra com as categorias no eixo vertical.',
+            },
+            { name: 'data-eds-chart-stacked', effect: 'Barra e área empilhadas.' },
+            {
+              name: 'data-eds-chart-currency="BRL" / -percent / -unit="kilogram" / -decimals="2"',
+              effect: 'Formato dos valores (Intl.NumberFormat).',
+            },
+            {
+              name: 'data-eds-chart-category="date|month"',
+              effect: 'Categorias ISO (aaaa-mm-dd ou aaaa-mm) formatadas com Intl.DateTimeFormat.',
+            },
+            { name: 'data-eds-chart-locale', effect: 'Locale do gráfico (padrão pt-BR).' },
+            {
+              name: 'data-eds-chart-height / -width',
+              effect:
+                'Altura em px; largura fixa (sem ela o gráfico segue o contêiner; sparkline: 120).',
+            },
+            {
+              name: 'data-eds-chart-table="button|hidden|none"',
+              effect: 'Tabela atrás do botão (padrão), só para leitor de tela ou sem tabela.',
+            },
+            { name: 'data-eds-chart-labels', effect: 'Escreve o valor sobre cada barra.' },
+            {
+              name: 'data-eds-chart-patterns',
+              effect: 'Texturas e tracejados por série o tempo todo.',
+            },
+            { name: 'data-eds-chart-min / -max', effect: 'Limites do eixo de valores.' },
+          ]}
+        />
+        <CodeBlock code={jsApi} label="Código TypeScript: API dos gráficos" />
+        <p>
+          <code>data-eds-manual</code> na tag do script desliga a ligação automática; chame{' '}
+          <code>EDS.charts.initCharts(raiz)</code>. O script mescla <code>EDS.charts</code> e{' '}
+          <code>EDS.chart(el)</code> sem apagar o <code>EDS</code> do behavior, em qualquer ordem.
+        </p>
+      </Section>
+
+      <Section title="API React">
+        <PropsTable
+          caption="Props comuns de BarChart, LineChart, AreaChart e DonutChart"
+          rows={[
+            {
+              name: 'title',
+              type: 'string',
+              required: true,
+              description:
+                'Nome do gráfico: nomeia a figura e entra no resumo lido pelo leitor de tela.',
+            },
+            {
+              name: 'description',
+              type: 'string',
+              description: 'Linha de apoio (unidade, período, fonte).',
+            },
+            {
+              name: 'categories / series',
+              type: 'string[] / { name, values: (number | null)[] }[]',
+              description: 'Dados. Alternativa: data={{ categories, series }}. Até 8 séries.',
+            },
+            {
+              name: 'format',
+              type: 'Intl.NumberFormatOptions',
+              description: 'Formato dos valores (moeda, percentual, casas).',
+            },
+            {
+              name: 'locale',
+              type: 'string',
+              default: "'pt-BR'",
+              description: 'Locale de números e datas.',
+            },
+            {
+              name: 'categoryFormat',
+              type: "'text' | 'date' | 'month'",
+              default: "'text'",
+              description: 'Categorias ISO formatadas como data.',
+            },
+            {
+              name: 'table',
+              type: "'button' | 'hidden' | 'none'",
+              default: "'button'",
+              description: 'Tabela de dados: atrás do botão, só para leitor de tela ou ausente.',
+            },
+            {
+              name: 'height / width',
+              type: 'number',
+              description: 'Altura (px) e largura fixa; sem width segue o contêiner.',
+            },
+            { name: 'min / max', type: 'number', description: 'Limites do eixo de valores.' },
+            {
+              name: 'patterns',
+              type: 'boolean',
+              default: 'false',
+              description: 'Texturas e tracejados sempre ligados.',
+            },
+            {
+              name: 'texts',
+              type: 'Partial<ChartTexts>',
+              description: 'Textos internos (botão da tabela, resumo, anúncios, “Outros”).',
+            },
+            {
+              name: 'orientation',
+              type: "'vertical' | 'horizontal'",
+              default: "'vertical'",
+              description: 'Só BarChart.',
+            },
+            {
+              name: 'stacked',
+              type: 'boolean',
+              default: 'false',
+              description: 'Só BarChart e AreaChart.',
+            },
+            {
+              name: 'valueLabels',
+              type: 'boolean',
+              default: 'false',
+              description: 'Só BarChart: valor sobre cada barra.',
+            },
+          ]}
+        />
+        <PropsTable
+          caption="Props de Sparkline"
+          rows={[
+            {
+              name: 'values',
+              type: '(number | null)[]',
+              required: true,
+              description: 'Valores da série.',
+            },
+            {
+              name: 'title',
+              type: 'string',
+              required: true,
+              description: 'Nome (entra no texto alternativo).',
+            },
+            {
+              name: 'name / categories',
+              type: 'string / string[]',
+              description: 'Nome da série e rótulos de cada ponto (resumo e tabela).',
+            },
+            {
+              name: 'width / height',
+              type: 'number',
+              default: '120 / 32',
+              description: 'Dimensões em px.',
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="Classes CSS e tokens">
+        <ClassTable
+          caption="Classes do core (chart.css)"
+          rows={[
+            {
+              name: '.eds-chart',
+              effect:
+                'O <figure>: contêiner (container query) com cabeçalho, legenda, área, tabela e status.',
+            },
+            {
+              name: '.eds-chart-s1 … .eds-chart-s8',
+              effect: 'Cor da série pelos tokens --eds-chart-1 … --eds-chart-8 (ordem fixa).',
+            },
+            {
+              name: '.eds-chart-s-other',
+              effect: 'Fatia "Outros": cor neutra, nunca uma nona cor.',
+            },
+            {
+              name: '.eds-chart-plot',
+              effect: 'Área focável (setas percorrem os pontos) com a dica .eds-chart-tooltip.',
+            },
+            {
+              name: '.eds-chart-legend',
+              effect:
+                'Legenda com chave de forma (marcador na linha, retângulo com textura nas áreas).',
+            },
+            {
+              name: '[data-patterns]',
+              effect:
+                'No .eds-chart: ativa texturas e tracejados (já valem em forced-colors e prefers-contrast: more).',
+            },
+            {
+              name: '[data-animate]',
+              effect: 'Só na 1ª renderização; sem efeito com prefers-reduced-motion.',
+            },
+          ]}
+        />
+        <ClassTable
+          caption="Tokens dos gráficos"
+          headers={['Token', 'Uso']}
+          rows={[
+            {
+              name: '--eds-chart-1 … --eds-chart-8',
+              effect:
+                'Paleta categórica: azul, laranja, verde-água, âmbar, magenta, verde, violeta e vermelho. Cada passo tem ≥ 3:1 contra o fundo em claro e em escuro e não muda com o tema de ação.',
+            },
+            {
+              name: '--eds-chart-grid / --eds-chart-axis / --eds-chart-ring',
+              effect: 'Grade, eixo e anel de superfície que separa marcas (2 px entre segmentos).',
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="Acessibilidade">
+        <ul className="docs-list">
+          <li>
+            <strong>Estrutura:</strong> <code>&lt;figure&gt;</code> com título e descrição; o SVG
+            tem <code>role=&quot;img&quot;</code> e um resumo (tipo, séries, maior e menor valor).
+          </li>
+          <li>
+            <strong>Tabela de dados:</strong> todo gráfico gera uma <code>&lt;table&gt;</code> com{' '}
+            <code>scope</code>, atrás do botão “Ver dados em tabela” (ou só para leitor de tela).
+          </li>
+          <li>
+            <strong>Teclado:</strong> a área é focável; as setas percorrem categorias e séries (na
+            barra horizontal, cima/baixo trocam de categoria), Home/End vão às pontas e Esc fecha a
+            dica. O valor é anunciado em uma região <code>role=&quot;status&quot;</code>.
+          </li>
+          <li>
+            <strong>Cor nunca sozinha:</strong> legenda com forma, marcadores de formato próprio nas
+            linhas, nomes diretos, valores na legenda da rosca e, com contraste maior ou cores
+            forçadas, texturas e tracejados por série. Texto usa sempre tokens de texto.
+          </li>
+          <li>
+            <strong>Movimento e contraste:</strong> a animação de entrada some com{' '}
+            <code>prefers-reduced-motion</code>; em <code>forced-colors</code> as marcas usam cores
+            de sistema.
+          </li>
+          <li>
+            <strong>O consumidor deve garantir:</strong> um <code>title</code> que diga o que o
+            gráfico mostra e unidades na descrição ou no formato; não passe de 8 séries.
+          </li>
+        </ul>
+      </Section>
+    </>
+  );
+}

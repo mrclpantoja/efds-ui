@@ -1,0 +1,39 @@
+<!-- Empilhada: positivos sobem e negativos descem; a dica mostra o total. -->
+<div class="eds-stack eds-gap-6">
+  <figure
+    data-eds-chart="bar"
+    data-eds-chart-stacked
+    data-eds-chart-title="Processos por situação"
+    data-eds-chart-description="Abertos no semestre (dados fictícios)."
+  >
+    <script type="application/json" data-eds-chart-data>
+      {
+        "categories": ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun"],
+        "series": [
+          { "name": "Concluídos", "values": [42, 51, 47, 60, 58, 66] },
+          { "name": "Em análise", "values": [18, 22, 25, 19, 24, 21] },
+          { "name": "Pendentes", "values": [9, 7, 11, 8, 6, 5] }
+        ]
+      }
+    </script>
+  </figure>
+
+  <figure
+    data-eds-chart="bar"
+    data-eds-chart-stacked
+    data-eds-chart-orientation="horizontal"
+    data-eds-chart-title="Chamados por canal e prioridade"
+    data-eds-chart-description="Dados fictícios."
+  >
+    <script type="application/json" data-eds-chart-data>
+      {
+        "categories": ["Portal", "Telefone", "E-mail"],
+        "series": [
+          { "name": "Alta", "values": [14, 9, 6] },
+          { "name": "Média", "values": [31, 22, 17] },
+          { "name": "Baixa", "values": [48, 35, 29] }
+        ]
+      }
+    </script>
+  </figure>
+</div>

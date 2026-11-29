@@ -16,6 +16,7 @@ export default defineConfig({
         'format-entry': 'src/format-entry.ts',
         'image-entry': 'src/image-entry.ts',
         'files-entry': 'src/files-entry.ts',
+        'locale-pt-PT-entry': 'src/locale-pt-PT-entry.ts',
         // Um gerador por formato, para o @efds-ui/react carregar sob demanda.
         'export/formats/csv': 'src/export/formats/csv.ts',
         'export/formats/json': 'src/export/formats/json.ts',

@@ -25,7 +25,17 @@ import process from 'node:process';
 
 const root = join(import.meta.dirname, '..');
 /** Ordem de dependência: quem é dependido sai antes. */
-const PACKAGES = ['core', 'behavior', 'icons', 'themes', 'react', 'editor'];
+const PACKAGES = [
+  'core',
+  'behavior',
+  'icons',
+  'themes',
+  'react',
+  'editor',
+  'charts',
+  'datagrid',
+  'vue',
+];
 
 const dryRun = process.argv.includes('--dry-run');
 const argValue = (flag: string) => {

@@ -38,5 +38,13 @@
     --eds-shadow-sm: 0 1px 3px rgb(0 0 0 / 0.45), 0 1px 2px rgb(0 0 0 / 0.30);
     --eds-shadow-md: 0 4px 12px rgb(0 0 0 / 0.50), 0 2px 4px rgb(0 0 0 / 0.30);
     --eds-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.55), 0 4px 8px rgb(0 0 0 / 0.35);
+    --eds-chart-1: #3987e5;
+    --eds-chart-2: #d95926;
+    --eds-chart-3: #199e70;
+    --eds-chart-4: #c98500;
+    --eds-chart-5: #d55181;
+    --eds-chart-6: #0ca30c;
+    --eds-chart-7: #9085e9;
+    --eds-chart-8: #e66767;
   }
 }

@@ -65,6 +65,19 @@ export default defineConfig({
         replacement: fromSource('../../packages/behavior/src/export-entry.ts'),
       },
       {
+        find: '@efds-ui/charts/react',
+        replacement: fromSource('../../packages/charts/src/react/index.ts'),
+      },
+      { find: '@efds-ui/charts', replacement: fromSource('../../packages/charts/src/index.ts') },
+      {
+        find: '@efds-ui/datagrid/react',
+        replacement: fromSource('../../packages/datagrid/src/react/index.ts'),
+      },
+      {
+        find: '@efds-ui/datagrid',
+        replacement: fromSource('../../packages/datagrid/src/index.ts'),
+      },
+      {
         find: '@efds-ui/editor/react',
         replacement: fromSource('../../packages/editor/src/react/index.ts'),
       },
@@ -92,6 +105,10 @@ export default defineConfig({
       {
         find: '@efds-ui/behavior/fields',
         replacement: fromSource('../../packages/behavior/src/fields-entry.ts'),
+      },
+      {
+        find: '@efds-ui/behavior/locale/pt-PT',
+        replacement: fromSource('../../packages/behavior/src/locale-pt-PT-entry.ts'),
       },
       {
         find: '@efds-ui/behavior/format',

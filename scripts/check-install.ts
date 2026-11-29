@@ -20,7 +20,17 @@ import { join } from 'node:path';
 import process from 'node:process';
 
 const root = join(import.meta.dirname, '..');
-const PACKAGES = ['core', 'themes', 'icons', 'react', 'behavior', 'editor'];
+const PACKAGES = [
+  'core',
+  'themes',
+  'icons',
+  'react',
+  'behavior',
+  'editor',
+  'charts',
+  'datagrid',
+  'vue',
+];
 
 if (!process.env.CI && !process.argv.includes('--force')) {
   console.log('check-install: roda só no CI (ou com --force). Nada feito.');

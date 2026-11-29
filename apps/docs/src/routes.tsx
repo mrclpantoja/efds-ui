@@ -87,11 +87,13 @@ import ErrorSummaryPage from './pages/componentes/ErrorSummary';
 import FormSubmitPage from './pages/componentes/FormSubmit';
 import ValidacaoPage from './pages/comecar/Validacao';
 import ReceitasPage from './pages/comecar/Receitas';
+import FerramentasPage from './pages/comecar/Ferramentas';
 import ServidorArquivosPage from './pages/comecar/ServidorArquivos';
 import GuiaReactPage from './pages/guias/React';
 import GuiaLaravelPage from './pages/guias/Laravel';
 import GuiaSpringPage from './pages/guias/Spring';
 import GuiaAspNetPage from './pages/guias/AspNet';
+import GuiaBootstrapPage from './pages/guias/Bootstrap';
 import CopyPage from './pages/componentes/Copy';
 import TimelinePage from './pages/componentes/Timeline';
 import NotificationsPage from './pages/componentes/Notifications';
@@ -325,6 +327,12 @@ const allRoutes: readonly DocRoute[] = [
     page: ValidacaoPage,
   },
   {
+    path: '/comecar/ferramentas-de-desenvolvimento',
+    title: 'Ferramentas de desenvolvimento',
+    section: 'comecar',
+    page: FerramentasPage,
+  },
+  {
     path: '/comecar/receitas-formulario',
     title: 'Receitas de formulário',
     section: 'comecar',
@@ -363,6 +371,12 @@ const allRoutes: readonly DocRoute[] = [
   { path: '/guias/laravel', title: 'Laravel', section: 'guias', page: GuiaLaravelPage },
   { path: '/guias/spring-boot', title: 'Spring Boot', section: 'guias', page: GuiaSpringPage },
   { path: '/guias/aspnet-core', title: 'ASP.NET Core', section: 'guias', page: GuiaAspNetPage },
+  {
+    path: '/guias/vindo-do-bootstrap',
+    title: 'Vindo do Bootstrap',
+    section: 'guias',
+    page: GuiaBootstrapPage,
+  },
 
   // Fundamentos
   { path: '/fundamentos/tokens', title: 'Tokens', section: 'fundamentos', page: Tokens },

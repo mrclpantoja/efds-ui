@@ -52,4 +52,19 @@ describe('useTableQuery', () => {
     expect(window.location.search).toContain('page=4');
     expect(window.history.length).toBe(length + 1);
   });
+  it('arrayFormat: repeat é o padrão; brackets escreve filter[x][] e a leitura aceita os dois', () => {
+    const repeat = renderHook(() => useTableQuery());
+    act(() => repeat.result.current.setFilter('x', ['a', 'b']));
+    expect(decodeURIComponent(repeat.result.current.searchParams.toString())).toBe(
+      'filter[x]=a&filter[x]=b',
+    );
+    const brackets = renderHook(() => useTableQuery({ arrayFormat: 'brackets' }));
+    act(() => brackets.result.current.setFilter('x', ['a', 'b']));
+    expect(decodeURIComponent(brackets.result.current.searchParams.toString())).toBe(
+      'filter[x][]=a&filter[x][]=b',
+    );
+    window.history.replaceState(null, '', '/?filter[x][]=a&filter[x][]=b');
+    const parsed = renderHook(() => useTableQuery({ syncUrl: 'search' }));
+    expect(parsed.result.current.query.filters.x).toEqual(['a', 'b']);
+  });
 });

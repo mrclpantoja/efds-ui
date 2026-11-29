@@ -11,6 +11,10 @@ export default defineConfig({
     },
     rolldownOptions: {
       external: [/^prosemirror-/, /^@efds-ui\//, 'react', 'react-dom', 'react/jsx-runtime'],
+      output: {
+        // Next.js (App Router): só a entrada React leva a diretiva; o núcleo vanilla não.
+        banner: (chunk) => (chunk.fileName.startsWith('react/') ? '"use client";' : ''),
+      },
     },
   },
 });

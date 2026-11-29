@@ -15,7 +15,10 @@ import { createAnnouncer } from '../core/status';
  *  - `data-eds-limit="N"` na coluna (`.eds-kanban-column`); `data-id` (ou `id`) nomeia a coluna.
  *  - `data-eds-kanban-move-to="<id da coluna>"` num botão dentro do cartão move o cartão.
  * Eventos na raiz: `eds:kanban-beforechange` (cancelável; o ouvinte pode pôr `detail.reason`) e
- * `eds:kanban-change`.
+ * `eds:kanban-change`. Para salvar no servidor, o ouvinte chama `detail.respondWith(promise)`
+ * (mesmo contrato de `eds:table-edit-commit`): enquanto pende, o cartão fica `aria-busy` e sem
+ * poder ser movido; rejeitar (ou resolver `false`) devolve o cartão à origem e anuncia a recusa
+ * (a mensagem do `Error` vale como motivo). `eds:kanban-change` só sai depois do aceite.
  */
 
 const ROOT = '[data-eds-kanban]';
@@ -24,6 +27,8 @@ const LIST = '[data-eds-sortable]';
 const ITEM = '.eds-sortable-item';
 const HANDLE = '.eds-sortable-handle';
 const MOVE_TO = '[data-eds-kanban-move-to]';
+/** Espera do servidor a partir da qual se avisa "Salvando…". */
+const SLOW_MS = 500;
 
 export interface KanbanChangeDetail {
   /** O cartão (`.eds-sortable-item`). */
@@ -44,6 +49,8 @@ export interface KanbanChangeDetail {
 export interface KanbanBeforeChangeDetail extends KanbanChangeDetail {
   /** Motivo da recusa, falado ao usuário; o ouvinte o preenche antes de `preventDefault()`. */
   reason?: string;
+  /** Entrega a promise do salvamento; `false` ou rejeição recusam o movimento. */
+  respondWith: (promise: Promise<boolean | void>) => void;
 }
 
 const itemsOf = (list: Element): HTMLElement[] =>
@@ -151,8 +158,8 @@ export const kanbanBehavior: Behavior = {
       attributeFilter: ['data-eds-limit'],
     });
 
-    const revert = (item: HTMLElement, list: HTMLElement, index: number) => {
-      const focused = item.contains(doc.activeElement);
+    const revert = (item: HTMLElement, list: HTMLElement, index: number, refocus = false) => {
+      const focused = refocus || item.contains(doc.activeElement);
       const others = itemsOf(list).filter((i) => i !== item);
       const ref = others[index];
       if (ref) list.insertBefore(item, ref);
@@ -163,7 +170,8 @@ export const kanbanBehavior: Behavior = {
 
     /**
      * Fecha o movimento (já feito no DOM): pergunta pelo `beforechange`, desfaz se recusado ou
-     * avisa a mudança. Devolve se ficou.
+     * avisa a mudança. `onKept` roda quando o movimento fica (já, ou depois de o servidor aceitar);
+     * nada é dito antes da decisão (o leitor não ouve "movido" e depois "recusado").
      */
     const settle = (
       item: HTMLElement,
@@ -171,10 +179,17 @@ export const kanbanBehavior: Behavior = {
       fromIndex: number,
       toList: HTMLElement,
       source: KanbanChangeDetail['source'],
-    ): boolean => {
+      onKept: () => void,
+      /** O foco estava no cartão antes de mexer no DOM (o navegador o perde ao reposicionar). */
+      hadFocus = false,
+    ): void => {
       const from = columnOf(fromList);
       const to = columnOf(toList);
-      if (!from || !to) return true;
+      if (!from || !to) {
+        onKept();
+        return;
+      }
+      let pending: Promise<boolean | void> | null = null;
       const toIndex = itemsOf(toList).indexOf(item);
       const detail: KanbanBeforeChangeDetail = {
         item,
@@ -186,6 +201,9 @@ export const kanbanBehavior: Behavior = {
         fromIndex,
         toIndex,
         source,
+        respondWith: (promise) => {
+          pending = promise;
+        },
       };
       const limit = limitOf(to);
       const blocked =
@@ -203,37 +221,94 @@ export const kanbanBehavior: Behavior = {
         allowed = emit(root, 'kanban-beforechange', detail, true);
       }
       if (!allowed) {
-        revert(item, fromList, fromIndex);
+        revert(item, fromList, fromIndex, hadFocus);
         announcer.say(detail.reason || getMessages().kanbanRefused);
         renderAll();
-        return false;
+        return;
       }
       renderAll();
-      // Entrou agora em excesso: avisa (cor e texto na tela não bastam a quem não a vê).
-      if (from !== to && limit !== null) {
-        const total = itemsOf(toList).length;
-        if (total > limit && total - 1 <= limit) {
-          announcer.say(
-            format(getMessages().kanbanOverAnnounce, {
-              list: columnTitle(to),
-              count: total,
-              limit,
-            }),
-          );
+
+      const accept = () => {
+        // Entrou agora em excesso: avisa (cor e texto na tela não bastam a quem não a vê).
+        if (from !== to && limit !== null) {
+          const total = itemsOf(toList).length;
+          if (total > limit && total - 1 <= limit) {
+            announcer.say(
+              format(getMessages().kanbanOverAnnounce, {
+                list: columnTitle(to),
+                count: total,
+                limit,
+              }),
+            );
+          }
         }
+        emit(root, 'kanban-change', detail);
+      };
+
+      const promise = pending as Promise<boolean | void> | null;
+      if (!promise) {
+        onKept();
+        accept();
+        return;
       }
-      emit(root, 'kanban-change', detail);
-      return true;
+      // Salvando: o cartão fica ocupado e não pode ser movido de novo até a resposta.
+      const wasDisabled = item.hasAttribute('data-eds-disabled');
+      item.setAttribute('aria-busy', 'true');
+      if (!wasDisabled) item.setAttribute('data-eds-disabled', '');
+      const menuButtons = Array.from(item.querySelectorAll<HTMLElement>(MOVE_TO));
+      for (const b of menuButtons) b.setAttribute('aria-disabled', 'true');
+      // Resposta lenta: avisa uma vez que está salvando.
+      const slow = setTimeout(() => announcer.say(getMessages().kanbanSaving), SLOW_MS);
+      const release = () => {
+        clearTimeout(slow);
+        item.removeAttribute('aria-busy');
+        if (!wasDisabled) item.removeAttribute('data-eds-disabled');
+        for (const b of menuButtons) b.removeAttribute('aria-disabled');
+      };
+      const refuse = (reason: string) => {
+        release();
+        if (!item.isConnected) return;
+        revert(item, fromList, fromIndex, hadFocus);
+        announcer.say(reason);
+        renderAll();
+      };
+      promise.then(
+        (result) => {
+          if (result === false) {
+            refuse(detail.reason || getMessages().kanbanRefused);
+            return;
+          }
+          release();
+          if (hadFocus) (item.querySelector<HTMLElement>(HANDLE) ?? item).focus();
+          onKept();
+          accept();
+        },
+        (error: unknown) => {
+          const message = error instanceof Error ? error.message : '';
+          refuse(message || detail.reason || getMessages().kanbanRefused);
+        },
+      );
     };
 
-    // Movimento por arrasto ou teclado: o Sortable já moveu o cartão e avisa no destino.
+    // Movimento por arrasto ou teclado: o Sortable já moveu o cartão e adia a fala para cá.
     const onSortableChange = (event: Event) => {
       const d = (
-        event as CustomEvent<{ id: string; from: HTMLElement; to: HTMLElement; fromIndex: number }>
+        event as CustomEvent<{
+          id: string;
+          from: HTMLElement;
+          to: HTMLElement;
+          fromIndex: number;
+          announcement?: string;
+          defer?: () => void;
+        }>
       ).detail;
       if (!d?.to || !d.from || !root.contains(d.to) || !root.contains(d.from)) return;
       const item = itemsOf(d.to).find((i) => i.getAttribute('data-id') === d.id);
-      if (item) settle(item, d.from, d.fromIndex, d.to, 'drag');
+      if (!item) return;
+      d.defer?.();
+      settle(item, d.from, d.fromIndex, d.to, 'drag', () => {
+        if (d.announcement) announcer.say(d.announcement);
+      });
     };
 
     // "Mover para…": alternativa por toque (e por teclado) sem arrastar.
@@ -247,21 +322,34 @@ export const kanbanBehavior: Behavior = {
       const toList = target ? listOf(target) : null;
       if (!target || !toList || toList === fromList) return;
       event.preventDefault();
+      // Esperando o servidor: um segundo "Mover para…" não abre outro movimento.
+      if (item.hasAttribute('aria-busy')) return;
+      const hadFocus = item.contains(doc.activeElement);
       const fromIndex = itemsOf(fromList).indexOf(item);
       const placed = itemsOf(toList);
       const last = placed[placed.length - 1];
       if (last) last.after(item);
       else toList.prepend(item);
-      const kept = settle(item, fromList, fromIndex, toList, 'menu');
-      if (!kept) return;
-      (item.querySelector<HTMLElement>(HANDLE) ?? item).focus();
-      const list = itemsOf(toList);
-      announcer.say(
-        format(getMessages().kanbanMovedList, {
-          list: columnTitle(target),
-          pos: list.indexOf(item) + 1,
-          total: list.length,
-        }),
+      // Reposicionar o cartão tira o foco dele: devolve já, aceito ou não.
+      if (hadFocus) (item.querySelector<HTMLElement>(HANDLE) ?? item).focus();
+      settle(
+        item,
+        fromList,
+        fromIndex,
+        toList,
+        'menu',
+        () => {
+          (item.querySelector<HTMLElement>(HANDLE) ?? item).focus();
+          const list = itemsOf(toList);
+          announcer.say(
+            format(getMessages().kanbanMovedList, {
+              list: columnTitle(target),
+              pos: list.indexOf(item) + 1,
+              total: list.length,
+            }),
+          );
+        },
+        hadFocus,
       );
     };
 

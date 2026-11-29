@@ -1,6 +1,6 @@
 {
   "$selector": ":where(:root)",
-  "$description": "Primitivos de cor. Uso restrito a tokens semânticos e temas. gray: Especificação Visual; blue 50/100/500/600/700: doc de tokens; success/warning/danger 500: poster; demais passos definidos pelo especialista-design. green/orange 500 escurecidos para texto branco >= 4.5:1.",
+  "$description": "Primitivos de cor. ink-950/ink-900: degraus do modo escuro (página e superfície). Uso restrito a tokens semânticos e temas. gray: Especificação Visual; blue 50/100/500/600/700: doc de tokens; success/warning/danger 500: poster; demais passos definidos pelo especialista-design. green/orange 500 escurecidos para texto branco >= 4.5:1.",
   "gray-0": "#FFFFFF",
   "gray-50": "#F8F9FB",
   "gray-100": "#F1F3F5",
@@ -13,6 +13,8 @@
   "gray-800": "#1E293B",
   "gray-900": "#0F172A",
   "gray-950": "#080D19",
+  "ink-950": "#04070D",
+  "ink-900": "#111A2E",
   "blue-50": "#EFF6FF",
   "blue-100": "#DBEAFE",
   "blue-200": "#BFD6FE",

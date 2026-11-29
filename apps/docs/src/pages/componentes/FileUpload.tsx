@@ -156,6 +156,16 @@ export default function FileUploadPage() {
             (cabeçalho <code>X-EDS-Loader: off</code>): a lista já mostra o progresso.
           </li>
           <li>
+            <strong>CSRF e cabeçalhos</strong> (a partir da próxima versão): se a página tiver{' '}
+            <code>&lt;meta name=&quot;csrf-token&quot; content=&quot;...&quot;&gt;</code> (Laravel),
+            o envio leva <code>X-CSRF-TOKEN</code>. Outros tokens vão em{' '}
+            <code>data-eds-upload-headers</code> (JSON, ex.: <code>{'{"X-XSRF-TOKEN":"..."}'}</code>
+            ) ou em <code>{'configure({ upload: { headers } })'}</code> (objeto ou função, lida a
+            cada envio; o atributo vence). Esses cabeçalhos só vão para a{' '}
+            <strong>mesma origem</strong>: para outra origem, nada disso é enviado. Nas versões
+            anteriores, use o modo formulário.
+          </li>
+          <li>
             A resposta é JSON com o <code>id</code> do arquivo guardado:
           </li>
         </ul>
@@ -298,11 +308,23 @@ export default function FileUploadPage() {
             },
             {
               name: 'upload',
-              type: '(file, { onProgress, signal }) => Promise<{ id: string }>',
+              type: '(file, { onProgress, signal, headersFor }) => Promise<{ id: string }>',
               description: (
                 <>
                   Liga o modo imediato. <code>onProgress(0–100)</code> atualiza a barra;{' '}
                   <code>signal</code> é abortado quando o usuário remove o arquivo.
+                </>
+              ),
+            },
+            {
+              name: 'headers',
+              type: 'Record<string, string> | (() => Record<string, string>)',
+              description: (
+                <>
+                  Cabeçalhos extras do envio imediato (CSRF). Chegam à sua função de{' '}
+                  <code>upload</code> por <code>options.headersFor(url)</code>, que já soma o{' '}
+                  <code>&lt;meta name=&quot;csrf-token&quot;&gt;</code> e devolve{' '}
+                  <code>{'{}'}</code> se a URL for de outra origem. Próxima versão.
                 </>
               ),
             },
@@ -348,6 +370,11 @@ export default function FileUploadPage() {
             {
               name: 'data-eds-upload-field',
               effect: 'Modo imediato: nome do campo multipart do arquivo (padrão file).',
+            },
+            {
+              name: 'data-eds-upload-headers',
+              effect:
+                'Modo imediato: cabeçalhos extras em JSON (ex.: {"X-XSRF-TOKEN":"..."}), só para a mesma origem. Próxima versão.',
             },
           ]}
         />

@@ -280,11 +280,74 @@ describe('controlador: lixeira, desfazer e versões', () => {
     await controller.navigate('/Notas fiscais');
     await controller.remove(controller.entriesOf(['/Notas fiscais/NF-0002.pdf']) as never);
     expect(names(controller)).toEqual(['NF-0001.pdf', 'NF-0003.pdf']);
-    expect(ui.said.at(-1)).toBe('Item excluído: NF-0002.pdf. Desfazer disponível.');
+    expect(ui.said.at(-1)).toBe('Movido para a lixeira: NF-0002.pdf. Ctrl+Z desfaz.');
     const toast = ui.toasts.at(-1)!;
     expect(toast.action?.label).toBe('Desfazer');
     toast.action!.onClick();
     await vi.waitFor(() => expect(names(controller)).toContain('NF-0002.pdf'));
+  });
+
+  it('undoDelete (Ctrl+Z) restaura a última exclusão, fecha o aviso e só vale uma vez', async () => {
+    const closed = vi.fn();
+    const { controller, ui } = setup();
+    ui.toast = (o) => {
+      ui.toasts.push(o);
+      return closed;
+    };
+    await controller.start();
+    await controller.navigate('/Notas fiscais');
+    expect(controller.undoDelete()).toBe(false);
+    await controller.remove(controller.entriesOf(['/Notas fiscais/NF-0002.pdf']) as never);
+    expect(controller.undoDelete()).toBe(true);
+    expect(closed).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(names(controller)).toContain('NF-0002.pdf'));
+    expect(controller.undoDelete()).toBe(false);
+  });
+
+  it('o desfazer expira com o aviso (8 s)', async () => {
+    vi.useFakeTimers();
+    try {
+      const { controller } = setup();
+      await controller.start();
+      await controller.navigate('/Notas fiscais');
+      await controller.remove(controller.entriesOf(['/Notas fiscais/NF-0002.pdf']) as never);
+      vi.advanceTimersByTime(8_100);
+      expect(controller.undoDelete()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sem restore no adaptador não oferece "Desfazer"', async () => {
+    const adapter = createMemoryAdapter();
+    const bare = { ...adapter, restore: undefined } as unknown as typeof adapter;
+    const { controller, ui } = setup(bare);
+    await controller.start();
+    await controller.navigate('/Notas fiscais');
+    await controller.remove(controller.entriesOf(['/Notas fiscais/NF-0002.pdf']) as never);
+    expect(ui.toasts.at(-1)!.action).toBeUndefined();
+    expect(controller.undoDelete()).toBe(false);
+  });
+
+  it('sem lixeira (exclusão definitiva) nada é desfazível', async () => {
+    const adapter = createMemoryAdapter(undefined, { capabilities: { trash: false } });
+    const { controller } = setup(adapter);
+    await controller.start();
+    await controller.remove(controller.entriesOf(['/Imagens']) as never);
+    expect(controller.undoDelete()).toBe(false);
+  });
+
+  it('no Mac o aviso cita Cmd+Z', async () => {
+    const spy = vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
+    try {
+      const { controller, ui } = setup();
+      await controller.start();
+      await controller.navigate('/Notas fiscais');
+      await controller.remove(controller.entriesOf(['/Notas fiscais/NF-0002.pdf']) as never);
+      expect(ui.said.at(-1)).toBe('Movido para a lixeira: NF-0002.pdf. Cmd+Z desfaz.');
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('excluir sem lixeira pede confirmação e respeita o "não"', async () => {
@@ -444,5 +507,20 @@ describe('controlador: abrir', () => {
     allow = false;
     controller.open(controller.entriesOf(['/Contratos/Contrato social.pdf'])[0]!);
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe('controlador: URLs do servidor', () => {
+  it('viewUrl e downloadUrl só passam http(s), blob e relativas; o resto vira texto vazio', () => {
+    const base = createMemoryAdapter();
+    const make = (view: string, download: string) =>
+      setup({ ...base, viewUrl: () => view, downloadUrl: () => download }).controller;
+    const bad = make(' jAvAsCrIpT:alert(1)', 'data:text/html,<b>x</b>');
+    const entry = { type: 'file', name: 'a', path: '/a' } as never;
+    expect(bad.viewUrl(entry)).toBe('');
+    expect(bad.downloadUrl(entry)).toBe('');
+    const ok = make('/api/arquivos/a/view', 'https://cdn.exemplo.test/a?dl=1');
+    expect(ok.viewUrl(entry)).toBe('/api/arquivos/a/view');
+    expect(ok.downloadUrl(entry)).toBe('https://cdn.exemplo.test/a?dl=1');
   });
 });

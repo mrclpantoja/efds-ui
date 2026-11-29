@@ -68,7 +68,12 @@ export function useUnsavedChanges(dirty: boolean, options: UseUnsavedChangesOpti
 
   useEffect(() => {
     if (!dirty) return undefined;
+    // Marca a página com alterações pendentes (o diálogo de sessão expirada avisa que se perdem).
+    document.documentElement.setAttribute('data-eds-unsaved', '');
+    // Sessão expirada (`data-eds-leaving` em <html>): a saída não é mais do usuário.
+    const leaving = () => document.documentElement.hasAttribute('data-eds-leaving');
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (leaving()) return;
       event.preventDefault();
       event.returnValue = '';
     };
@@ -84,6 +89,7 @@ export function useUnsavedChanges(dirty: boolean, options: UseUnsavedChangesOpti
         if (!a || bypass.has(a) || event.defaultPrevented || !isInternalNavigation(a, event)) {
           return;
         }
+        if (leaving()) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         if (asking) return;
@@ -114,6 +120,7 @@ export function useUnsavedChanges(dirty: boolean, options: UseUnsavedChangesOpti
     }
 
     return () => {
+      document.documentElement.removeAttribute('data-eds-unsaved');
       window.removeEventListener('beforeunload', onBeforeUnload);
       cleanupClick?.();
     };

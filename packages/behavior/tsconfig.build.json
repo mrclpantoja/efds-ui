@@ -8,5 +8,11 @@
     "rootDir": "src"
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts", "src/test-utils", "src/iife.ts", "src/iife-core.ts"]
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/test-utils",
+    "src/iife.ts",
+    "src/iife-core.ts",
+    "src/debug-iife.ts"
+  ]
 }

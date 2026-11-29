@@ -34,4 +34,4 @@ export {
   parseTableQuery,
   toTableSearchParams,
 } from './core/table-query';
-export type { TableQuery, TableQueryParams } from './core/table-query';
+export type { TableArrayFormat, TableQuery, TableQueryParams } from './core/table-query';

@@ -76,12 +76,21 @@ export const errorSummaryBehavior: Behavior = {
     }
 
     let count = 0;
+    let general: readonly string[] = [];
     const byId = new Map<string, InvalidField>();
 
     const paint = (fields: readonly InvalidField[]) => {
       count = fields.length;
       byId.clear();
-      titleEl.textContent = summaryTitle(fields.length, getMessages());
+      titleEl.textContent =
+        fields.length === 0 && general.length > 0
+          ? getMessages().errorSummaryTitleServer
+          : summaryTitle(fields.length, getMessages());
+      const loose = general.map((text) => {
+        const li = doc.createElement('li');
+        li.textContent = text;
+        return li;
+      });
       listEl.replaceChildren(
         ...fields.map((field) => {
           byId.set(field.id, field);
@@ -92,11 +101,13 @@ export const errorSummaryBehavior: Behavior = {
           li.append(a);
           return li;
         }),
+        ...loose,
       );
     };
 
     const view: SummaryView = {
-      render(fields) {
+      render(fields, extra) {
+        general = extra ?? [];
         paint(fields);
         root.hidden = false;
       },
@@ -112,6 +123,7 @@ export const errorSummaryBehavior: Behavior = {
       },
       clear() {
         count = 0;
+        general = [];
         byId.clear();
         listEl.replaceChildren();
         root.hidden = true;

@@ -61,6 +61,12 @@ interface TableBaseProps extends Omit<HTMLAttributes<HTMLTableElement>, 'childre
   /** Com `loading`, acrescenta a sobreposição com Spinner (recarga sobre dados já exibidos). */
   loadingOverlay?: boolean;
   /**
+   * Modo planilha das células editáveis: `"down"` faz Enter confirmar e abrir a mesma coluna na
+   * linha de baixo (Shift+Enter, a de cima) e Tab/Shift+Tab seguir pelas células editáveis.
+   * Sem a prop, Enter só confirma.
+   */
+  editAdvance?: 'down';
+  /**
    * Estado das colunas (`useTableColumns`): a tabela renderiza `<colgroup>`, as larguras, as
    * colunas fixas e anuncia os ajustes. Mapeie `controller.columns` nos cabeçalhos e nas células.
    */
@@ -211,6 +217,7 @@ export const Table = forwardRef<HTMLTableElement, TableProps>(function Table(
     status,
     loading,
     loadingOverlay = false,
+    editAdvance,
     columnsController,
     resizable = false,
     reorderable = false,
@@ -362,6 +369,7 @@ export const Table = forwardRef<HTMLTableElement, TableProps>(function Table(
             className,
           )}
           aria-busy={loading || undefined}
+          data-eds-edit-advance={editAdvance}
         >
           <caption
             id={captionId}

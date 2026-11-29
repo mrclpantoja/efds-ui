@@ -88,6 +88,38 @@
     }
   }
 
+  /* Indicador deslizante (anchor positioning): a aba selecionada vira a âncora e um pseudo-elemento da
+     tablist, posicionado sobre a sublinha dela, desliza entre as abas. Sem suporte, vale a sublinha
+     por aba (border) acima. anchor-scope isola cada tablist (várias Tabs na página); sem aba
+     selecionada não há âncora e o indicador não aparece. Só há tablist horizontal. */
+  @supports (anchor-name: --x) and (position-anchor: --x) {
+    .eds-tablist {
+      position: relative;
+      anchor-scope: --eds-tab-selected;
+
+      &::after {
+        content: '';
+        position: absolute;
+        position-anchor: --eds-tab-selected;
+        inset-inline: anchor(start) anchor(end);
+        inset-block-end: 0;
+        block-size: var(--eds-border-width-strong);
+        background: var(--eds-color-action-primary);
+        pointer-events: none;
+        transition:
+          inset-inline-start var(--eds-motion-duration-base) var(--eds-motion-easing-standard),
+          inset-inline-end var(--eds-motion-duration-base) var(--eds-motion-easing-standard);
+      }
+    }
+
+    .eds-tab[aria-selected='true'] {
+      anchor-name: --eds-tab-selected;
+
+      /* A sublinha própria cede ao indicador (o espaço da borda continua reservado). */
+      --_tab-indicator: transparent;
+    }
+  }
+
   .eds-tabpanel {
     padding-block-start: var(--_tabs-gap);
 
@@ -109,6 +141,16 @@
       &:disabled,
       &[aria-disabled='true'] {
         --_tab-fg: GrayText;
+      }
+    }
+
+    @supports (anchor-name: --x) and (position-anchor: --x) {
+      .eds-tablist::after {
+        background: Highlight;
+      }
+
+      .eds-tab[aria-selected='true'] {
+        --_tab-indicator: Canvas;
       }
     }
   }

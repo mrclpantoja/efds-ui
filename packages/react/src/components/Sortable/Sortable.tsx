@@ -197,6 +197,7 @@ function SortableList<T extends SortableItemData>({
         data-id={item.id}
         data-dragging={dragging && active?.mode === 'pointer' ? '' : undefined}
         data-eds-disabled={off ? '' : undefined}
+        aria-busy={item.busy || undefined}
         role={as === 'div' ? 'listitem' : undefined}
       >
         {content}

@@ -23,6 +23,7 @@
     "sbom:write": "pnpm --filter \"./packages/*\" sbom --sbom-format cyclonedx --prod --split --lockfile-only --out \"sbom/%s-%v.cdx.json\"",
     "size:check": "node scripts/check-size.ts",
     "size:write": "node scripts/check-size.ts --write",
+    "ide:data": "node scripts/ide-data.ts",
     "e2e": "pnpm --filter @efds-ui/e2e e2e",
     "templates:keygen": "node scripts/templates/keygen.ts",
     "templates:issue": "node scripts/templates/issue.ts",

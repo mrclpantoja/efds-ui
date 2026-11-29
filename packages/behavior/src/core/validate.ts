@@ -33,6 +33,7 @@ export const validationMessages = {
   errorSummaryTitleOne: 'Corrija 1 campo',
   errorSummaryTitleMany: 'Corrija {count} campos',
   errorSummaryFixed: 'Todos os erros foram corrigidos.',
+  errorSummaryTitleServer: 'Não foi possível concluir o envio',
 } as const;
 
 export type ValidationMessages = { [K in keyof typeof validationMessages]: string };

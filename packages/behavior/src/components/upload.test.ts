@@ -2,6 +2,7 @@ import { screen } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDataTransferPolyfill, pickFiles } from '../test-utils/dom-polyfills';
+import { configure, resetUploadConfig } from '../setup';
 import { formatFileSize, initUpload } from './upload';
 
 type Listener = (event: Record<string, unknown>) => void;
@@ -489,5 +490,71 @@ describe('upload (auditoria UX)', () => {
     input().disabled = false;
     await new Promise((r) => setTimeout(r, 0));
     expect(removeBtn('a.pdf').disabled).toBe(false);
+  });
+});
+
+describe('upload (CSRF e cabeçalhos, só na mesma origem)', () => {
+  let destroy: () => void;
+  let restore: () => void;
+  const start = (attrs: string) => {
+    document.body.innerHTML = markup(attrs);
+    destroy = initUpload(document);
+    pickFiles(input(), [file('a.pdf')]);
+    return MockXHR.instances[0] as MockXHR;
+  };
+  beforeEach(() => {
+    MockXHR.instances = [];
+    vi.stubGlobal('XMLHttpRequest', MockXHR);
+    restore = installDataTransferPolyfill();
+  });
+  afterEach(() => {
+    destroy();
+    restore();
+    resetUploadConfig();
+    document.head.innerHTML = '';
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+  });
+
+  it('lê <meta name="csrf-token"> para X-CSRF-TOKEN na mesma origem', () => {
+    document.head.innerHTML = '<meta name="csrf-token" content="tok-1">';
+    expect(start('data-eds-upload-url="/arquivos"').headers['X-CSRF-TOKEN']).toBe('tok-1');
+  });
+
+  it('sem meta nem atributo, nenhum cabeçalho extra', () => {
+    const xhr = start('data-eds-upload-url="/arquivos"');
+    expect(Object.keys(xhr.headers).sort()).toEqual(['Accept', 'X-EDS-Loader']);
+  });
+
+  it('data-eds-upload-headers (JSON) e configure({ upload }) entram; o atributo vence', () => {
+    configure({ upload: { headers: () => ({ 'X-A': 'global', 'X-XSRF-TOKEN': 'g' }) } });
+    const xhr = start(
+      `data-eds-upload-url="/arquivos" data-eds-upload-headers='{"X-XSRF-TOKEN":"attr"}'`,
+    );
+    expect(xhr.headers['X-A']).toBe('global');
+    expect(xhr.headers['X-XSRF-TOKEN']).toBe('attr');
+  });
+
+  it('JSON inválido no atributo é ignorado', () => {
+    const xhr = start(`data-eds-upload-url="/arquivos" data-eds-upload-headers='{ruim'`);
+    expect(xhr.headers['X-XSRF-TOKEN']).toBeUndefined();
+  });
+
+  it('nunca manda token nem cabeçalhos do autor para outra origem', () => {
+    document.head.innerHTML = '<meta name="csrf-token" content="tok-1">';
+    configure({ upload: { headers: { 'X-A': 'global' } } });
+    const xhr = start(
+      `data-eds-upload-url="https://outra.exemplo.test/up" data-eds-upload-headers='{"X-B":"1"}'`,
+    );
+    expect(xhr.headers['X-CSRF-TOKEN']).toBeUndefined();
+    expect(xhr.headers['X-A']).toBeUndefined();
+    expect(xhr.headers['X-B']).toBeUndefined();
+    expect(xhr.headers['X-EDS-Loader']).toBe('off');
+  });
+
+  it('URL absoluta da própria origem conta como mesma origem', () => {
+    document.head.innerHTML = '<meta name="csrf-token" content="tok-1">';
+    const xhr = start(`data-eds-upload-url="${window.location.origin}/up"`);
+    expect(xhr.headers['X-CSRF-TOKEN']).toBe('tok-1');
   });
 });

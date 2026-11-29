@@ -2,7 +2,7 @@
 
 Temas e eixos de aparência do efDS.ui: `theme`, `mode`, `density` e `shape`. Eles alteram apenas tokens, nunca componentes, e se aplicam por atributos `data-*` no HTML, sem JavaScript. Depende de `@efds-ui/core`.
 
-> **Versão 0.1.2.** Licença MIT. Documentação: https://efds-ui.com.br
+> **Versão 1.4.0.** Licença MIT. Documentação: https://efds-ui.com.br
 
 ## Como se encaixa no conjunto
 
@@ -49,8 +49,18 @@ Para trocar, altere o atributo. Nenhum JavaScript do pacote é necessário. Um t
 ## Por CDN (sem instalar)
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/core@0.1.2/dist/index.css" />
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/themes@0.1.2/dist/index.css" />
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/@efds-ui/core@1.4.0/dist/index.css"
+  integrity="sha384-QZpvnm/66EzxMZzUw0clyrRiPQTpiE1BbAm6i8J9GRbmXJv81utJ0DqUSeF9Qtk0"
+  crossorigin="anonymous"
+/>
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/@efds-ui/themes@1.4.0/dist/index.css"
+  integrity="sha384-sc6RqlLp1P2nwN0+y2+Cqw/7a0X9Dp5D4n5f2pSHAHbVLRzN82e2sPnYdn+JzGHi"
+  crossorigin="anonymous"
+/>
 ```
 
 Hashes de integridade (SRI) em https://efds-ui.com.br/comecar/instalacao.

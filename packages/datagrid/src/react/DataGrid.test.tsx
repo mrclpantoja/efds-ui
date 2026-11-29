@@ -116,3 +116,49 @@ describe('<DataGrid>', () => {
     expect(host.querySelector('[role="grid"]')).toBeNull();
   });
 });
+
+describe('<DataGrid> copiar, posição e rótulo', () => {
+  it('rowLabel, position e onBeforeCopy chegam ao núcleo', async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (t: string) => void written.push(t) },
+    });
+    const onBeforeCopy = vi.fn(() => undefined);
+    const { container, rerender } = render(
+      <DataGrid
+        columns={columns}
+        rows={rows}
+        selectable
+        rowLabel={(r) => `registro ${String(r.id)}`}
+        onBeforeCopy={onBeforeCopy}
+      />,
+    );
+    expect(container.querySelector('[data-index="0"] input.eds-checkbox')).toHaveAttribute(
+      'aria-label',
+      'Selecionar registro 1',
+    );
+    const cell = container.querySelector('[data-index="1"] [data-col="1"]') as HTMLElement;
+    cell.focus();
+    expect(container.querySelector('.eds-datagrid-position')?.textContent).toBe('Linha 2 de 200');
+    press(cell, 'c', { ctrlKey: true });
+    await vi.waitFor(() => expect(written).toEqual(['Pessoa 2']));
+    expect(onBeforeCopy).toHaveBeenCalledWith(expect.objectContaining({ scope: 'cell' }));
+
+    rerender(<DataGrid columns={columns} rows={rows} selectable onBeforeCopy={() => false} />);
+    written.length = 0;
+    const again = container.querySelector('[data-index="1"] [data-col="1"]') as HTMLElement;
+    again.focus();
+    press(again, 'c', { ctrlKey: true });
+    await Promise.resolve();
+    expect(written).toEqual([]);
+    Reflect.deleteProperty(navigator, 'clipboard');
+  });
+
+  it('position={false} e copy={false}', () => {
+    const { container } = render(
+      <DataGrid columns={columns} rows={rows} position={false} copy={false} />,
+    );
+    expect(container.querySelector('.eds-datagrid-position')).toBeNull();
+  });
+});

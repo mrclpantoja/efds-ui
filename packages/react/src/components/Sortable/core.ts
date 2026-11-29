@@ -26,6 +26,8 @@ export interface SortableItemData {
   label?: string;
   /** Desliga o arrasto deste item. */
   disabled?: boolean;
+  /** Item ocupado (salvando): `aria-busy` no elemento; use com `disabled` para travar o movimento. */
+  busy?: boolean;
 }
 
 export type SortableOrientation = 'vertical' | 'horizontal' | 'grid';
@@ -211,7 +213,7 @@ export function useSortableContext() {
 export function useSortableCore(
   lists: SortableLists,
   textsIn: Partial<SortableTexts> | undefined,
-  commit: (next: SortableLists, change: SortableChange) => void,
+  commit: (next: SortableLists, change: SortableChange) => void | boolean | Promise<boolean | void>,
 ): SortableCore {
   const localeTexts = useLocaleTexts().sortable;
   const texts: SortableTexts = { ...defaultSortableTexts, ...localeTexts, ...textsIn };
@@ -290,23 +292,31 @@ export function useSortableCore(
     const to = locate(next, active.id) ?? { key: active.from, index: active.fromIndex };
     const changed = to.key !== active.from || to.index !== active.fromIndex;
     clear(active.id);
-    if (changed) {
-      latest.current.commit(next, {
-        id: active.id,
-        from: active.from,
-        to: to.key,
-        fromIndex: active.fromIndex,
-        toIndex: to.index,
-      });
-    }
-    announcer.announce(
-      latest.current.texts.dropped(
-        active.label,
-        to.index + 1,
-        next[to.key]!.length,
-        listLabel(to.key),
-      ),
+    const spoken = latest.current.texts.dropped(
+      active.label,
+      to.index + 1,
+      next[to.key]!.length,
+      listLabel(to.key),
     );
+    const outcome = changed
+      ? latest.current.commit(next, {
+          id: active.id,
+          from: active.from,
+          to: to.key,
+          fromIndex: active.fromIndex,
+          toIndex: to.index,
+        })
+      : undefined;
+    // Quem decide o movimento (Kanban) devolve `false` ao recusar e uma promise ao esperar o
+    // servidor: o "solto em" só é dito depois, e só se o movimento ficou.
+    if (outcome === false) return;
+    if (outcome instanceof Promise) {
+      void outcome.then((ok) => {
+        if (ok !== false) announcer.announce(spoken);
+      });
+      return;
+    }
+    announcer.announce(spoken);
   };
 
   /** `refocus: false` quando o usuário saiu do item (Tab): o foco fica onde ele o pôs. */

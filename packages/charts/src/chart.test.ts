@@ -288,6 +288,86 @@ describe('teclado e dica de valor', () => {
   });
 });
 
+describe('dica no toque e dispensa (WCAG 1.4.13)', () => {
+  const pointer = (
+    target: Element,
+    type: string,
+    pointerType: string,
+    init: MouseEventInit = {},
+  ) => {
+    const ev = new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX: 150,
+      clientY: 100,
+      ...init,
+    });
+    Object.defineProperty(ev, 'pointerType', { value: pointerType });
+    target.dispatchEvent(ev);
+    return ev;
+  };
+  const tipOf = (el: Element) => el.querySelector<HTMLElement>('.eds-chart-tooltip')!;
+
+  it('toque mostra a dica e levantar o dedo (pointerleave) não a esconde', () => {
+    const { el } = mount();
+    const plot = el.querySelector('.eds-chart-plot')!;
+    pointer(plot, 'pointerdown', 'touch');
+    expect(tipOf(el).hidden).toBe(false);
+    pointer(plot, 'pointerleave', 'touch', { bubbles: false });
+    expect(tipOf(el).hidden).toBe(false);
+  });
+
+  it('no mouse, sair da área esconde a dica', () => {
+    const { el } = mount();
+    const plot = el.querySelector('.eds-chart-plot')!;
+    pointer(plot, 'pointermove', 'mouse');
+    expect(tipOf(el).hidden).toBe(false);
+    pointer(plot, 'pointerleave', 'mouse', { bubbles: false });
+    expect(tipOf(el).hidden).toBe(true);
+  });
+
+  it('a dica do toque fecha com um toque fora, com Esc e quando o foco vai a outro lugar', () => {
+    const { el } = mount();
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    const plot = el.querySelector('.eds-chart-plot')!;
+
+    pointer(plot, 'pointerdown', 'touch');
+    pointer(outside, 'pointerdown', 'touch');
+    expect(tipOf(el).hidden).toBe(true);
+
+    pointer(plot, 'pointerdown', 'touch');
+    expect(tipOf(el).hidden).toBe(false);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(tipOf(el).hidden).toBe(true);
+
+    pointer(plot, 'pointerdown', 'touch');
+    outside.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(tipOf(el).hidden).toBe(true);
+  });
+
+  it('a dica aberta pelo mouse também sai com Esc, sem foco no gráfico', () => {
+    const { el } = mount();
+    const plot = el.querySelector('.eds-chart-plot')!;
+    pointer(plot, 'pointermove', 'mouse');
+    expect(tipOf(el).hidden).toBe(false);
+    expect(document.activeElement).not.toBe(plot);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(tipOf(el).hidden).toBe(true);
+  });
+
+  it('toque dentro do gráfico mantém a dica; destroy solta os ouvintes do documento', () => {
+    const { el, c } = mount();
+    const plot = el.querySelector('.eds-chart-plot')!;
+    pointer(plot, 'pointerdown', 'touch');
+    pointer(plot, 'pointerdown', 'touch', { clientX: 250 });
+    expect(tipOf(el).hidden).toBe(false);
+    c.destroy();
+    // Sem erro ao tocar fora depois de destruído.
+    expect(() => pointer(document.body, 'pointerdown', 'touch')).not.toThrow();
+  });
+});
+
 describe('ciclo de vida', () => {
   it('update troca dados e opções; destroy devolve o conteúdo original', () => {
     const el = document.createElement('figure');

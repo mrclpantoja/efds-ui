@@ -1,0 +1,1487 @@
+{
+  "version": 1.1,
+  "globalAttributes": [
+    {
+      "name": "data-eds-agenda",
+      "description": "Agenda mensal.\n\nefDS.ui (agenda)"
+    },
+    {
+      "name": "data-eds-agenda-events",
+      "description": "Marca o <script type=\"application/json\"> com os eventos.\n\nefDS.ui (agenda)"
+    },
+    {
+      "name": "data-eds-agenda-month",
+      "description": "Mês inicial (aaaa-mm).\n\nefDS.ui (agenda)"
+    },
+    {
+      "name": "data-eds-backdrop",
+      "description": "static: clicar fora não fecha o diálogo.\n\nefDS.ui (modal, drawer)",
+      "values": [
+        {
+          "name": "static"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-banner",
+      "description": "Banner dispensável; o valor é o id usado para lembrar o fechamento.\n\nefDS.ui (banner)"
+    },
+    {
+      "name": "data-eds-banner-remember",
+      "description": "Lembra (no navegador) que o Banner foi fechado.\n\nefDS.ui (banner) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-bulk-action",
+      "description": "Botão de uma ação em lote; o valor é o nome da ação.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-bulk-all-results",
+      "description": "Botão \"selecionar todos os N resultados\".\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-bulk-clear",
+      "description": "Botão que limpa a seleção.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-bulk-count",
+      "description": "Elemento que mostra a contagem de selecionadas.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-bulk-total",
+      "description": "Elemento que mostra o total de resultados.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-caption",
+      "description": "Legenda da imagem na galeria.\n\nefDS.ui (gallery)"
+    },
+    {
+      "name": "data-eds-cep",
+      "description": "Campo de CEP que consulta o endereço ao ficar completo.\n\nefDS.ui (cep)"
+    },
+    {
+      "name": "data-eds-cep-fill",
+      "description": "Campos a preencher: campo:#seletor, separados por vírgula.\n\nefDS.ui (cep)"
+    },
+    {
+      "name": "data-eds-cep-url",
+      "description": "URL do serviço de CEP, com {cep} no lugar dos dígitos.\n\nefDS.ui (cep)"
+    },
+    {
+      "name": "data-eds-chart",
+      "description": "Gráfico SVG; o valor é o tipo.\n\nefDS.ui (charts)",
+      "values": [
+        {
+          "name": "bar"
+        },
+        {
+          "name": "line"
+        },
+        {
+          "name": "area"
+        },
+        {
+          "name": "donut"
+        },
+        {
+          "name": "sparkline"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-chart-category",
+      "description": "Formato das categorias.\n\nefDS.ui (charts)",
+      "values": [
+        {
+          "name": "text"
+        },
+        {
+          "name": "date"
+        },
+        {
+          "name": "month"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-chart-currency",
+      "description": "Código da moeda dos valores (ex.: BRL).\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-chart-data",
+      "description": "Marca o <script type=\"application/json\"> com os dados.\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-chart-decimals",
+      "description": "Casas decimais dos valores.\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-chart-description",
+      "description": "Descrição longa do gráfico.\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-chart-height",
+      "description": "Altura do gráfico em pixels.\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-chart-labels",
+      "description": "Mostra o valor sobre cada barra/ponto.\n\nefDS.ui (charts) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-chart-locale",
+      "description": "Idioma dos números e datas (ex.: pt-BR).\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-chart-max",
+      "description": "Valor máximo do eixo.\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-chart-min",
+      "description": "Valor mínimo do eixo.\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-chart-orientation",
+      "description": "Direção das barras.\n\nefDS.ui (charts)",
+      "values": [
+        {
+          "name": "vertical"
+        },
+        {
+          "name": "horizontal"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-chart-patterns",
+      "description": "Padrões além da cor para distinguir séries.\n\nefDS.ui (charts) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-chart-percent",
+      "description": "Valores em porcentagem.\n\nefDS.ui (charts) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-chart-stacked",
+      "description": "Séries empilhadas.\n\nefDS.ui (charts) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-chart-table",
+      "description": "Tabela alternativa dos dados.\n\nefDS.ui (charts)",
+      "values": [
+        {
+          "name": "button"
+        },
+        {
+          "name": "hidden"
+        },
+        {
+          "name": "none"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-chart-title",
+      "description": "Título do gráfico.\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-chart-unit",
+      "description": "Unidade dos valores (ex.: kilometer).\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-chart-width",
+      "description": "Largura do gráfico em pixels.\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-children-url",
+      "description": "URL dos filhos de um nó, com {id}.\n\nefDS.ui (tree)"
+    },
+    {
+      "name": "data-eds-close",
+      "description": "Botão que fecha o diálogo/alerta; o valor vira o returnValue.\n\nefDS.ui (modal, drawer, alert, banner)"
+    },
+    {
+      "name": "data-eds-col",
+      "description": "Identificador da coluna (no th).\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-col-locked",
+      "description": "Coluna que não pode ser movida nem ocultada.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-column-filter",
+      "description": "Formulário de filtro de uma coluna; o valor é o tipo.\n\nefDS.ui (table)",
+      "values": [
+        {
+          "name": "text"
+        },
+        {
+          "name": "select"
+        },
+        {
+          "name": "number"
+        },
+        {
+          "name": "date"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-columns-for",
+      "description": "Botão do painel de colunas; o valor é o id da tabela.\n\nefDS.ui (table) · O valor é o id de outro elemento."
+    },
+    {
+      "name": "data-eds-columns-list",
+      "description": "Lista do painel de colunas.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-columns-reset",
+      "description": "Botão que restaura as colunas; o valor (opcional) é o id da tabela.\n\nefDS.ui (table) · O valor é o id de outro elemento."
+    },
+    {
+      "name": "data-eds-command",
+      "description": "Paleta de comandos (<dialog>).\n\nefDS.ui (command)"
+    },
+    {
+      "name": "data-eds-command-items",
+      "description": "Marca o <script type=\"application/json\"> com os itens locais.\n\nefDS.ui (command)"
+    },
+    {
+      "name": "data-eds-command-recent",
+      "description": "Quantos itens recentes lembrar (número) ou false.\n\nefDS.ui (command)"
+    },
+    {
+      "name": "data-eds-command-shortcut",
+      "description": "Atalho que abre a paleta (padrão mod+k) ou false.\n\nefDS.ui (command)"
+    },
+    {
+      "name": "data-eds-command-storage",
+      "description": "Chave do localStorage dos itens recentes.\n\nefDS.ui (command)"
+    },
+    {
+      "name": "data-eds-confirm",
+      "description": "Pergunta antes de prosseguir; o valor é o texto da pergunta.\n\nefDS.ui (confirm)"
+    },
+    {
+      "name": "data-eds-confirm-ok",
+      "description": "Texto do botão principal do diálogo de confirmação.\n\nefDS.ui (confirm)"
+    },
+    {
+      "name": "data-eds-confirm-title",
+      "description": "Título do diálogo de confirmação.\n\nefDS.ui (confirm)"
+    },
+    {
+      "name": "data-eds-confirm-tone",
+      "description": "Tom do diálogo de confirmação.\n\nefDS.ui (confirm)",
+      "values": [
+        {
+          "name": "info"
+        },
+        {
+          "name": "success"
+        },
+        {
+          "name": "warning"
+        },
+        {
+          "name": "danger"
+        },
+        {
+          "name": "question"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-copy",
+      "description": "Botão que copia o conteúdo do elemento do seletor.\n\nefDS.ui (copy) · O valor é um seletor CSS."
+    },
+    {
+      "name": "data-eds-copy-done-text",
+      "description": "Texto do botão depois de copiar.\n\nefDS.ui (copy)"
+    },
+    {
+      "name": "data-eds-copy-label",
+      "description": "Parte do texto do botão que muda ao copiar.\n\nefDS.ui (copy)"
+    },
+    {
+      "name": "data-eds-copy-text",
+      "description": "Botão que copia este texto literal.\n\nefDS.ui (copy)"
+    },
+    {
+      "name": "data-eds-cropper",
+      "description": "Corte de imagem ao escolher um arquivo.\n\nefDS.ui (cropper)"
+    },
+    {
+      "name": "data-eds-cropper-aspect",
+      "description": "Proporção do corte (largura/altura).\n\nefDS.ui (cropper)"
+    },
+    {
+      "name": "data-eds-cropper-format",
+      "description": "Tipo MIME do arquivo final (padrão image/webp).\n\nefDS.ui (cropper)"
+    },
+    {
+      "name": "data-eds-cropper-preview",
+      "description": "Seletor da <img> que mostra o resultado.\n\nefDS.ui (cropper) · O valor é um seletor CSS."
+    },
+    {
+      "name": "data-eds-cropper-quality",
+      "description": "Qualidade do arquivo final, de 0 a 1.\n\nefDS.ui (cropper)"
+    },
+    {
+      "name": "data-eds-cropper-shape",
+      "description": "Formato do quadro de corte.\n\nefDS.ui (cropper)",
+      "values": [
+        {
+          "name": "rect"
+        },
+        {
+          "name": "circle"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-cropper-size",
+      "description": "Tamanho em pixels do lado maior do arquivo final.\n\nefDS.ui (cropper)"
+    },
+    {
+      "name": "data-eds-datagrid",
+      "description": "DataGrid (grade de dados virtualizada).\n\nefDS.ui (datagrid)"
+    },
+    {
+      "name": "data-eds-datepicker",
+      "description": "Campo de data com calendário.\n\nefDS.ui (datepicker)"
+    },
+    {
+      "name": "data-eds-daterange",
+      "description": "Campo de período (início e fim) com calendário.\n\nefDS.ui (datepicker)"
+    },
+    {
+      "name": "data-eds-debug",
+      "description": "Na tag <script> do diagnóstico: watch varre de novo a cada mudança no DOM.\n\nefDS.ui (debug)",
+      "values": [
+        {
+          "name": "watch"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-dirty-guard",
+      "description": "Avisa sobre alterações não salvas ao sair do formulário.\n\nefDS.ui (dirty-guard)"
+    },
+    {
+      "name": "data-eds-dirty-ignore",
+      "description": "Campo que não conta como alteração do formulário.\n\nefDS.ui (dirty-guard)"
+    },
+    {
+      "name": "data-eds-dirty-message",
+      "description": "Texto do aviso de alterações não salvas.\n\nefDS.ui (dirty-guard)"
+    },
+    {
+      "name": "data-eds-disable-weekends",
+      "description": "Desabilita sábados e domingos.\n\nefDS.ui (datepicker) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-disabled",
+      "description": "Lista ou item que não pode ser movido.\n\nefDS.ui (sortable) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-disabled-dates",
+      "description": "Datas indisponíveis (aaaa-mm-dd, separadas por vírgula).\n\nefDS.ui (datepicker)"
+    },
+    {
+      "name": "data-eds-dismissible",
+      "description": "Cria o botão de fechar do Banner.\n\nefDS.ui (banner) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-edit-advance",
+      "description": "Modo planilha: Enter confirma e abre a mesma coluna na linha de baixo; Tab segue a linha.\n\nefDS.ui (table)",
+      "values": [
+        {
+          "name": "down"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-edit-field",
+      "description": "Nome do campo editado (senão, o data-eds-col da coluna).\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-edit-format",
+      "description": "Formatação do valor ao editar a célula.\n\nefDS.ui (table)",
+      "values": [
+        {
+          "name": "currency"
+        },
+        {
+          "name": "number"
+        },
+        {
+          "name": "date"
+        },
+        {
+          "name": "datetime"
+        },
+        {
+          "name": "relative"
+        },
+        {
+          "name": "cpf"
+        },
+        {
+          "name": "cnpj"
+        },
+        {
+          "name": "cpf-cnpj"
+        },
+        {
+          "name": "phone"
+        },
+        {
+          "name": "cep"
+        },
+        {
+          "name": "cpf-mask"
+        },
+        {
+          "name": "moeda"
+        },
+        {
+          "name": "numero"
+        },
+        {
+          "name": "data"
+        },
+        {
+          "name": "telefone"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-editable",
+      "description": "Célula editável (td) ou árvore editável (tree).\n\nefDS.ui (table, tree) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-editor",
+      "description": "No textarea: preset do editor de conteúdo (basic ou full). No th: id do <template> do editor da coluna.\n\nefDS.ui (editor, table)",
+      "values": [
+        {
+          "name": "basic"
+        },
+        {
+          "name": "full"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-editor-counter",
+      "description": "Contador de palavras: off ou live (anunciado ao digitar).\n\nefDS.ui (editor)",
+      "values": [
+        {
+          "name": "off"
+        },
+        {
+          "name": "live"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-editor-embeds",
+      "description": "Provedores de mídia permitidos (youtube, vimeo...), separados por vírgula.\n\nefDS.ui (editor)"
+    },
+    {
+      "name": "data-eds-editor-max-bytes",
+      "description": "Tamanho máximo, em bytes, das imagens enviadas.\n\nefDS.ui (editor)"
+    },
+    {
+      "name": "data-eds-editor-max-width",
+      "description": "Largura máxima, em pixels, das imagens enviadas.\n\nefDS.ui (editor)"
+    },
+    {
+      "name": "data-eds-editor-templates",
+      "description": "Id do <script type=\"application/json\"> com os modelos.\n\nefDS.ui (editor) · O valor é o id de outro elemento."
+    },
+    {
+      "name": "data-eds-editor-upload-field",
+      "description": "Nome do campo da imagem no envio.\n\nefDS.ui (editor)"
+    },
+    {
+      "name": "data-eds-editor-upload-url",
+      "description": "URL de envio das imagens do editor.\n\nefDS.ui (editor)"
+    },
+    {
+      "name": "data-eds-empty",
+      "description": "Texto da dica de lista vazia (lido só pelo CSS, via attr()).\n\nefDS.ui (sortable, kanban)"
+    },
+    {
+      "name": "data-eds-error-message",
+      "description": "Texto de erro que substitui a mensagem padrão do campo.\n\nefDS.ui (form-validation)"
+    },
+    {
+      "name": "data-eds-error-summary",
+      "description": "Resumo de erros; o valor (opcional) é o id do formulário.\n\nefDS.ui (error-summary) · O valor é o id de outro elemento."
+    },
+    {
+      "name": "data-eds-export",
+      "description": "Botão de exportação (um formato) ou, no DataGrid, a lista de formatos.\n\nefDS.ui (table, datagrid) · Aceita uma lista separada por vírgula.",
+      "values": [
+        {
+          "name": "csv"
+        },
+        {
+          "name": "json"
+        },
+        {
+          "name": "xlsx"
+        },
+        {
+          "name": "pdf"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-export-filename",
+      "description": "Nome do arquivo exportado (sem extensão).\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-export-hidden-columns",
+      "description": "Inclui as colunas ocultas na exportação.\n\nefDS.ui (table) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-export-ignore",
+      "description": "Coluna ou célula fora da exportação.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-export-scope",
+      "description": "Linhas exportadas.\n\nefDS.ui (table)",
+      "values": [
+        {
+          "name": "auto"
+        },
+        {
+          "name": "visible"
+        },
+        {
+          "name": "selected"
+        },
+        {
+          "name": "all"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-export-subtitle",
+      "description": "Subtítulo do arquivo exportado.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-export-target",
+      "description": "Id da tabela a exportar.\n\nefDS.ui (table) · O valor é o id de outro elemento."
+    },
+    {
+      "name": "data-eds-export-title",
+      "description": "Título do arquivo exportado.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-files",
+      "description": "Gerenciador de arquivos.\n\nefDS.ui (files)"
+    },
+    {
+      "name": "data-eds-files-api",
+      "description": "URL base da API HTTP do servidor de arquivos.\n\nefDS.ui (files)"
+    },
+    {
+      "name": "data-eds-files-path",
+      "description": "Pasta inicial.\n\nefDS.ui (files)"
+    },
+    {
+      "name": "data-eds-files-readonly",
+      "description": "Só leitura: sem enviar, mover, renomear ou excluir.\n\nefDS.ui (files) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-files-root-label",
+      "description": "Nome da raiz no caminho.\n\nefDS.ui (files)"
+    },
+    {
+      "name": "data-eds-files-view",
+      "description": "Modo de exibição inicial.\n\nefDS.ui (files)",
+      "values": [
+        {
+          "name": "list"
+        },
+        {
+          "name": "grid"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-filter-bar",
+      "description": "Barra de filtros (formulário GET) com chips do aplicado.\n\nefDS.ui (filter-bar)"
+    },
+    {
+      "name": "data-eds-filter-clear",
+      "description": "Botão que limpa o filtro da coluna.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-filter-columns",
+      "description": "Colunas (índices) consideradas pela busca local.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-filter-ignore",
+      "description": "Célula ignorada pela busca local.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-filter-label-text",
+      "description": "Rótulo do filtro usado no chip.\n\nefDS.ui (filter-bar)"
+    },
+    {
+      "name": "data-eds-filter-status",
+      "description": "Região de status da barra de filtros.\n\nefDS.ui (filter-bar)"
+    },
+    {
+      "name": "data-eds-focus-current",
+      "description": "Leva o foco ao item atual da paginação.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-format",
+      "description": "Formata o texto do elemento (moeda, data, CPF...).\n\nefDS.ui (format)",
+      "values": [
+        {
+          "name": "currency"
+        },
+        {
+          "name": "number"
+        },
+        {
+          "name": "date"
+        },
+        {
+          "name": "datetime"
+        },
+        {
+          "name": "relative"
+        },
+        {
+          "name": "cpf"
+        },
+        {
+          "name": "cnpj"
+        },
+        {
+          "name": "cpf-cnpj"
+        },
+        {
+          "name": "phone"
+        },
+        {
+          "name": "cep"
+        },
+        {
+          "name": "cpf-mask"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-format-currency",
+      "description": "Código da moeda (ex.: BRL).\n\nefDS.ui (format)"
+    },
+    {
+      "name": "data-eds-format-decimals",
+      "description": "Casas decimais do formatador.\n\nefDS.ui (format)"
+    },
+    {
+      "name": "data-eds-format-locale",
+      "description": "Idioma do formatador (ex.: pt-BR).\n\nefDS.ui (format)"
+    },
+    {
+      "name": "data-eds-format-style",
+      "description": "Estilo de data do formatador.\n\nefDS.ui (format)",
+      "values": [
+        {
+          "name": "short"
+        },
+        {
+          "name": "medium"
+        },
+        {
+          "name": "long"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-free-text",
+      "description": "Aceita texto que não está na lista.\n\nefDS.ui (combobox) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-gallery",
+      "description": "Galeria de imagens com visualizador.\n\nefDS.ui (gallery)"
+    },
+    {
+      "name": "data-eds-group",
+      "description": "Listas do mesmo grupo trocam itens entre si.\n\nefDS.ui (sortable)"
+    },
+    {
+      "name": "data-eds-help",
+      "description": "Id do texto de ajuda do teclado (criado se faltar).\n\nefDS.ui (sortable)"
+    },
+    {
+      "name": "data-eds-kanban",
+      "description": "Quadro Kanban sobre o Sortable.\n\nefDS.ui (kanban)"
+    },
+    {
+      "name": "data-eds-kanban-move-to",
+      "description": "Item de menu \"Mover para…\"; o valor é o id da coluna.\n\nefDS.ui (kanban)"
+    },
+    {
+      "name": "data-eds-label",
+      "description": "Nome do item (Sortable) ou do DataGrid, falado ao mover.\n\nefDS.ui (sortable, datagrid)"
+    },
+    {
+      "name": "data-eds-limit",
+      "description": "Limite de cartões da coluna.\n\nefDS.ui (kanban)"
+    },
+    {
+      "name": "data-eds-limit-block",
+      "description": "Recusa soltar numa coluna cheia.\n\nefDS.ui (kanban) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-loader",
+      "description": "PageLoader: auto liga na tela/envio, manual só por código, off desliga.\n\nefDS.ui (loader)",
+      "values": [
+        {
+          "name": "auto"
+        },
+        {
+          "name": "manual"
+        },
+        {
+          "name": "off"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-loader-mode",
+      "description": "Na tag <script>: modo do PageLoader (auto, manual ou off).\n\nefDS.ui (script)",
+      "values": [
+        {
+          "name": "auto"
+        },
+        {
+          "name": "manual"
+        },
+        {
+          "name": "off"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-loader-slow-after",
+      "description": "Na tag <script>: segundos até o aviso de demora do PageLoader.\n\nefDS.ui (script)"
+    },
+    {
+      "name": "data-eds-loader-text",
+      "description": "Texto do PageLoader (no script, em um botão ou formulário).\n\nefDS.ui (loader)"
+    },
+    {
+      "name": "data-eds-loader-title",
+      "description": "Título do PageLoader (no script, em um botão ou formulário).\n\nefDS.ui (loader)"
+    },
+    {
+      "name": "data-eds-loader-trigger",
+      "description": "Na tag <script>: all conta tudo; user só o que nasce de uma ação.\n\nefDS.ui (script)",
+      "values": [
+        {
+          "name": "all"
+        },
+        {
+          "name": "user"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-lookup",
+      "description": "Campo de código com descrição e busca em diálogo.\n\nefDS.ui (lookup)"
+    },
+    {
+      "name": "data-eds-lookup-autocomplete",
+      "description": "Autocompletar ao digitar (ligado por padrão).\n\nefDS.ui (lookup) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-lookup-columns",
+      "description": "Colunas do resultado: JSON [{key,label}].\n\nefDS.ui (lookup)"
+    },
+    {
+      "name": "data-eds-lookup-create",
+      "description": "Texto da opção \"Cadastrar novo\".\n\nefDS.ui (lookup)"
+    },
+    {
+      "name": "data-eds-lookup-create-always",
+      "description": "Mostra \"Cadastrar novo\" mesmo quando há resultados.\n\nefDS.ui (lookup) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-lookup-dialog",
+      "description": "Id do <dialog> de busca do Lookup.\n\nefDS.ui (lookup) · O valor é o id de outro elemento."
+    },
+    {
+      "name": "data-eds-lookup-items",
+      "description": "Marca o <script type=\"application/json\"> com os itens locais.\n\nefDS.ui (lookup)"
+    },
+    {
+      "name": "data-eds-lookup-open",
+      "description": "Botão que abre a busca do Lookup.\n\nefDS.ui (lookup)"
+    },
+    {
+      "name": "data-eds-lookup-resolve",
+      "description": "URL que devolve a descrição de um código.\n\nefDS.ui (lookup)"
+    },
+    {
+      "name": "data-eds-lookup-title",
+      "description": "Título do diálogo de busca do Lookup.\n\nefDS.ui (lookup)"
+    },
+    {
+      "name": "data-eds-manual",
+      "description": "Na tag <script>: não liga os componentes sozinho; chame EDS.init().\n\nefDS.ui (script) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-mask",
+      "description": "Máscara de entrada: nome pronto (telefone, cpf, cnpj...) ou padrão próprio.\n\nefDS.ui (mask)"
+    },
+    {
+      "name": "data-eds-mask-decimals",
+      "description": "Casas decimais das máscaras moeda e numero.\n\nefDS.ui (mask)"
+    },
+    {
+      "name": "data-eds-mask-negative",
+      "description": "Aceita valor negativo nas máscaras moeda e numero.\n\nefDS.ui (mask) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-mask-prefix",
+      "description": "Texto antes do valor (ex.: R$ ).\n\nefDS.ui (mask)"
+    },
+    {
+      "name": "data-eds-mask-unmask",
+      "description": "Cria um campo hidden com o valor sem máscara.\n\nefDS.ui (mask) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-mask-validate",
+      "description": "Valida o intervalo da máscara (hora, competência...).\n\nefDS.ui (mask) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-max",
+      "description": "Valor máximo (data aaaa-mm-dd, hora HH:MM ou número).\n\nefDS.ui (datepicker, timepicker, number)"
+    },
+    {
+      "name": "data-eds-max-days",
+      "description": "Máximo de dias do período.\n\nefDS.ui (daterange)"
+    },
+    {
+      "name": "data-eds-max-events",
+      "description": "Eventos por dia antes do \"+N mais\".\n\nefDS.ui (agenda)"
+    },
+    {
+      "name": "data-eds-max-files",
+      "description": "Quantidade máxima de arquivos.\n\nefDS.ui (upload)"
+    },
+    {
+      "name": "data-eds-max-selected",
+      "description": "Máximo de itens escolhidos (seleção múltipla).\n\nefDS.ui (combobox)"
+    },
+    {
+      "name": "data-eds-max-size",
+      "description": "Tamanho máximo por arquivo, em bytes.\n\nefDS.ui (upload)"
+    },
+    {
+      "name": "data-eds-max-width",
+      "description": "Largura máxima da coluna, em pixels.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-menu",
+      "description": "Liga o modo menu (role=\"menu\") do Dropdown.\n\nefDS.ui (dropdown) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-min",
+      "description": "Valor mínimo (data aaaa-mm-dd, hora HH:MM ou número).\n\nefDS.ui (datepicker, timepicker, number)"
+    },
+    {
+      "name": "data-eds-min-chars",
+      "description": "Mínimo de caracteres antes de buscar.\n\nefDS.ui (combobox, lookup, command)"
+    },
+    {
+      "name": "data-eds-min-width",
+      "description": "Largura mínima da coluna, em pixels.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-months",
+      "description": "Meses visíveis no calendário.\n\nefDS.ui (datepicker)",
+      "values": [
+        {
+          "name": "1"
+        },
+        {
+          "name": "2"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-multiple",
+      "description": "Permite escolher vários itens.\n\nefDS.ui (combobox, tree) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-name",
+      "description": "Nome do campo hidden que leva o valor escolhido ao envio.\n\nefDS.ui (combobox, sortable, tree)"
+    },
+    {
+      "name": "data-eds-native-alert",
+      "description": "Na tag <script>: troca window.alert pelo diálogo do efDS.ui.\n\nefDS.ui (script) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-notifications",
+      "description": "Lista de notificações dentro do Popover.\n\nefDS.ui (notifications)"
+    },
+    {
+      "name": "data-eds-notifications-read-all",
+      "description": "Botão \"marcar todas como lidas\".\n\nefDS.ui (notifications)"
+    },
+    {
+      "name": "data-eds-number",
+      "description": "Campo numérico com botões de mais e menos.\n\nefDS.ui (number)"
+    },
+    {
+      "name": "data-eds-number-dec",
+      "description": "Botão que diminui o valor.\n\nefDS.ui (number)"
+    },
+    {
+      "name": "data-eds-number-decimals",
+      "description": "Casas decimais do campo numérico.\n\nefDS.ui (number)"
+    },
+    {
+      "name": "data-eds-number-inc",
+      "description": "Botão que aumenta o valor.\n\nefDS.ui (number)"
+    },
+    {
+      "name": "data-eds-number-unmask",
+      "description": "Cria um campo hidden com o número sem máscara.\n\nefDS.ui (number) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-open",
+      "description": "Botão que abre o <dialog> cujo id é o valor.\n\nefDS.ui (modal, drawer) · O valor é o id de outro elemento."
+    },
+    {
+      "name": "data-eds-orientation",
+      "description": "Direção da lista.\n\nefDS.ui (sortable)",
+      "values": [
+        {
+          "name": "vertical"
+        },
+        {
+          "name": "horizontal"
+        },
+        {
+          "name": "grid"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-otp",
+      "description": "Campo de código de uma vez (OTP).\n\nefDS.ui (otp)"
+    },
+    {
+      "name": "data-eds-otp-length",
+      "description": "Quantidade de células do código.\n\nefDS.ui (otp)"
+    },
+    {
+      "name": "data-eds-otp-name",
+      "description": "Nome do campo que leva o código ao envio.\n\nefDS.ui (otp)"
+    },
+    {
+      "name": "data-eds-otp-type",
+      "description": "Tipo de caractere aceito no código.\n\nefDS.ui (otp)",
+      "values": [
+        {
+          "name": "numeric"
+        },
+        {
+          "name": "alphanumeric"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-page",
+      "description": "Número da página de um link da paginação.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-page-loader",
+      "description": "Marca o <dialog> próprio do PageLoader.\n\nefDS.ui (loader)"
+    },
+    {
+      "name": "data-eds-page-size",
+      "description": "Linhas por página.\n\nefDS.ui (datagrid)"
+    },
+    {
+      "name": "data-eds-password",
+      "description": "Campo de senha com mostrar/ocultar e regras.\n\nefDS.ui (password)"
+    },
+    {
+      "name": "data-eds-password-min",
+      "description": "Tamanho mínimo da senha.\n\nefDS.ui (password)"
+    },
+    {
+      "name": "data-eds-password-strength",
+      "description": "Mostra o medidor de força da senha.\n\nefDS.ui (password) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-password-toggle",
+      "description": "Botão de mostrar/ocultar a senha.\n\nefDS.ui (password)"
+    },
+    {
+      "name": "data-eds-pin",
+      "description": "Fixa a coluna no início ou no fim.\n\nefDS.ui (table)",
+      "values": [
+        {
+          "name": "start"
+        },
+        {
+          "name": "end"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-popover",
+      "description": "Posiciona o balão junto ao gatilho; o valor é o lado preferido.\n\nefDS.ui (popover)",
+      "values": [
+        {
+          "name": "top"
+        },
+        {
+          "name": "bottom"
+        },
+        {
+          "name": "start"
+        },
+        {
+          "name": "end"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-preferences",
+      "description": "Chave do localStorage das preferências das colunas.\n\nefDS.ui (datagrid)"
+    },
+    {
+      "name": "data-eds-require-if",
+      "description": "Torna o campo obrigatório quando a condição vale.\n\nefDS.ui (conditional)"
+    },
+    {
+      "name": "data-eds-row-id",
+      "description": "Identificador da linha (na linha) ou da coluna de id (no DataGrid).\n\nefDS.ui (table, datagrid)"
+    },
+    {
+      "name": "data-eds-row-label",
+      "description": "Nome da linha falado em edição e ações.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-section-title",
+      "description": "Marca o título de uma seção para o indicador de seções.\n\nefDS.ui (stepper)"
+    },
+    {
+      "name": "data-eds-select-all",
+      "description": "Caixa que marca todas as linhas da tabela.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-select-row",
+      "description": "Caixa que marca uma linha da tabela.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-selectable",
+      "description": "Coluna de seleção de linhas.\n\nefDS.ui (datagrid) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-session-expired-dialog",
+      "description": "No elemento do timeout: \"false\" desliga o diálogo \"Sessão expirada\".\n\nefDS.ui (session) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-session-extend",
+      "description": "Botão, em qualquer lugar da página, que renova a sessão (continuar conectado).\n\nefDS.ui (session)"
+    },
+    {
+      "name": "data-eds-session-keepalive-url",
+      "description": "URL chamada para manter a sessão ao continuar conectado.\n\nefDS.ui (session)"
+    },
+    {
+      "name": "data-eds-session-logout-url",
+      "description": "URL para onde ir quando a sessão expira.\n\nefDS.ui (session)"
+    },
+    {
+      "name": "data-eds-session-remaining",
+      "description": "Elemento que recebe \"Sessão expira em N min\" (sem aria-live; no máximo uma vez por minuto).\n\nefDS.ui (session)"
+    },
+    {
+      "name": "data-eds-session-timeout",
+      "description": "Segundos de inatividade até a sessão expirar.\n\nefDS.ui (session)"
+    },
+    {
+      "name": "data-eds-session-warn",
+      "description": "Segundos de aviso antes da sessão expirar.\n\nefDS.ui (session)"
+    },
+    {
+      "name": "data-eds-show-if",
+      "description": "Mostra o campo só quando a condição vale (campo=valor).\n\nefDS.ui (conditional)"
+    },
+    {
+      "name": "data-eds-show-if-announce",
+      "description": "Texto anunciado quando o campo condicional aparece.\n\nefDS.ui (conditional)"
+    },
+    {
+      "name": "data-eds-sidebar-collapse",
+      "description": "Botão que recolhe/expande a Sidebar.\n\nefDS.ui (sidebar)"
+    },
+    {
+      "name": "data-eds-size",
+      "description": "Tamanho de página inicial da tabela remota.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-sort-clear",
+      "description": "Botão que limpa toda a ordenação.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-sort-max",
+      "description": "Máximo de colunas na ordenação múltipla.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-sort-multi",
+      "description": "Ordenação por várias colunas: shift (com Shift) ou add (sempre soma).\n\nefDS.ui (table)",
+      "values": [
+        {
+          "name": "shift"
+        },
+        {
+          "name": "add"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-sortable",
+      "description": "Lista, grade ou coluna reordenável por arrastar e teclado.\n\nefDS.ui (sortable)"
+    },
+    {
+      "name": "data-eds-source",
+      "description": "URL que devolve os dados (JSON) da lista.\n\nefDS.ui (combobox, lookup, command, tree, agenda, datagrid)"
+    },
+    {
+      "name": "data-eds-status",
+      "description": "Id da região role=\"status\" da tabela.\n\nefDS.ui (table) · O valor é o id de outro elemento."
+    },
+    {
+      "name": "data-eds-step",
+      "description": "Passo: minutos entre horários ou incremento do número.\n\nefDS.ui (timepicker, number)"
+    },
+    {
+      "name": "data-eds-stepper-sections",
+      "description": "Stepper como indicador de seções da página.\n\nefDS.ui (stepper)"
+    },
+    {
+      "name": "data-eds-submit",
+      "description": "Estado de envio: native (padrão), manual ou fetch.\n\nefDS.ui (form-submit)",
+      "values": [
+        {
+          "name": "native"
+        },
+        {
+          "name": "manual"
+        },
+        {
+          "name": "fetch"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-submit-error-text",
+      "description": "Texto do botão/aviso quando o envio falha.\n\nefDS.ui (form-submit)"
+    },
+    {
+      "name": "data-eds-submit-feedback",
+      "description": "Milissegundos que o botão mostra o resultado do envio.\n\nefDS.ui (form-submit)"
+    },
+    {
+      "name": "data-eds-submit-success-text",
+      "description": "Texto do botão/aviso quando o envio dá certo.\n\nefDS.ui (form-submit)"
+    },
+    {
+      "name": "data-eds-submit-timeout",
+      "description": "Milissegundos até liberar o botão de um envio nativo.\n\nefDS.ui (form-submit)"
+    },
+    {
+      "name": "data-eds-table-anchor",
+      "description": "Âncora (#id) mantida na URL ao paginar.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-table-array-format",
+      "description": "Filtro de seleção múltipla na URL: repeat (filter[x]=a&filter[x]=b) ou brackets (filter[x][]=a).\n\nefDS.ui (table)",
+      "values": [
+        {
+          "name": "repeat"
+        },
+        {
+          "name": "brackets"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-table-bulk",
+      "description": "Barra de ações em lote; o valor é o id da tabela.\n\nefDS.ui (table) · O valor é o id de outro elemento."
+    },
+    {
+      "name": "data-eds-table-chips",
+      "description": "Lista de chips dos filtros; o valor é o id da tabela.\n\nefDS.ui (table) · O valor é o id de outro elemento."
+    },
+    {
+      "name": "data-eds-table-columns",
+      "description": "Liga o painel de colunas na tabela.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-table-filter",
+      "description": "Campo de busca local; o valor é o id da tabela.\n\nefDS.ui (table) · O valor é o id de outro elemento."
+    },
+    {
+      "name": "data-eds-table-pagination",
+      "description": "Navegação de páginas; o valor é o id da tabela.\n\nefDS.ui (table) · O valor é o id de outro elemento."
+    },
+    {
+      "name": "data-eds-table-params",
+      "description": "Nomes dos parâmetros da URL (JSON: page, size, sort, q, filter).\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-table-prefs",
+      "description": "Guarda as preferências da tabela; o valor é a chave no localStorage.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-table-prefs-save",
+      "description": "O que guardar: order, hidden, widths e/ou sort.\n\nefDS.ui (table) · Aceita uma lista separada por vírgula.",
+      "values": [
+        {
+          "name": "order"
+        },
+        {
+          "name": "hidden"
+        },
+        {
+          "name": "widths"
+        },
+        {
+          "name": "sort"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-table-remote",
+      "description": "Tabela remota: navigate (padrão) navega por URL; event usa eds:table-query.\n\nefDS.ui (table)",
+      "values": [
+        {
+          "name": "navigate"
+        },
+        {
+          "name": "event"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-table-reorder",
+      "description": "Permite reordenar as colunas.\n\nefDS.ui (table) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-table-resize",
+      "description": "Permite redimensionar as colunas.\n\nefDS.ui (table) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-table-size",
+      "description": "Select do tamanho de página; o valor é o id da tabela.\n\nefDS.ui (table) · O valor é o id de outro elemento."
+    },
+    {
+      "name": "data-eds-theme-color",
+      "description": "Campo de cor que gera um tema com contraste AA.\n\nefDS.ui (theme)"
+    },
+    {
+      "name": "data-eds-theme-demo",
+      "description": "Escopo onde o tema por cor é aplicado.\n\nefDS.ui (theme)"
+    },
+    {
+      "name": "data-eds-theme-report",
+      "description": "Elemento que mostra os contrastes calculados.\n\nefDS.ui (theme)"
+    },
+    {
+      "name": "data-eds-timepicker",
+      "description": "Campo de hora com lista de horários.\n\nefDS.ui (timepicker)"
+    },
+    {
+      "name": "data-eds-tone",
+      "description": "Indica que o autor já escolheu o tom do Avatar (o JS não sorteia um).\n\nefDS.ui (avatar)"
+    },
+    {
+      "name": "data-eds-toolbar",
+      "description": "Barra de ferramentas (ligada por padrão).\n\nefDS.ui (datagrid) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-tooltip",
+      "description": "Gatilho do tooltip; o valor é o lado preferido ou o id do balão.\n\nefDS.ui (tooltip)"
+    },
+    {
+      "name": "data-eds-tree",
+      "description": "Árvore (APG TreeView).\n\nefDS.ui (tree)"
+    },
+    {
+      "name": "data-eds-tree-items",
+      "description": "Marca o <script type=\"application/json\"> com os nós.\n\nefDS.ui (tree)"
+    },
+    {
+      "name": "data-eds-upload",
+      "description": "Área de envio de arquivos (arrastar e soltar).\n\nefDS.ui (upload)"
+    },
+    {
+      "name": "data-eds-upload-field",
+      "description": "Nome do campo do arquivo no envio imediato.\n\nefDS.ui (upload)"
+    },
+    {
+      "name": "data-eds-upload-headers",
+      "description": "Cabeçalhos do envio imediato, em JSON (ex.: X-XSRF-TOKEN). Só vão para URL de mesma origem.\n\nefDS.ui (upload)"
+    },
+    {
+      "name": "data-eds-upload-url",
+      "description": "URL do envio imediato; sem ela, os arquivos vão junto com o formulário.\n\nefDS.ui (upload)"
+    },
+    {
+      "name": "data-eds-validate",
+      "description": "Validador brasileiro do campo.\n\nefDS.ui (form-validation)",
+      "values": [
+        {
+          "name": "cpf"
+        },
+        {
+          "name": "cnpj"
+        },
+        {
+          "name": "cpf-cnpj"
+        },
+        {
+          "name": "cep"
+        },
+        {
+          "name": "telefone"
+        },
+        {
+          "name": "email"
+        },
+        {
+          "name": "pis"
+        },
+        {
+          "name": "titulo"
+        },
+        {
+          "name": "placa"
+        },
+        {
+          "name": "data"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-validate-form",
+      "description": "Valida o formulário inteiro e mostra o resumo de erros.\n\nefDS.ui (form-validation)"
+    },
+    {
+      "name": "data-eds-validate-phone-type",
+      "description": "Tipo de telefone aceito por data-eds-validate=\"telefone\".\n\nefDS.ui (form-validation)",
+      "values": [
+        {
+          "name": "landline"
+        },
+        {
+          "name": "mobile"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-viewer",
+      "description": "Gatilho do visualizador de arquivos.\n\nefDS.ui (viewer)"
+    },
+    {
+      "name": "data-eds-viewer-download",
+      "description": "URL de download (senão, a do arquivo).\n\nefDS.ui (viewer)"
+    },
+    {
+      "name": "data-eds-viewer-group",
+      "description": "Arquivos do mesmo grupo navegam juntos.\n\nefDS.ui (viewer)"
+    },
+    {
+      "name": "data-eds-viewer-kind",
+      "description": "Força o tipo do arquivo.\n\nefDS.ui (viewer)",
+      "values": [
+        {
+          "name": "pdf"
+        },
+        {
+          "name": "image"
+        },
+        {
+          "name": "video"
+        },
+        {
+          "name": "audio"
+        },
+        {
+          "name": "text"
+        },
+        {
+          "name": "other"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-viewer-name",
+      "description": "Nome do arquivo mostrado.\n\nefDS.ui (viewer)"
+    },
+    {
+      "name": "data-eds-viewer-poster",
+      "description": "Imagem de capa do vídeo.\n\nefDS.ui (viewer)"
+    },
+    {
+      "name": "data-eds-viewer-size",
+      "description": "Tamanho do arquivo em bytes.\n\nefDS.ui (viewer)"
+    },
+    {
+      "name": "data-eds-viewer-src",
+      "description": "URL do arquivo (senão, o href do link).\n\nefDS.ui (viewer)"
+    },
+    {
+      "name": "data-eds-viewer-type",
+      "description": "Tipo MIME do arquivo.\n\nefDS.ui (viewer)"
+    },
+    {
+      "name": "data-eds-week-start",
+      "description": "Dia em que a semana começa (0 = domingo).\n\nefDS.ui (agenda, datepicker)"
+    },
+    {
+      "name": "data-eds-wizard",
+      "description": "Formulário em etapas.\n\nefDS.ui (wizard)"
+    },
+    {
+      "name": "data-eds-wizard-finish",
+      "description": "Botão que conclui o Wizard na última etapa.\n\nefDS.ui (wizard)"
+    },
+    {
+      "name": "data-eds-wizard-next",
+      "description": "Botão que avança uma etapa.\n\nefDS.ui (wizard)"
+    },
+    {
+      "name": "data-eds-wizard-prev",
+      "description": "Botão que volta uma etapa.\n\nefDS.ui (wizard)"
+    },
+    {
+      "name": "data-eds-wizard-step",
+      "description": "Painel de uma etapa do Wizard; o valor (opcional) é o nome.\n\nefDS.ui (wizard)"
+    },
+    {
+      "name": "data-eds-wizard-stepper",
+      "description": "Id do Stepper que acompanha o Wizard.\n\nefDS.ui (wizard) · O valor é o id de outro elemento."
+    },
+    {
+      "name": "data-eds-wizard-title",
+      "description": "Título da etapa (senão, o primeiro cabeçalho do painel).\n\nefDS.ui (wizard)"
+    }
+  ]
+}

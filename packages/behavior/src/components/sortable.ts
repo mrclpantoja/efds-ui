@@ -267,10 +267,10 @@ export const sortableBehavior: Behavior = {
       const toIndex = itemsOf(to).indexOf(g.item);
       const { pos, total, list } = position(g.item);
       clearGrab(g);
-      g.say(format(droppedText(to), { label: itemLabel(g.item), pos, total, list }));
+      const spoken = format(droppedText(to), { label: itemLabel(g.item), pos, total, list });
       if (to !== g.from || toIndex !== g.fromIndex) {
-        emitSort(g.item, g.from, to, g.fromIndex, toIndex);
-      }
+        emitSort(g.item, g.from, to, g.fromIndex, toIndex, spoken, g.say);
+      } else g.say(spoken);
     };
 
     /** `refocus: false` quando o usuário saiu do item (Tab): o foco fica onde ele o pôs. */
@@ -286,8 +286,17 @@ export const sortableBehavior: Behavior = {
       to: HTMLElement,
       fromIndex: number,
       toIndex: number,
+      spoken: string,
+      speak: (text: string) => void,
     ) => {
+      // Um dono maior (o Kanban) pode adiar a fala até decidir se aceita o movimento: sem isso o
+      // leitor ouviria "movido" e, logo depois, "recusado".
+      let deferred = false;
       emit(to, 'sortable-change', {
+        announcement: spoken,
+        defer: () => {
+          deferred = true;
+        },
         id: item.getAttribute('data-id') ?? '',
         from,
         to,
@@ -297,6 +306,7 @@ export const sortableBehavior: Behavior = {
           .map((i) => i.getAttribute('data-id'))
           .filter((id): id is string => id !== null),
       });
+      if (!deferred) speak(spoken);
     };
 
     const isControl = (item: HTMLElement, target: Element) =>
@@ -507,8 +517,10 @@ export const sortableBehavior: Behavior = {
         if (from !== to) syncInputs(from);
         if (hadFocus) (handleOf(source) ?? source).focus();
         const { pos, total, list } = position(source);
-        announce(format(droppedText(to), { label: itemLabel(source), pos, total, list }));
-        if (to !== from || toIndex !== fromIndex) emitSort(source, from, to, fromIndex, toIndex);
+        const spoken = format(droppedText(to), { label: itemLabel(source), pos, total, list });
+        if (to !== from || toIndex !== fromIndex) {
+          emitSort(source, from, to, fromIndex, toIndex, spoken, announce);
+        } else announce(spoken);
         origin = null;
       },
       cancel(session) {

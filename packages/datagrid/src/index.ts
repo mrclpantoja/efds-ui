@@ -6,6 +6,7 @@ export type {
   DataGrid,
   DataGridColumn,
   DataGridColumnType,
+  DataGridCopyDetail,
   DataGridEditDetail,
   DataGridEditor,
   DataGridOption,

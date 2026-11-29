@@ -14,6 +14,7 @@ import { formatMessage as format, getMessages } from '@efds-ui/behavior/export';
 import { cx } from '../../utils/cx';
 import { mergeTexts } from '../../utils/texts';
 import { mergeRefs } from '../../internal/refs-d';
+import { isAdvance, sequentialTarget, verticalTarget } from './editAdvance';
 import { useTableContext } from './tableContext';
 
 export interface TableEditableCellTexts {
@@ -23,6 +24,8 @@ export interface TableEditableCellTexts {
   saved: (column: string, row: string, value: string) => string;
   saving: string;
   error: (message: string) => string;
+  /** Erro de uma edição que já perdeu o foco: cita a coluna. */
+  errorAt: (column: string, message: string) => string;
   /** Mensagem de campo obrigatório vazio (a nativa do navegador, se houver, vence). */
   required: string;
 }
@@ -35,6 +38,8 @@ const defaultTexts = (): TableEditableCellTexts => {
     saved: (column, row, value) => format(m.tableEditSaved, { column, row, value }),
     saving: m.tableEditSaving,
     error: (message) => format(m.tableEditError, { message }),
+    errorAt: (column, message) =>
+      format(m.tableEditErrorAt, { column, message: message.replace(/[.\s]+$/, '') }),
     required: 'Campo obrigatório.',
   };
 };
@@ -143,10 +148,18 @@ export const TableEditableCell = forwardRef<HTMLTableCellElement, TableEditableC
     const shown = override ?? display ?? (formatValue ? formatValue(value) : value);
     const announceError = (message: string) => ctx?.announce(t.error(message));
 
+    // O usuário ainda está na célula (ou em lugar nenhum)? Senão não puxamos o foco de volta.
+    const keepsFocus = () => {
+      const active = document.activeElement;
+      return !active || active === document.body || !!cell.current?.contains(active);
+    };
+
     const fail = (message: string) => {
       setError(message);
-      announceError(message);
-      fieldRef.current?.focus();
+      if (keepsFocus()) {
+        announceError(message);
+        fieldRef.current?.focus();
+      } else ctx?.announce(t.errorAt(columnLabel, message));
     };
 
     const open = () => {
@@ -215,8 +228,25 @@ export const TableEditableCell = forwardRef<HTMLTableCellElement, TableEditableC
         const area = event.currentTarget instanceof HTMLTextAreaElement;
         if (area && !(event.ctrlKey || event.metaKey)) return;
         event.preventDefault();
-        void commit(true);
+        const td = cell.current;
+        const target = td && isAdvance(td) ? verticalTarget(td, event.shiftKey ? -1 : 1) : null;
+        // Modo planilha: só abre a próxima se esta confirmou (agora ou depois do servidor).
+        void commit(!target).then((done) => {
+          if (done && target?.isConnected && keepsFocus()) target.click();
+        });
       } else if (event.key === 'Tab') {
+        const td = cell.current;
+        const target =
+          td && isAdvance(td) && !event.ctrlKey && !event.altKey && !event.metaKey
+            ? sequentialTarget(td, event.shiftKey ? -1 : 1)
+            : null;
+        if (target) {
+          event.preventDefault();
+          void commit(false).then((done) => {
+            if (done && target.isConnected && keepsFocus()) target.click();
+          });
+          return;
+        }
         // Inválido: permanece em edição com o erro; válido: confirma e o foco segue.
         const el = fieldRef.current;
         const invalid =

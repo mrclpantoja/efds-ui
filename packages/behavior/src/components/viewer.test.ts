@@ -454,4 +454,69 @@ describe('viewer', () => {
     expect(request).toHaveBeenCalled();
     delete (HTMLDialogElement.prototype as unknown as Record<string, unknown>).requestFullscreen;
   });
+  describe('URL recusada (segurança)', () => {
+    const tricks = [
+      'javascript:alert(1)',
+      ' jAvAsCrIpT:alert(1)',
+      '\tjavascript:alert(1)',
+      'java\nscript:alert(1)',
+      'vbscript:x',
+      'file:///etc/passwd',
+      'data:text/html,<script>alert(1)</script>',
+      'data:image/svg+xml;base64,PHN2Zz4=',
+    ];
+
+    it.each(tricks)(
+      '%j não vira src nem href: cai em "Sem pré-visualização" sem links',
+      async (src) => {
+        const spy = vi.fn();
+        document.addEventListener('eds:viewer-error', spy);
+        viewer.open([{ src, name: 'Mal.png', type: 'image/png', downloadUrl: src }]);
+        await flush();
+        const d = dialog() as HTMLDialogElement;
+        expect(d.querySelector('img, iframe, video, audio')).toBeNull();
+        expect(q('.eds-viewer-stage')).toHaveAttribute('data-state', 'unsupported');
+        expect(q('.eds-viewer-stage .eds-empty')).not.toBeNull();
+        for (const a of d.querySelectorAll('a')) {
+          expect(a.getAttribute('href') ?? '').not.toMatch(/script|file:|data:/i);
+        }
+        expect(d.querySelectorAll('.eds-empty a[href]')).toHaveLength(0);
+        expect(spy).not.toHaveBeenCalled();
+        document.removeEventListener('eds:viewer-error', spy);
+      },
+    );
+
+    it('downloadUrl e pôster inseguros são descartados; URL segura segue', async () => {
+      viewer.open([
+        {
+          src: '/f/v.mp4',
+          name: 'V.mp4',
+          type: 'video/mp4',
+          downloadUrl: 'javascript:alert(1)',
+          poster: 'data:text/html,x',
+          tracks: [
+            { src: 'javascript:1', kind: 'captions', srclang: 'pt', label: 'Mal' },
+            { src: '/f/v.vtt', kind: 'captions', srclang: 'pt', label: 'Bom' },
+          ],
+        },
+      ]);
+      await flush();
+      const video = q<HTMLVideoElement>('video');
+      expect(video.getAttribute('src')).toBe('/f/v.mp4');
+      expect(video.getAttribute('poster')).toBeNull();
+      expect(video.querySelectorAll('track')).toHaveLength(1);
+      expect(tool('download').getAttribute('href')).toBe('/f/v.mp4');
+    });
+
+    it('data:image raster é aceito na imagem; SVG não', async () => {
+      viewer.open([{ src: 'data:image/png;base64,AAAA', name: 'Ok.png', type: 'image/png' }]);
+      await flush();
+      expect(q('img')?.getAttribute('src')).toBe('data:image/png;base64,AAAA');
+      viewer.open([
+        { src: 'data:image/svg+xml;base64,PHN2Zz4=', name: 'Mal.png', type: 'image/png' },
+      ]);
+      await flush();
+      expect(q('img')).toBeNull();
+    });
+  });
 });

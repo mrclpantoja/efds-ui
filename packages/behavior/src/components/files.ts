@@ -1,6 +1,7 @@
 import { emit, flag, hidePopover, showPopover, uid } from '../core/dom';
 import { getMessages } from '../core/config';
 import { bindAll, type Behavior } from '../core/registry';
+import { safeUrl } from '../core/safe-url';
 import { createAnnouncer } from '../core/status';
 import {
   createFilesController,
@@ -149,7 +150,13 @@ export const filesBehavior: Behavior = {
     const ui: FilesUi = {
       announce: (text) => announcer.say(text),
       toast: (o) => {
-        toast({ tone: o.tone, message: o.message, duration: o.duration, action: o.action });
+        const id = toast({
+          tone: o.tone,
+          message: o.message,
+          duration: o.duration,
+          action: o.action,
+        });
+        return () => toast.close(id);
       },
       confirm: ({ title, text, confirmLabel, tone }) =>
         confirm(text, title, tone === 'danger' ? 'danger' : 'question', {
@@ -376,8 +383,10 @@ export const filesBehavior: Behavior = {
       entries
         .filter((e): e is FileEntry => e.type === 'file' && !('trashId' in e))
         .forEach((e, i) => {
+          const href = controller.downloadUrl(e);
+          if (href === '') return;
           setTimeout(() => {
-            const a = h('a', { href: controller.downloadUrl(e), download: e.name, hidden: true });
+            const a = h('a', { href, download: e.name, hidden: true });
             root.append(a);
             a.click();
             a.remove();
@@ -699,7 +708,7 @@ export const filesBehavior: Behavior = {
             'a',
             {
               class: 'eds-button eds-button-ghost eds-button-sm',
-              href: controller.downloadUrl(entry, v.version),
+              href: controller.downloadUrl(entry, v.version) || undefined,
               download: entry.name,
               'aria-label': `${t.filesVersionDownload}: ${when}`,
             },
@@ -1086,7 +1095,7 @@ export const filesBehavior: Behavior = {
         'a',
         {
           class: 'eds-files-link',
-          href: linkHref(e),
+          href: linkHref(e) || undefined,
           ...(isFolder ? {} : { target: '_blank', rel: 'noopener' }),
           'data-act': 'open',
           'data-fid': `link:${controller.keyOf(e)}`,
@@ -1248,8 +1257,8 @@ export const filesBehavior: Behavior = {
         const kind = entryKind(e);
         const key = controller.keyOf(e);
         const thumb = h('span', { class: 'eds-files-thumb', 'aria-hidden': 'true' });
-        if (e.thumbnailUrl)
-          thumb.append(h('img', { src: e.thumbnailUrl, alt: '', loading: 'lazy' }));
+        const thumbSrc = safeUrl(e.thumbnailUrl, { allowDataImage: true });
+        if (thumbSrc) thumb.append(h('img', { src: thumbSrc, alt: '', loading: 'lazy' }));
         else
           thumb.append(
             icon(kind === 'folder' ? 'folder' : kind, `eds-files-icon eds-files-icon-${kind}`),
@@ -1264,7 +1273,7 @@ export const filesBehavior: Behavior = {
           'a',
           {
             class: 'eds-files-link eds-files-card-main',
-            href: linkHref(e),
+            href: linkHref(e) || undefined,
             ...(e.type === 'folder'
               ? { 'data-drop-path': e.path }
               : { target: '_blank', rel: 'noopener' }),
@@ -1606,6 +1615,14 @@ export const filesBehavior: Behavior = {
         } else if ((inContent || inTree) && mod && key.toLowerCase() === 'v') {
           event.preventDefault();
           void controller.paste();
+        } else if (
+          (inContent || inTree) &&
+          mod &&
+          !event.shiftKey &&
+          key.toLowerCase() === 'z' &&
+          controller.undoDelete()
+        ) {
+          event.preventDefault();
         } else if (inContent && key === 'Delete') {
           const targets = currentTargets();
           if (targets.length === 0) return;

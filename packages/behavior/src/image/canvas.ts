@@ -2,6 +2,7 @@
  * Operações de imagem no navegador (canvas): carregar, reduzir e cortar. Tudo local: nenhum dado
  * sai do aparelho. A conta do que cortar vem de `math.ts`; aqui só se desenha e se codifica.
  */
+import { safeUrl } from '../core/safe-url';
 import { extensionFor } from './srcset';
 import { rotatedSize, type Crop, type Size } from './math';
 
@@ -55,12 +56,17 @@ function loadElement(
   crossOrigin?: LoadOptions['crossOrigin'],
 ): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
+    const safe = safeUrl(url, { allowDataImage: true });
+    if (!safe) {
+      reject(new Error('Não foi possível carregar a imagem.'));
+      return;
+    }
     const img = new Image();
     if (crossOrigin) img.crossOrigin = crossOrigin;
     img.decoding = 'async';
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error('Não foi possível carregar a imagem.'));
-    img.src = url;
+    img.src = safe;
   });
 }
 

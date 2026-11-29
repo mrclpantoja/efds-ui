@@ -10,6 +10,9 @@ export default defineConfig({
         preserveModules: true,
         preserveModulesRoot: 'src',
         entryFileNames: '[name].js',
+        // Next.js (App Router): sem a diretiva, importar um componente num Server Component quebra.
+        // Cada módulo sai com ela na primeira linha; o `pack:check` confere.
+        banner: '"use client";',
       },
     },
   },

@@ -1,6 +1,7 @@
 import {
   forwardRef,
   useImperativeHandle,
+  useState,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -49,8 +50,14 @@ export interface KanbanProps<T extends KanbanCardData = KanbanCardData> extends 
   /**
    * Pergunta antes de aceitar o movimento. Devolva `false` (ou um texto com o motivo, que é
    * falado e mostrado) para recusar: o cartão volta ao lugar e `onChange` não é chamado.
+   * Para salvar no servidor, devolva uma promise: o cartão se move na hora (`onChange`), fica
+   * `aria-busy` e travado até a resposta; se ela rejeitar (a mensagem do `Error` vira o motivo)
+   * ou resolver `false`/texto, o `onChange` é chamado de novo com as colunas de antes e a recusa
+   * é falada.
    */
-  onBeforeChange?: (change: KanbanChange) => boolean | string | void;
+  onBeforeChange?: (
+    change: KanbanChange,
+  ) => boolean | string | void | Promise<boolean | string | void>;
   /** Recusa soltar numa coluna que já está no limite (`limit`). Padrão: `false` (só avisa). */
   blockOverLimit?: boolean;
   /** Conteúdo do cartão (o pegador e o menu "Mover para…" vêm do Kanban). Padrão: `KanbanCard`. */
@@ -61,6 +68,9 @@ export interface KanbanProps<T extends KanbanCardData = KanbanCardData> extends 
   headingLevel?: 2 | 3 | 4 | 5 | 6;
   texts?: Partial<KanbanTexts>;
 }
+
+/** Espera do servidor a partir da qual se avisa "Salvando…". */
+const SLOW_MS = 500;
 
 function KanbanInner<T extends KanbanCardData>(
   {
@@ -82,6 +92,19 @@ function KanbanInner<T extends KanbanCardData>(
   const rootRef = useRef<HTMLDivElement | null>(null);
   useImperativeHandle(ref, () => rootRef.current as HTMLDivElement);
   const refocus = useRef<string | null>(null);
+  const latestColumns = useRef(columns);
+  useLayoutEffect(() => {
+    latestColumns.current = columns;
+  });
+  /** Cartões esperando o servidor (movimento já mostrado, ainda não confirmado). */
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
+  const setBusyOf = (id: string, on: boolean) =>
+    setBusy((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
 
   // Depois de mover por menu o cartão remonta na outra coluna: o foco volta ao pegador dele.
   useLayoutEffect(() => {
@@ -94,18 +117,58 @@ function KanbanInner<T extends KanbanCardData>(
     (card?.querySelector<HTMLElement>('.eds-sortable-handle') ?? card)?.focus();
   });
 
-  const lists = useMemo(
-    () => Object.fromEntries(columns.map((c) => [c.id, c.cards])) as Record<string, T[]>,
+  const originals = useMemo(
+    () => new Map(columns.flatMap((c) => c.cards).map((card) => [card.id, card])),
     [columns],
+  );
+  // O cartão esperando o servidor vai ao Sortable ocupado e travado (os dados do app não mudam).
+  const lists = useMemo(
+    () =>
+      Object.fromEntries(
+        columns.map((c) => [
+          c.id,
+          busy.size === 0
+            ? c.cards
+            : c.cards.map((card) =>
+                busy.has(card.id) ? { ...card, busy: true, disabled: true } : card,
+              ),
+        ]),
+      ) as Record<string, T[]>,
+    [columns, busy],
   );
   const sortableTexts = useMemo(
     () => ({ movedToList: t.movedToList, dropped: t.dropped, ...t.sortable }),
     [t],
   );
 
-  /** Aceita ou recusa o movimento; devolve se ficou. */
-  const commit = (next: Record<string, T[]>, change: KanbanChange): boolean => {
+  /** Texto da recusa para a resposta do app, ou `null` se aceitou. */
+  const refusalOf = (answer: boolean | string | void): string | null => {
+    if (answer === false) return t.refused;
+    if (typeof answer === 'string') return answer === '' ? t.refused : answer;
+    return null;
+  };
+
+  /**
+   * Aceita ou recusa o movimento. Devolve `true`/`false` ou, quando `onBeforeChange` devolve uma
+   * promise, uma promise com a decisão do servidor (o cartão já está na nova posição, ocupado).
+   */
+  const commit = (next: Record<string, T[]>, change: KanbanChange): boolean | Promise<boolean> => {
     const to = columns.find((c) => c.id === change.to);
+    const original = (list: T[] | undefined, fallback: T[]) =>
+      list ? list.map((card) => originals.get(card.id) ?? card) : fallback;
+    const nextColumns = columns.map((c) => ({ ...c, cards: original(next[c.id], c.cards) }));
+    const overAnnounce = () => {
+      const total = next[change.to]?.length ?? 0;
+      if (
+        to?.limit !== undefined &&
+        change.from !== change.to &&
+        total > to.limit &&
+        total - 1 <= to.limit
+      ) {
+        announce(t.overAnnounce(to.title, total, to.limit));
+      }
+    };
+    let answer: ReturnType<NonNullable<typeof onBeforeChange>> = undefined;
     let refusal: string | null = null;
     if (
       blockOverLimit &&
@@ -115,27 +178,62 @@ function KanbanInner<T extends KanbanCardData>(
     ) {
       refusal = t.blocked(to.title, to.limit);
     } else {
-      const answer = onBeforeChange?.(change);
-      if (answer === false) refusal = t.refused;
-      else if (typeof answer === 'string') refusal = answer === '' ? t.refused : answer;
+      answer = onBeforeChange?.(change);
+      if (!(answer instanceof Promise)) refusal = refusalOf(answer);
     }
     if (refusal !== null) {
       announce(refusal);
       return false;
     }
-    onChange?.(
-      columns.map((c) => ({ ...c, cards: next[c.id] ?? c.cards })),
-      change,
-    );
-    const total = next[change.to]?.length ?? 0;
-    if (
-      to?.limit !== undefined &&
-      change.from !== change.to &&
-      total > to.limit &&
-      total - 1 <= to.limit
-    ) {
-      announce(t.overAnnounce(to.title, total, to.limit));
+    if (answer instanceof Promise) {
+      // Otimista: mostra o movimento, trava o cartão e espera; a recusa devolve só este cartão à
+      // origem, sobre as colunas de agora (movimentos de outros cartões nesse meio-tempo ficam).
+      const reverse: KanbanChange = {
+        id: change.id,
+        from: change.to,
+        to: change.from,
+        fromIndex: change.toIndex,
+        toIndex: change.fromIndex,
+      };
+      onChange?.(nextColumns, change);
+      setBusyOf(change.id, true);
+      // Resposta lenta: avisa uma vez que está salvando.
+      const slow = setTimeout(() => announce(t.saving), SLOW_MS);
+      const undo = (reason: string) => {
+        clearTimeout(slow);
+        setBusyOf(change.id, false);
+        refocus.current = change.id;
+        const current = latestColumns.current;
+        const owner = current.find((c) => c.cards.some((x) => x.id === change.id));
+        const origin = current.find((c) => c.id === change.from);
+        const moved = owner?.cards.find((x) => x.id === change.id);
+        if (owner && origin && moved) {
+          const restored = current.map((c) => {
+            const cards = c.id === owner.id ? c.cards.filter((x) => x.id !== change.id) : c.cards;
+            if (c.id !== origin.id) return { ...c, cards };
+            const at = Math.max(0, Math.min(change.fromIndex, cards.length));
+            return { ...c, cards: [...cards.slice(0, at), moved, ...cards.slice(at)] };
+          });
+          onChange?.(restored, reverse);
+        }
+        announce(reason);
+        return false;
+      };
+      return answer.then(
+        (result) => {
+          clearTimeout(slow);
+          const reason = refusalOf(result);
+          if (reason !== null) return undo(reason);
+          setBusyOf(change.id, false);
+          overAnnounce();
+          return true;
+        },
+        (error: unknown) =>
+          undo(error instanceof Error && error.message ? error.message : t.refused),
+      );
     }
+    onChange?.(nextColumns, change);
+    overAnnounce();
     return true;
   };
 
@@ -145,6 +243,8 @@ function KanbanInner<T extends KanbanCardData>(
     const to = columns.find((c) => c.id === toId);
     const card = from?.cards.find((c) => c.id === cardId);
     if (!from || !to || !card || from.id === to.id) return;
+    // Esperando o servidor: um segundo "Mover para…" não abre outro movimento.
+    if (busy.has(cardId)) return;
     const next = { ...lists };
     next[from.id] = from.cards.filter((c) => c.id !== cardId);
     next[to.id] = [...to.cards, card];
@@ -155,9 +255,16 @@ function KanbanInner<T extends KanbanCardData>(
       fromIndex: from.cards.indexOf(card),
       toIndex: to.cards.length,
     };
-    if (!commit(next, change)) return;
+    const spoken = t.movedToList(to.title, to.cards.length + 1, to.cards.length + 1);
+    const outcome = commit(next, change);
+    if (outcome === false) return;
     refocus.current = cardId;
-    announce(t.movedToList(to.title, to.cards.length + 1, to.cards.length + 1));
+    if (outcome === true) announce(spoken);
+    else {
+      void outcome.then((ok) => {
+        if (ok) announce(spoken);
+      });
+    }
   };
 
   return (
@@ -167,9 +274,7 @@ function KanbanInner<T extends KanbanCardData>(
       className={cx('eds-kanban', className)}
       lists={lists}
       texts={sortableTexts}
-      onChange={(next, change) => {
-        commit(next as Record<string, T[]>, change);
-      }}
+      onChange={(next, change) => commit(next as Record<string, T[]>, change)}
     >
       {columns.map((column) => (
         <KanbanColumn
@@ -210,7 +315,11 @@ function KanbanInner<T extends KanbanCardData>(
                           {columns
                             .filter((c) => c.id !== column.id)
                             .map((c) => (
-                              <DropdownItem key={c.id} onClick={() => moveTo(card.id, c.id)}>
+                              <DropdownItem
+                                key={c.id}
+                                aria-disabled={busy.has(card.id) || undefined}
+                                onClick={() => moveTo(card.id, c.id)}
+                              >
                                 {c.title}
                               </DropdownItem>
                             ))}

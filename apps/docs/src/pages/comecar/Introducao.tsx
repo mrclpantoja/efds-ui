@@ -1,4 +1,5 @@
-import { Card, CardBody, CardHeader, CardTitle, Grid, GridItem } from '@efds-ui/react';
+import { Button, Card, CardBody, CardHeader, CardTitle, Grid, GridItem } from '@efds-ui/react';
+import { Vitrine } from '../../components/Vitrine';
 import { Section } from '../../components/Section';
 import { toHref } from '../../router';
 import { REPOSITORY_URL } from '../../site';
@@ -30,11 +31,26 @@ const packages = [
 export default function Introducao() {
   return (
     <>
-      <p className="eds-text-body-lg">
-        O efDS.ui (Empresarial Framework Design System) é um design system leve para aplicações
-        empresariais: SaaS, ERP, CRM e painéis. Começa pelo HTML e pelo CSS; o React é uma camada
-        opcional por cima.
-      </p>
+      <div className="docs-hero">
+        <div className="docs-hero-text">
+          <p className="eds-text-body-lg">
+            O efDS.ui (Empresarial Framework Design System) é um design system leve para aplicações
+            empresariais: SaaS, ERP, CRM e painéis. Começa pelo HTML e pelo CSS; o React é uma
+            camada opcional por cima.
+          </p>
+          <div className="docs-hero-actions">
+            <Button href={toHref('/comecar/instalacao')}>Começar</Button>
+            <Button href={toHref('/componentes/button')} variant="secondary">
+              Componentes
+            </Button>
+          </div>
+          <p className="eds-text-small docs-muted">
+            A vitrine é um painel fictício montado só com componentes do efDS.ui. Troque tema, modo
+            e densidade: só a vitrine muda, nenhum componente é alterado.
+          </p>
+        </div>
+        <Vitrine />
+      </div>
 
       <Section title="Princípios">
         <ul className="docs-list">

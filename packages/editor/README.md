@@ -2,7 +2,7 @@
 
 Editor de conteúdo do efDS.ui, edições **Básica** e **Completa**, sobre o [ProseMirror](https://prosemirror.net). A Básica (padrão) traz parágrafos, títulos 2 a 4, negrito, itálico, sublinhado, tachado, listas, alinhamento, três fontes, link e tabela simples. A Completa (`preset="full"` ou `data-eds-editor="full"`) soma imagens (URL ou envio ao seu sistema, legenda, texto alternativo obrigatório, `srcset`, corte), mídia incorporada só de provedores liberados por você, tabela avançada (mesclar, alinhar, legenda), código-fonte e bloco de código, busca e troca, modelos, colunas, caracteres especiais, tela cheia, Markdown, contador de palavras e colar do Word com limpeza. A saída é HTML limpo, sem `style=`. Nada é enviado a lugar nenhum sem você configurar.
 
-> **Versão 0.1.2.** Licença MIT. Documentação: https://efds-ui.com.br. **Componente experimental:** a API pode mudar numa versão menor (veja as [Políticas](https://efds-ui.com.br/comecar/politicas)). A edição Pro é planejada para uma versão futura.
+> **Versão 1.4.0.** Licença MIT. Documentação: https://efds-ui.com.br. **Componente experimental:** a API pode mudar numa versão menor (veja as [Políticas](https://efds-ui.com.br/comecar/politicas)). A edição Pro é planejada para uma versão futura.
 
 ## Como se encaixa no conjunto
 
@@ -24,7 +24,12 @@ Barra de ferramentas no padrão APG Toolbar (Alt+F10 leva à barra, Esc volta ao
 ## HTML (PHP, Java, .NET...)
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/core@0.1.2/dist/index.css" />
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/@efds-ui/core@1.4.0/dist/index.css"
+  integrity="sha384-QZpvnm/66EzxMZzUw0clyrRiPQTpiE1BbAm6i8J9GRbmXJv81utJ0DqUSeF9Qtk0"
+  crossorigin="anonymous"
+/>
 <label class="eds-label" for="descricao">Descrição</label>
 <textarea
   class="eds-textarea"
@@ -33,7 +38,12 @@ Barra de ferramentas no padrão APG Toolbar (Alt+F10 leva à barra, Esc volta ao
   rows="8"
   data-eds-editor="basic"
 ></textarea>
-<script src="https://cdn.jsdelivr.net/npm/@efds-ui/editor@0.1.2/dist/eds-editor.js" defer></script>
+<script
+  src="https://cdn.jsdelivr.net/npm/@efds-ui/editor@1.4.0/dist/eds-editor.js"
+  integrity="sha384-vvVFJUYADDG558xYwpFs+8Y9ljVRpwt2bso8OeJYkRpoLS3PhtwjYRy9j7Edrt+o"
+  crossorigin="anonymous"
+  defer
+></script>
 ```
 
 O script liga os `textarea[data-eds-editor]` (e os que entrarem depois) e mescla a API em `window.EDS.editor`, sem apagar o `window.EDS` do `@efds-ui/behavior`, em qualquer ordem. `data-eds-manual` na tag desliga a ligação automática.

@@ -1,3 +1,4 @@
+import { safeUrl } from '../core/safe-url';
 import {
   ancestorsOf,
   baseName,
@@ -101,7 +102,8 @@ export interface FilesUi {
     message: string;
     action?: { label: string; onClick: () => void };
     duration?: number;
-  }): void;
+    /** Devolva uma função que fecha o toast (usada ao desfazer por Ctrl/Cmd+Z). */
+  }): void | (() => void);
   announce(text: string): void;
   /** Abre o visualizador; sem ele o gerenciador abre `src` em nova aba. */
   view?(items: ViewerEntry[], index: number): void;
@@ -161,6 +163,11 @@ export interface FilesController {
   createFolder(name: string): Promise<OpResult>;
   rename(entry: FileEntry, name: string): Promise<OpResult>;
   remove(entries: FileEntry[]): Promise<void>;
+  /**
+   * Desfaz a última exclusão para a lixeira enquanto o aviso "Desfazer" (8 s) está na tela.
+   * Devolve `false` se não há o que desfazer (Ctrl/Cmd+Z).
+   */
+  undoDelete(): boolean;
   transfer(entries: FileEntry[], target: string, copy: boolean): Promise<void>;
   cut(entries: FileEntry[]): void;
   copy(entries: FileEntry[]): void;
@@ -212,6 +219,8 @@ const ERROR_KEYS: Record<FilesErrorCode, keyof FilesTexts> = {
 
 const MAX_PARALLEL_UPLOADS = 2;
 const UNDO_MS = 8000;
+const isApplePlatform = (): boolean =>
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || '');
 
 function asFilesError(error: unknown): FilesError {
   if (error instanceof FilesError) return error;
@@ -535,17 +544,24 @@ export function createFilesController(options: FilesControllerOptions): FilesCon
       const deleted = await adapter.remove(paths, !useTrash);
       set({ selection: [] });
       if (useTrash) {
-        const message =
+        const base =
           entries.length === 1
             ? fill(t.filesDeletedOne, { name: entries[0]!.name })
             : fill(t.filesDeletedMany, { count: entries.length });
+        // No Mac o atalho é Cmd+Z.
+        const message = isApplePlatform() ? base.replace('Ctrl+Z', 'Cmd+Z') : base;
         say(message);
-        ui.toast({
+        // Só oferece "Desfazer" se o adaptador sabe restaurar da lixeira.
+        const canRestore = typeof adapter.restore === 'function';
+        const closeToast = ui.toast({
           tone: 'info',
           message,
           duration: UNDO_MS,
-          action: { label: t.filesUndo, onClick: () => void undoDelete(deleted) },
+          action: canRestore
+            ? { label: t.filesUndo, onClick: () => void undoDeletePaths(deleted) }
+            : undefined,
         });
+        if (canRestore) rememberUndo(deleted, closeToast);
       } else {
         const message =
           entries.length === 1
@@ -561,8 +577,39 @@ export function createFilesController(options: FilesControllerOptions): FilesCon
     await Promise.all([load(), refreshTree()]);
   }
 
+  /** A última exclusão ainda desfazível (o aviso com "Desfazer" está na tela). */
+  let undoable: {
+    paths: string[];
+    close?: () => void;
+    timer: ReturnType<typeof setTimeout>;
+  } | null = null;
+  function clearUndo(): void {
+    if (undoable) clearTimeout(undoable.timer);
+    undoable = null;
+  }
+  function rememberUndo(paths: string[], close: void | (() => void)): void {
+    clearUndo();
+    const mine = {
+      paths,
+      close: typeof close === 'function' ? close : undefined,
+      timer: setTimeout(() => {
+        if (undoable === mine) undoable = null;
+      }, UNDO_MS),
+    };
+    undoable = mine;
+  }
+  function undoLastDelete(): boolean {
+    const last = undoable;
+    if (!last) return false;
+    clearUndo();
+    last.close?.();
+    void undoDeletePaths(last.paths);
+    return true;
+  }
+
   /** Acha os itens recém-excluídos na lixeira (pelo local de origem) e os restaura. */
-  async function undoDelete(paths: string[]): Promise<void> {
+  async function undoDeletePaths(paths: string[]): Promise<void> {
+    if (undoable?.paths === paths) clearUndo();
     try {
       const wanted = new Set(paths.map((p) => normalizePath(p)));
       const found: TrashEntry[] = [];
@@ -777,6 +824,7 @@ export function createFilesController(options: FilesControllerOptions): FilesCon
 
     destroy() {
       destroyed = true;
+      clearUndo();
       abort?.abort();
       for (const ac of controllers.values()) ac.abort();
       listeners.clear();
@@ -929,6 +977,7 @@ export function createFilesController(options: FilesControllerOptions): FilesCon
     },
 
     remove,
+    undoDelete: undoLastDelete,
     transfer,
 
     cut(entries) {
@@ -1083,8 +1132,9 @@ export function createFilesController(options: FilesControllerOptions): FilesCon
     entriesOf,
     keyOf,
 
-    viewUrl: (entry, version) => adapter.viewUrl(entry, version),
-    downloadUrl: (entry, version) => adapter.downloadUrl(entry, version),
+    // O endereço vem do servidor: só http(s), blob e relativa passam; o resto vira '' (sem link).
+    viewUrl: (entry, version) => safeUrl(adapter.viewUrl(entry, version)) ?? '',
+    downloadUrl: (entry, version) => safeUrl(adapter.downloadUrl(entry, version)) ?? '',
 
     canDrop(paths, target) {
       const to = normalizePath(target);

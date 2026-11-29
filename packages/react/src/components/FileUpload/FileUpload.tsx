@@ -11,6 +11,7 @@ import {
   type DragEvent,
   type InputHTMLAttributes,
 } from 'react';
+import { sameOriginHeaders } from '@efds-ui/behavior/internal';
 import { cx } from '../../utils/cx';
 import { FieldContext, useControlAttrs } from '../../internal/field-context';
 import { CheckGlyph, CloseGlyph } from '../../internal/glyphs';
@@ -23,6 +24,12 @@ export interface FileUploadUploadOptions {
   onProgress: (percent: number) => void;
   /** Disparado ao remover o arquivo durante o envio: cancele a requisição. */
   signal: AbortSignal;
+  /**
+   * Cabeçalhos de CSRF para a URL que a sua função vai chamar: o `<meta name="csrf-token">` da
+   * página (`X-CSRF-TOKEN`) e a prop `headers`. **Vazio se a URL for de outra origem** (um token
+   * entregue a terceiros deixa de proteger). Uso: `fetch(url, { headers: options.headersFor(url) })`.
+   */
+  headersFor: (url: string) => Record<string, string>;
 }
 
 /** Textos substituíveis (i18n). */
@@ -101,6 +108,11 @@ export interface FileUploadProps extends Omit<
    * arquivos ficam no próprio input e o formulário os envia normalmente.
    */
   upload?: (file: File, options: FileUploadUploadOptions) => Promise<{ id: string }>;
+  /**
+   * Cabeçalhos extras do envio imediato (ex.: `{ 'X-XSRF-TOKEN': '...' }`); função: lida a cada
+   * envio. Chegam à sua função de `upload` por `options.headersFor(url)`, só para mesma origem.
+   */
+  headers?: Record<string, string> | (() => Record<string, string>);
   /** Falha de `upload` (não chamada ao remover/abortar). */
   onUploadError?: (file: File, error: unknown) => void;
   /** Textos substituíveis. */
@@ -213,6 +225,7 @@ export const FileUpload = forwardRef<HTMLInputElement, FileUploadProps>(function
     disabled,
     onValueChange,
     upload,
+    headers,
     onUploadError,
     texts: textsProp,
     className,
@@ -260,6 +273,8 @@ export const FileUpload = forwardRef<HTMLInputElement, FileUploadProps>(function
   const pendingFocus = useRef<string | null | undefined>(undefined);
   const uploadRef = useRef(upload);
   uploadRef.current = upload;
+  const headersRef = useRef(headers);
+  headersRef.current = headers;
   const onUploadErrorRef = useRef(onUploadError);
   onUploadErrorRef.current = onUploadError;
 
@@ -274,6 +289,7 @@ export const FileUpload = forwardRef<HTMLInputElement, FileUploadProps>(function
       const current = () => itemsRef.current.some((i) => i.key === key);
       send(item.file, {
         signal: controller.signal,
+        headersFor: (url) => sameOriginHeaders(url, { global: headersRef.current }),
         onProgress: (percent) => {
           if (current() && !controller.signal.aborted)
             patch(key, { progress: Math.max(0, Math.min(100, Math.round(percent))) });

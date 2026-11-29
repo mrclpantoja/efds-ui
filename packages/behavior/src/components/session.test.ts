@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomPolyfills } from '../test-utils/dom-polyfills';
+import { initDirtyGuard } from './dirty-guard';
 import { initSession, session, type SessionHandle } from './session';
 
 const dlg = () => document.querySelector<HTMLDialogElement>('dialog[role="alertdialog"]');
@@ -22,6 +23,7 @@ describe('sessão por inatividade', () => {
     restore();
     vi.useRealTimers();
     document.body.innerHTML = '';
+    document.documentElement.removeAttribute('data-eds-leaving');
     localStorage.clear();
   });
 
@@ -191,5 +193,179 @@ describe('sessão por inatividade', () => {
     expect(dlg()).not.toBeNull();
     stop();
     expect(dlg()).toBeNull();
+  });
+
+  describe('expirada sem saída configurada', () => {
+    it('mostra "Sessão expirada" com "Entrar novamente", que recarrega a página', async () => {
+      const reload = vi.fn();
+      const original = window.location;
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { ...original, reload },
+      });
+      handle = session({ timeout: 60, warnBefore: 10 });
+      await vi.advanceTimersByTimeAsync(61_000);
+      const d = dlg()!;
+      expect(d).not.toBeNull();
+      expect(d.getAttribute('role')).toBe('alertdialog');
+      expect(d.querySelector('h2')!.textContent).toBe('Sessão expirada');
+      expect(d.querySelectorAll('button')).toHaveLength(1);
+      // Esc não fecha: não há como continuar.
+      const cancel = new Event('cancel', { cancelable: true });
+      d.dispatchEvent(cancel);
+      expect(cancel.defaultPrevented).toBe(true);
+      expect(dlg()).not.toBeNull();
+      button('Entrar novamente').click();
+      expect(reload).toHaveBeenCalledTimes(1);
+      Object.defineProperty(window, 'location', { configurable: true, value: original });
+    });
+
+    it('não aparece com onExpire, com logoutUrl nem com expiredDialog: false', async () => {
+      handle = session({ timeout: 60, warnBefore: 10, onExpire: () => undefined });
+      await vi.advanceTimersByTimeAsync(61_000);
+      expect(dlg()).toBeNull();
+      handle.destroy();
+      localStorage.clear();
+      handle = session({ timeout: 60, warnBefore: 10, expiredDialog: false });
+      await vi.advanceTimersByTimeAsync(61_000);
+      expect(dlg()).toBeNull();
+    });
+
+    it('texto configurável e destroy remove o diálogo', async () => {
+      handle = session({
+        timeout: 60,
+        warnBefore: 10,
+        messages: { sessionExpiredTitle: 'Expired', sessionReload: 'Sign in again' },
+      });
+      await vi.advanceTimersByTimeAsync(61_000);
+      expect(dlg()!.querySelector('h2')!.textContent).toBe('Expired');
+      expect(button('Sign in again')).toBeTruthy();
+      handle.destroy();
+      expect(dlg()).toBeNull();
+    });
+
+    it('data-eds-session-expired-dialog="false" desliga pelo HTML', async () => {
+      document.body.innerHTML =
+        '<script data-eds-session-timeout="50" data-eds-session-warn="10" data-eds-session-expired-dialog="false"></script>';
+      const stop = initSession(document);
+      await vi.advanceTimersByTimeAsync(51_000);
+      expect(dlg()).toBeNull();
+      stop();
+    });
+  });
+
+  describe('aviso mínimo e texto do diálogo de expiração', () => {
+    it('o aviso nunca tem menos de 20 s (WCAG 2.2.1); warnBefore 0 desliga', async () => {
+      handle = session({ timeout: 120, warnBefore: 5 });
+      await vi.advanceTimersByTimeAsync(99_000);
+      expect(dlg()).toBeNull();
+      await vi.advanceTimersByTimeAsync(1_500);
+      expect(dlg()).not.toBeNull();
+      handle.destroy();
+      localStorage.clear();
+      handle = session({ timeout: 120, warnBefore: 0, onExpire: () => undefined });
+      await vi.advanceTimersByTimeAsync(110_000);
+      expect(dlg()).toBeNull();
+    });
+
+    it('sessão de 20 s (curta demais para o aviso de 20 s) usa a metade do tempo total', async () => {
+      handle = session({ timeout: 20, warnBefore: 20 });
+      await vi.advanceTimersByTimeAsync(9_000);
+      expect(dlg()).toBeNull();
+      await vi.advanceTimersByTimeAsync(1_500);
+      expect(dlg()).not.toBeNull();
+    });
+
+    it('o diálogo não culpa a inatividade e avisa das alterações não salvas, sem gravar nada', async () => {
+      handle = session({ timeout: 60, warnBefore: 20 });
+      await vi.advanceTimersByTimeAsync(41_000);
+      button('Sair').click();
+      const text = dlg()!.querySelector('.eds-alert-dialog-text')!.textContent!;
+      expect(text).toBe('Sua sessão foi encerrada. Entre novamente para continuar.');
+      expect(text).not.toContain('inatividade');
+      handle.destroy();
+      localStorage.clear();
+      document.body.innerHTML = '<form data-dirty></form>';
+      const keys = Object.keys(localStorage).length;
+      handle = session({ timeout: 60, warnBefore: 20 });
+      const before = Object.keys(localStorage).length;
+      await vi.advanceTimersByTimeAsync(61_000);
+      expect(dlg()!.querySelector('.eds-alert-dialog-text')!.textContent).toBe(
+        'Sua sessão foi encerrada. Entre novamente para continuar. As alterações não salvas serão perdidas.',
+      );
+      expect(keys).toBeLessThanOrEqual(before);
+      expect(Object.keys(localStorage).length).toBe(before);
+    });
+  });
+
+  describe('indicador e botão de renovar', () => {
+    it('atualiza o texto sem aria-live, por minuto e por segundo no último minuto', async () => {
+      document.body.innerHTML =
+        '<span id="r" data-eds-session-remaining></span><button id="x" data-eds-session-extend>Renovar</button>';
+      handle = session({ timeout: 300, warnBefore: 20 });
+      const r = document.getElementById('r')!;
+      expect(r.textContent).toBe('Sessão expira em 5 min');
+      expect(r).not.toHaveAttribute('aria-live');
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(r.textContent).toBe('Sessão expira em 5 min');
+      await vi.advanceTimersByTimeAsync(31_000);
+      expect(r.textContent).toBe('Sessão expira em 4 min');
+      await vi.advanceTimersByTimeAsync(182_000);
+      expect(r.textContent).toBe('Sessão expira em 58 s');
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(r.textContent).toBe('Sessão expira em 48 s');
+    });
+
+    it('o botão renova a sessão em qualquer lugar da página', async () => {
+      document.body.innerHTML =
+        '<span id="r" data-eds-session-remaining></span><button id="x" data-eds-session-extend>Renovar</button>';
+      const onExtend = vi.fn();
+      document.documentElement.addEventListener('eds:session-extend', onExtend);
+      handle = session({ timeout: 300, warnBefore: 20 });
+      await vi.advanceTimersByTimeAsync(130_000);
+      expect(document.getElementById('r')!.textContent).toBe('Sessão expira em 3 min');
+      document.getElementById('x')!.click();
+      expect(onExtend).toHaveBeenCalledTimes(1);
+      expect(document.getElementById('r')!.textContent).toBe('Sessão expira em 5 min');
+      expect(handle.remaining()).toBe(300);
+      document.documentElement.removeEventListener('eds:session-extend', onExtend);
+    });
+
+    it('ao expirar o indicador mostra o texto de sessão encerrada', async () => {
+      document.body.innerHTML = '<span id="r" data-eds-session-remaining></span>';
+      handle = session({ timeout: 60, warnBefore: 10, onExpire: () => undefined });
+      await vi.advanceTimersByTimeAsync(61_000);
+      expect(document.getElementById('r')!.textContent).toBe('Sessão expirada');
+    });
+  });
+
+  describe('alterações não salvas', () => {
+    it('a expiração com logoutUrl não fica presa no aviso de saída', async () => {
+      document.body.innerHTML = '<form data-eds-dirty-guard><input name="a" value="x"></form>';
+      const stop = initDirtyGuard(document);
+      const input = document.querySelector('input')!;
+      input.value = 'mudou';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      const unload = () => {
+        const event = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      expect(unload()).toBe(true);
+      const assign = vi.fn(() => {
+        // No momento da navegação o aviso de saída já está desligado.
+        expect(unload()).toBe(false);
+      });
+      const original = window.location;
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { ...original, assign },
+      });
+      handle = session({ timeout: 60, warnBefore: 10, logoutUrl: '/sair' });
+      await vi.advanceTimersByTimeAsync(61_000);
+      expect(assign).toHaveBeenCalledWith('/sair');
+      Object.defineProperty(window, 'location', { configurable: true, value: original });
+      stop();
+    });
   });
 });

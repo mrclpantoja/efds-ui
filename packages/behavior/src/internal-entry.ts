@@ -32,6 +32,9 @@ export {
 } from './core/form-errors';
 export type { FormControl } from './core/form-errors';
 export { isFormValid, isValidating, markValidating } from './core/form-state';
+// Erros de validação devolvidos pelo servidor (422/400): leitura e pareamento com os campos
+export { findControl, normalizeFieldName, parseServerErrors } from './core/server-errors';
+export type { ServerErrors, ServerFieldError } from './core/server-errors';
 // Galeria e cortador de imagem
 export {
   announcement,
@@ -48,6 +51,11 @@ export type {
 } from './image/cropper-controller';
 // Visualizador de arquivos: tipo, tamanho e regras comuns ao HTML e ao React
 export { extensionOf, formatFileSize, kindOf } from './core/file-kind';
+// URL vinda de dados só vira src/href depois de passar por aqui
+export { safeUrl } from './core/safe-url';
+export type { SafeUrlOptions } from './core/safe-url';
+// Cabeçalhos de CSRF só para a mesma origem
+export { sameOriginHeaders } from './core/request-headers';
 export type { FileKind } from './core/file-kind';
 export {
   PAN_STEP,
@@ -67,6 +75,7 @@ export {
   stepZoom,
   viewerDefaults,
   viewerKeyAction,
+  sanitizeViewerItem,
   viewerKind,
 } from './core/viewer-logic';
 export type {

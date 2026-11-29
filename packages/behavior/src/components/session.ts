@@ -1,4 +1,5 @@
-import { emit, focusEl } from '../core/dom';
+import { emit, flag, focusEl } from '../core/dom';
+import { markLeaving } from '../core/leaving';
 import { pm, type PageMessageKey } from './page-messages';
 
 export interface SessionOptions {
@@ -22,6 +23,11 @@ export interface SessionOptions {
   logoutUrl?: string;
   /** Chave do `localStorage` para sincronizar as abas. Padrão: `eds-session`. */
   storageKey?: string;
+  /**
+   * Ao expirar sem `logoutUrl` e sem `onExpire`, mostra o alertdialog "Sessão expirada" com o
+   * botão "Entrar novamente" (recarrega a página). `false` desliga. Padrão: `true`.
+   */
+  expiredDialog?: boolean;
   /** Textos desta sessão (sobrepõem `configure({ messages })`). */
   messages?: Partial<Record<PageMessageKey, string>>;
 }
@@ -34,6 +40,10 @@ export interface SessionHandle {
   destroy: () => void;
 }
 
+/** Menor aviso, em segundos (WCAG 2.2.1: tempo para estender). */
+const WARN_FLOOR_S = 20;
+const REMAINING = '[data-eds-session-remaining]';
+const EXTEND = '[data-eds-session-extend]';
 const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll', 'mousemove'];
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -74,15 +84,22 @@ function safeStorage(): Storage | null {
  * reinicia a contagem. Faltando `warnBefore` segundos abre um `alertdialog` modal com a contagem
  * (visual, sem anúncio por segundo: o leitor de tela ouve o tempo ao abrir, a cada minuto e aos
  * 10 s) e dois botões: "Continuar conectado" e "Sair". Esc continua conectado. Com a contagem
- * zerada, chama `onExpire`, dispara `eds:session-expire` em `<html>` e navega a `logoutUrl`.
+ * zerada, chama `onExpire`, dispara `eds:session-expire` em `<html>` e navega a `logoutUrl`; sem
+ * `logoutUrl` nem `onExpire`, mostra o alertdialog "Sessão expirada" (`expiredDialog: false`
+ * desliga). `[data-eds-session-remaining]` mostra o tempo restante (sem `aria-live`; no máximo
+ * uma atualização por minuto, por segundo no último) e `[data-eds-session-extend]` renova.
  * A atividade e a expiração são compartilhadas entre as abas pelo `localStorage`. Não faz
  * nenhuma chamada de rede sem `keepAliveUrl`.
  */
 export function session(options: SessionOptions = {}): SessionHandle {
   active?.destroy();
+  document.documentElement.removeAttribute('data-eds-leaving');
 
   const timeoutMs = Math.max(1, options.timeout ?? 15 * 60) * 1000;
-  let warnMs = Math.max(0, options.warnBefore ?? 60) * 1000;
+  // WCAG 2.2.1: o aviso dá ao menos 20 s (piso) quando há aviso (`warnBefore: 0` desliga).
+  // Sessões de menos de 40 s não comportam isso: o aviso usa a metade do tempo total.
+  let warnMs =
+    options.warnBefore === 0 ? 0 : Math.max(WARN_FLOOR_S, options.warnBefore ?? 60) * 1000;
   if (warnMs >= timeoutMs) warnMs = Math.floor(timeoutMs / 2);
   const keepAliveMs = (options.keepAliveEvery ?? 300) * 1000;
   const key = options.storageKey ?? 'eds-session';
@@ -179,6 +196,58 @@ export function session(options: SessionOptions = {}): SessionHandle {
     ping();
     emit(document.documentElement, 'session-extend', {});
     schedule();
+    updateRemaining();
+  };
+
+  let expiredEl: HTMLDialogElement | null = null;
+
+  const openExpiredDialog = () => {
+    const id = `eds-session-${nonce}-x`;
+    const el = document.createElement('dialog');
+    el.className = 'eds-modal eds-alert-dialog eds-alert-dialog-danger';
+    el.setAttribute('role', 'alertdialog');
+    el.setAttribute('data-eds-backdrop', 'static');
+    el.setAttribute('aria-labelledby', `${id}-t`);
+    el.setAttribute('aria-describedby', `${id}-d`);
+    const icon = document.createElement('div');
+    icon.className = 'eds-alert-dialog-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.append(glyph());
+    const title = document.createElement('h2');
+    title.className = 'eds-alert-dialog-title';
+    title.id = `${id}-t`;
+    title.textContent = text('sessionExpiredTitle');
+    const body = document.createElement('p');
+    body.className = 'eds-alert-dialog-text';
+    body.id = `${id}-d`;
+    // Há formulário com alterações pendentes (dirty-guard ou useUnsavedChanges)? Avisa que se perdem.
+    const unsaved = document.querySelector('form[data-dirty], [data-eds-unsaved]') !== null;
+    body.textContent = unsaved
+      ? `${text('sessionExpiredBody')} ${text('sessionExpiredUnsaved')}`
+      : text('sessionExpiredBody');
+    const actions = document.createElement('div');
+    actions.className = 'eds-alert-dialog-actions';
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.className = 'eds-button eds-button-primary';
+    again.setAttribute('autofocus', '');
+    again.textContent = text('sessionReload');
+    actions.append(again);
+    el.append(icon, title, body, actions);
+    again.addEventListener('click', () => {
+      markLeaving();
+      window.location.reload();
+    });
+    // Não há como "continuar": Esc não fecha.
+    el.addEventListener('cancel', (event) => event.preventDefault());
+    document.body.append(el);
+    expiredEl = el;
+    try {
+      el.showModal();
+    } catch {
+      el.setAttribute('open', '');
+    }
+    again.focus();
   };
 
   const expire = (broadcast: boolean) => {
@@ -187,11 +256,39 @@ export function session(options: SessionOptions = {}): SessionHandle {
     if (timer) clearTimeout(timer);
     timer = null;
     closeDialog(false);
+    // A sessão acabou: o aviso de alterações não salvas não pode prender a saída.
+    markLeaving();
     if (broadcast) write('expired', Date.now());
     emit(document.documentElement, 'session-expire', {});
     options.onExpire?.();
+    updateRemaining();
     if (options.logoutUrl) window.location.assign(options.logoutUrl);
+    else if (!options.onExpire && options.expiredDialog !== false) openExpiredDialog();
   };
+
+  // ---- Indicador de tempo restante e botão de renovar ----------------------------------------
+
+  let remainingTimer: ReturnType<typeof setTimeout> | null = null;
+  const remainingText = (): string => {
+    if (expired) return text('sessionExpiredTitle');
+    const rem = Math.max(0, remainingMs());
+    if (rem > 60_000) return text('sessionRemainingMinutes', { count: Math.ceil(rem / 60_000) });
+    return text('sessionRemainingSeconds', { count: Math.ceil(rem / 1000) });
+  };
+  function updateRemaining(): void {
+    if (remainingTimer) clearTimeout(remainingTimer);
+    remainingTimer = null;
+    if (destroyed) return;
+    const els = document.querySelectorAll<HTMLElement>(REMAINING);
+    if (els.length === 0) return;
+    const value = remainingText();
+    for (const el of els) if (el.textContent !== value) el.textContent = value;
+    if (expired) return;
+    const rem = remainingMs();
+    // Acima de 1 min o texto muda quando o minuto cheio vira; no último minuto, a cada segundo.
+    const delay = rem > 60_000 ? rem - Math.floor((rem - 1) / 60_000) * 60_000 + 20 : 1000;
+    remainingTimer = setTimeout(updateRemaining, delay);
+  }
 
   const openDialog = (seconds: number) => {
     if (dialog) return;
@@ -278,6 +375,7 @@ export function session(options: SessionOptions = {}): SessionHandle {
     if (timer) clearTimeout(timer);
     timer = null;
     if (destroyed || expired) return;
+    if (!remainingTimer) updateRemaining();
     const rem = remainingMs();
     if (rem <= 0) {
       expire(true);
@@ -312,6 +410,7 @@ export function session(options: SessionOptions = {}): SessionHandle {
     write('activity', now);
     if (options.keepAliveUrl && now - lastPing > keepAliveMs) ping();
     schedule();
+    updateRemaining();
   };
 
   const onStorage = (event: StorageEvent) => {
@@ -327,7 +426,12 @@ export function session(options: SessionOptions = {}): SessionHandle {
       last = time;
       closeDialog(false);
       schedule();
+      updateRemaining();
     }
+  };
+
+  const onExtendClick = (event: MouseEvent) => {
+    if (event.target instanceof Element && event.target.closest(EXTEND)) extend();
   };
 
   const onVisible = () => {
@@ -339,6 +443,7 @@ export function session(options: SessionOptions = {}): SessionHandle {
   }
   window.addEventListener('storage', onStorage);
   document.addEventListener('visibilitychange', onVisible);
+  document.addEventListener('click', onExtendClick);
   schedule();
 
   const handle: SessionHandle = {
@@ -354,6 +459,11 @@ export function session(options: SessionOptions = {}): SessionHandle {
       }
       window.removeEventListener('storage', onStorage);
       document.removeEventListener('visibilitychange', onVisible);
+      document.removeEventListener('click', onExtendClick);
+      if (remainingTimer) clearTimeout(remainingTimer);
+      remainingTimer = null;
+      expiredEl?.remove();
+      expiredEl = null;
       closeDialog(false);
       if (active === handle) active = null;
     },
@@ -380,6 +490,7 @@ export function initSession(root: ParentNode = document): () => void {
     warnBefore: num('data-eds-session-warn'),
     keepAliveUrl: el.getAttribute('data-eds-session-keepalive-url') || undefined,
     logoutUrl: el.getAttribute('data-eds-session-logout-url') || undefined,
+    expiredDialog: flag(el, 'data-eds-session-expired-dialog', true),
   });
   return () => handle.destroy();
 }

@@ -153,9 +153,9 @@ export default function KanbanPage() {
             },
             {
               name: 'onBeforeChange',
-              type: '(change: KanbanChange) => boolean | string | void',
+              type: '(change: KanbanChange) => boolean | string | void | Promise<boolean | string | void>',
               description:
-                'Pergunta antes de aceitar. false recusa; um texto recusa com o motivo (falado). Recusado, o cartão volta e onChange não é chamado.',
+                'Pergunta antes de aceitar. false recusa; um texto recusa com o motivo (falado). Recusado, o cartão volta e onChange não é chamado. Com uma promise (salvar no servidor), o cartão se move na hora, fica aria-busy e travado; se ela rejeitar (a mensagem do Error é o motivo) ou resolver false, onChange é chamado de novo com as colunas de antes e só a recusa é falada (a recusa devolve apenas este cartão à origem, sem desfazer movimentos de outros). Passando de 500 ms, "Salvando…" é anunciado uma vez. Enquanto pende, "Mover para…" fica bloqueado.',
             },
             {
               name: 'blockOverLimit',
@@ -265,7 +265,7 @@ export default function KanbanPage() {
             {
               name: 'eds:kanban-beforechange',
               effect:
-                'Cancelável, na raiz. detail: item, id, from, to (colunas), fromId, toId, fromIndex, toIndex, source ("drag" ou "menu"), reason (você preenche).',
+                'Cancelável, na raiz. detail: item, id, from, to (colunas), fromId, toId, fromIndex, toIndex, source ("drag" ou "menu"), reason (você preenche) e respondWith(promise) para salvar no servidor: enquanto pende o cartão fica aria-busy e travado; rejeitar (ou resolver false) devolve o cartão e fala a recusa, sem antes falar "solto em".',
             },
             {
               name: 'eds:kanban-change',

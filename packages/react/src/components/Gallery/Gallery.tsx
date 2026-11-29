@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type HTMLAttributes,
@@ -13,6 +14,7 @@ import {
   clampIndex,
   indexForKey,
   neighborIndexes,
+  safeUrl,
   swipeDirection,
 } from '@efds-ui/behavior/internal';
 import { useAnnouncer } from '../../internal/announcer';
@@ -90,7 +92,13 @@ function Lightbox({ items, index, label, theme, texts, onIndexChange, onClose }:
   const total = items.length;
   const item = items[index];
   const imageState =
-    loadResult && loadResult.src === item?.src ? (loadResult.ok ? null : 'error') : 'loading';
+    item && item.src === ''
+      ? 'error'
+      : loadResult && loadResult.src === item?.src
+        ? loadResult.ok
+          ? null
+          : 'error'
+        : 'loading';
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -241,7 +249,7 @@ function Lightbox({ items, index, label, theme, texts, onIndexChange, onClose }:
         {item ? (
           <img
             className="eds-lightbox-image"
-            src={item.src}
+            src={item.src || undefined}
             alt={item.alt}
             onLoad={() => setLoadResult({ src: item.src, ok: true })}
             onError={() => setLoadResult({ src: item.src, ok: false })}
@@ -272,7 +280,7 @@ function Lightbox({ items, index, label, theme, texts, onIndexChange, onClose }:
 export const Gallery = forwardRef<HTMLUListElement, GalleryProps>(function Gallery(
   {
     label,
-    items,
+    items: itemsProp,
     ratio = '1x1',
     index: indexProp,
     defaultIndex = null,
@@ -283,6 +291,16 @@ export const Gallery = forwardRef<HTMLUListElement, GalleryProps>(function Galle
   },
   ref,
 ) {
+  // Endereços vindos de dados só passam se forem seguros; o recusado vira '' (imagem indisponível).
+  const items = useMemo(
+    () =>
+      itemsProp.map((item) => ({
+        ...item,
+        src: safeUrl(item.src, { allowDataImage: true }) ?? '',
+        thumb: safeUrl(item.thumb, { allowDataImage: true }) ?? '',
+      })),
+    [itemsProp],
+  );
   const t = mergeTexts(defaultTexts, texts);
   const [openIndex, setOpenIndex] = useControllable<number | null>(
     indexProp,
@@ -335,7 +353,7 @@ export const Gallery = forwardRef<HTMLUListElement, GalleryProps>(function Galle
               }}
               className="eds-gallery-item"
               aria-haspopup="dialog"
-              href={item.src}
+              href={item.src || undefined}
               data-eds-caption={item.caption}
               onClick={(event) => {
                 if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -344,7 +362,7 @@ export const Gallery = forwardRef<HTMLUListElement, GalleryProps>(function Galle
               }}
             >
               <img
-                src={item.thumb}
+                src={item.thumb || undefined}
                 alt={item.alt}
                 width={item.width}
                 height={item.height}

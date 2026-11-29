@@ -1,6 +1,7 @@
 import { format, getMessages } from '../core/config';
 import { closeIcon, emit, focusEl } from '../core/dom';
 import { bindAll, type Behavior } from '../core/registry';
+import { safeUrl } from '../core/safe-url';
 import { createAnnouncer } from '../core/status';
 import {
   announcement,
@@ -117,7 +118,7 @@ export const galleryBehavior: Behavior = {
 
       const preload = (i: number) => {
         for (const n of neighborIndexes(i, total)) {
-          const src = items[n]?.src;
+          const src = safeUrl(items[n]?.src, { allowDataImage: true });
           if (src) new Image().src = src;
         }
       };
@@ -129,7 +130,13 @@ export const galleryBehavior: Behavior = {
         stage.setAttribute('data-state', 'loading');
         stage.querySelector('.eds-image-fallback')?.remove();
         img.alt = item.alt;
-        img.src = item.src;
+        const safe = safeUrl(item.src, { allowDataImage: true });
+        if (safe) img.src = safe;
+        else {
+          // URL recusada (ex.: `javascript:`): mostra o aviso de imagem indisponível, sem atribuir.
+          img.removeAttribute('src');
+          queueMicrotask(() => img.dispatchEvent(new Event('error')));
+        }
         const text = format(m.galleryCounter, { current: i + 1, total });
         counter.textContent = text;
         caption.textContent = item.caption;

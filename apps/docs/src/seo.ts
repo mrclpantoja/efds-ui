@@ -60,6 +60,10 @@ const descriptions: Record<string, string> = {
     'Guia do efDS.ui com Spring Boot e Thymeleaf: arquivos estáticos, formulário com Bean Validation, listagem paginada e autocompletar.',
   '/guias/aspnet-core':
     'Guia do efDS.ui com ASP.NET Core Razor Pages: wwwroot, layout, formulário com antiforgery, listagem paginada e autocompletar.',
+  '/guias/vindo-do-bootstrap':
+    'Equivalências do Bootstrap 5 para o efDS.ui: grid, botões, formulários, modal com dialog, dropdown, tabs, alert, toast, tabela, data-bs-* para data-eds-* e o que não tem correspondente.',
+  '/comecar/ferramentas-de-desenvolvimento':
+    'Ferramentas para desenvolver com o efDS.ui: diagnóstico de atributos data-eds-* no console, eventos eds:* tipados em TypeScript e autocomplete no VS Code.',
   '/comecar/quem-usa': 'Sistemas e organizações que usam o efDS.ui em produção.',
   '/fundamentos/tokens':
     'Design tokens do efDS.ui em CSS custom properties: cores, espaçamento, raio, tipografia e sombras em três níveis.',

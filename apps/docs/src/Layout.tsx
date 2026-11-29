@@ -192,7 +192,7 @@ export function Layout() {
                 <BrandMark />
                 {SITE_NAME}
               </span>
-              <NavbarActions>
+              <NavbarActions className="docs-header-actions">
                 <Button href={REPOSITORY_URL} variant="ghost" rel="noopener">
                   GitHub
                   <span className="eds-visually-hidden"> (repositório do código)</span>

@@ -171,6 +171,74 @@ describe('useFormValidation + ErrorSummary', () => {
   });
 });
 
+describe('useFormValidation: setServerErrors', () => {
+  function Servidor({ body }: { body: unknown }) {
+    const { formProps, errorOf, summaryProps, setServerErrors } = useFormValidation();
+    const [general, setGeneral] = useState<string[]>([]);
+    return (
+      <form {...formProps} aria-label="Cadastro">
+        <ErrorSummary {...summaryProps} />
+        <Field label="Nome" error={errorOf('Nome')}>
+          <Input name="Nome" />
+        </Field>
+        <Field label="E-mail" error={errorOf('usuario[email]')}>
+          <Input name="usuario[email]" />
+        </Field>
+        <button
+          type="button"
+          onClick={() => setGeneral(setServerErrors(body)?.general ?? ['formato desconhecido'])}
+        >
+          Simular
+        </button>
+        <output>{general.join('|')}</output>
+      </form>
+    );
+  }
+
+  it('aplica erros no formato Laravel por nome (sem caixa; a.b ≡ a[b]), lista no resumo e foca', async () => {
+    const user = userEvent.setup();
+    render(
+      <Servidor
+        body={{
+          message: 'The given data was invalid.',
+          errors: {
+            nome: ['Informe o nome.'],
+            'usuario.email': ['E-mail já cadastrado.'],
+            x: ['Sem campo.'],
+          },
+        }}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Simular' }));
+    expect(screen.getByLabelText('Nome')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Informe o nome.', { selector: '.eds-error' })).toBeInTheDocument();
+    expect(
+      screen.getByText('E-mail já cadastrado.', { selector: '.eds-error' }),
+    ).toBeInTheDocument();
+    expect(summary()).toHaveTextContent('Corrija 2 campos');
+    expect(document.querySelector('output')).toHaveTextContent('x: Sem campo.');
+  });
+
+  it('sair do campo sem mexer mantém o erro; mudar o valor o remove', async () => {
+    const user = userEvent.setup();
+    render(<Servidor body={{ errors: { nome: ['Informe o nome.'] } }} />);
+    await user.click(screen.getByRole('button', { name: 'Simular' }));
+    const nome = screen.getByLabelText('Nome');
+    await user.click(nome);
+    await user.tab();
+    expect(nome).toHaveAttribute('aria-invalid', 'true');
+    await user.type(nome, 'Ana');
+    expect(nome).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('corpo sem formato conhecido devolve null', async () => {
+    const user = userEvent.setup();
+    render(<Servidor body={{ foo: 1 }} />);
+    await user.click(screen.getByRole('button', { name: 'Simular' }));
+    expect(document.querySelector('output')).toHaveTextContent('formato desconhecido');
+  });
+});
+
 describe('ErrorSummary sozinho', () => {
   it('oculto sem erros, singular e plural, ref e className', () => {
     const { rerender } = render(<ErrorSummary errors={[]} className="x" />);

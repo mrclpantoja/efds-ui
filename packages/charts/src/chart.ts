@@ -479,6 +479,7 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
     if (y < 0) y = at.y + 14;
     tooltip.style.setProperty('--_chart-tip-x', `${num(x)}px`);
     tooltip.style.setProperty('--_chart-tip-y', `${num(Math.max(0, y))}px`);
+    watchOutside(true);
     if (keyboard) announce(i, sIdx);
   }
 
@@ -486,6 +487,29 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
     tooltip.hidden = true;
     plot?.setActive(null, null);
     active = null;
+    watchOutside(false);
+  }
+
+  // Com o balão aberto: Esc o dispensa mesmo sem foco no gráfico (WCAG 1.4.13); um toque fora ou o
+  // foco indo para outro lugar o fecha (no toque, levantar o dedo não fecha: dá tempo de ler).
+  const doc = plotEl.ownerDocument;
+  const onDocKey = (e: Event): void => {
+    if ((e as KeyboardEvent).key === 'Escape' && !tooltip.hidden) hide();
+  };
+  const onDocPointer = (e: Event): void => {
+    if (!(e.target instanceof Node) || !plotEl.contains(e.target)) hide();
+  };
+  const onDocFocus = (e: Event): void => {
+    if (!(e.target instanceof Node) || !plotEl.contains(e.target)) hide();
+  };
+  let watching = false;
+  function watchOutside(on: boolean): void {
+    if (on === watching) return;
+    watching = on;
+    const act = on ? 'addEventListener' : 'removeEventListener';
+    doc[act]('keydown', onDocKey, true);
+    doc[act]('pointerdown', onDocPointer, true);
+    doc[act]('focusin', onDocFocus, true);
   }
 
   function point(e: PointerEvent): void {
@@ -505,7 +529,9 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
 
   plotEl.addEventListener('pointermove', point);
   plotEl.addEventListener('pointerdown', point);
-  plotEl.addEventListener('pointerleave', () => {
+  plotEl.addEventListener('pointerleave', (e) => {
+    // Toque e caneta disparam `pointerleave` ao levantar o dedo: o balão fica até o próximo toque fora.
+    if (e.pointerType !== 'mouse') return;
     if (document.activeElement !== plotEl) hide();
   });
   plotEl.addEventListener('blur', hide);
@@ -583,6 +609,7 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
       rebuild();
     },
     destroy() {
+      watchOutside(false);
       observer?.disconnect();
       clearTimeout(animateTimer);
       el.innerHTML = original;

@@ -51,6 +51,8 @@ import { filesBehavior, filesHandle, initFiles } from './components/files';
 import { dropdownMenuBehavior, initDropdownMenu } from './components/dropdown-menu';
 
 export * from './setup';
+// Tipos dos eventos eds:* (só tipos; mescla o mapa de eventos do DOM)
+export type { EdsEventMap } from './events';
 
 /**
  * Liga todos os componentes encontrados em `root` (e os que aparecerem depois nele) e o
@@ -158,5 +160,8 @@ export type { ViewerController, ViewerOpenDetail } from './components/viewer';
 export { initFiles, filesHandle as files, initDropdownMenu };
 export type { FilesHandle } from './components/files';
 export type { FilesConfig } from './files/config';
+export type { UploadConfig } from './core/upload-config';
+export type { TableConfig } from './core/table-config';
+export type { TableArrayFormat } from './core/table-query';
 export type { ViewerItem, ViewerTrack } from './core/viewer-logic';
 export type { FileKind } from './core/file-kind';

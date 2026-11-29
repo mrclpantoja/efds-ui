@@ -162,6 +162,11 @@ export default function DataGridPage() {
               name: 'eds:datagrid-column-change',
               effect: '{ action: resize | move | hide | show, key, … }.',
             },
+            {
+              name: 'eds:datagrid-copy',
+              effect:
+                'Cancelável. { scope: selection | cell, rows, columns, text } antes de copiar com Ctrl/Cmd+C; preventDefault cancela e mudar text altera a cópia. Use para mascarar dado pessoal (LGPD).',
+            },
             { name: 'eds:datagrid-load / -error', effect: 'Bloco remoto carregado / falha.' },
           ]}
         />
@@ -236,6 +241,31 @@ export default function DataGridPage() {
               type: 'boolean',
               default: 'true',
               description: 'Busca, colunas e exportação.',
+            },
+            {
+              name: 'rowLabel',
+              type: '(row, index) => string',
+              description:
+                'Nome da caixa de seleção da linha (“Selecionar {rótulo}”). Padrão: o valor da primeira coluna visível; sem rótulo, “Selecionar linha N”.',
+            },
+            {
+              name: 'copy',
+              type: 'boolean',
+              default: 'true',
+              description:
+                'Ctrl/Cmd+C copia como TSV as linhas selecionadas ou, sem seleção, a célula ativa.',
+            },
+            {
+              name: 'position',
+              type: 'boolean',
+              default: 'true',
+              description: 'Mostra “Linha X de N” na barra (some com toolbar={false}).',
+            },
+            {
+              name: 'onBeforeCopy',
+              type: '(detail) => void | false',
+              description:
+                'Antes de copiar: { scope, rows, columns, text }. false cancela; reescrever detail.text altera o que é copiado (ex.: mascarar CPF).',
             },
             {
               name: 'exportFormats / exportOptions',
@@ -328,6 +358,20 @@ export default function DataGridPage() {
             cabeçalho com estado misto; <code>aria-selected</code> em cada linha.
           </li>
           <li>
+            <strong>Copiar:</strong> Ctrl/Cmd+C copia as linhas selecionadas (texto com tabulação,
+            uma linha por registro, colunas visíveis na ordem atual) ou a célula ativa, com os
+            valores formatados; anuncia “N linhas copiadas” (ou “Não foi possível copiar.”). Havendo
+            linhas selecionadas, copia as linhas, não a célula ativa; na fonte remota as marcadas em
+            blocos ainda não carregados ficam de fora e a fala diz quantas. Não age dentro de campo
+            de edição nem com texto selecionado à mão. Escute <code>eds:datagrid-copy</code> para
+            mascarar dados pessoais antes da cópia.
+          </li>
+          <li>
+            <strong>Posição:</strong> a barra mostra “Linha X de N” (N respeita filtro e busca) e
+            conta só linhas de dados; o leitor de tela ouve o índice com o cabeçalho (
+            <code>aria-rowindex</code>, a primeira linha de dados é a 2).
+          </li>
+          <li>
             <strong>Edição:</strong> Enter ou F2 abre o editor (nome &quot;Editar coluna&quot;),
             Enter grava, Esc cancela e devolve o foco à célula. Valor inválido mantém o editor
             aberto, <code>aria-invalid</code>, e a mensagem é anunciada.
@@ -336,7 +380,8 @@ export default function DataGridPage() {
             <strong>Anúncios:</strong> contagem de linhas, ordenação (&quot;Ordenado por Valor,
             decrescente&quot;), colunas exibidas ou ocultas, redimensionamento e edição, em região{' '}
             <code>role="status"</code>. Estados vazio, carregando e erro (com &quot;Tentar de
-            novo&quot;) são visíveis na grade.
+            novo&quot;) são visíveis na grade; a falha de carga é <code>role="alert"</code> e o
+            botão fica na ordem de Tab logo depois da grade.
           </li>
           <li>
             <strong>Reflow e foco:</strong> colunas fixas deixam de fixar quando passam de 60% da

@@ -476,3 +476,271 @@ describe('ciclo de vida e formatação', () => {
     expect(text(0, 2)).toBe('12,5%');
   });
 });
+
+describe('redimensionar: limpeza do arrasto', () => {
+  it('destroy no meio do arrasto remove os ouvintes do document', () => {
+    const add = vi.spyOn(document, 'addEventListener');
+    const remove = vi.spyOn(document, 'removeEventListener');
+    mount({}, makeRows(5));
+    const handle = header(0).querySelector('.eds-datagrid-resizer') as HTMLElement;
+    handle.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 10 }),
+    );
+    const added = add.mock.calls.filter(
+      ([t]) => String(t).startsWith('pointer') && t !== 'pointerdown',
+    );
+    expect(added.map(([t]) => t).sort()).toEqual(['pointercancel', 'pointermove', 'pointerup']);
+    grid?.destroy();
+    grid = null;
+    for (const [type, fn] of added) {
+      expect(remove).toHaveBeenCalledWith(type, fn);
+    }
+    add.mockRestore();
+    remove.mockRestore();
+  });
+});
+
+describe('copiar (Ctrl/Cmd+C)', () => {
+  let written: string[];
+  beforeEach(() => {
+    written = [];
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn(async (t: string) => void written.push(t)) },
+    });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'clipboard');
+  });
+  const status = () => host.querySelector('[role="status"]')?.textContent;
+
+  it('sem seleção copia a célula ativa formatada e anuncia', async () => {
+    mount({}, makeRows(5));
+    cell(1, 2)?.focus();
+    const ev = new KeyboardEvent('keydown', {
+      key: 'c',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    cell(1, 2)?.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    await vi.waitFor(() => expect(written).toEqual(['7']));
+    await vi.waitFor(() => expect(status()).toBe('Célula copiada.'));
+  });
+
+  it('com seleção copia TSV das linhas marcadas, colunas visíveis na ordem atual', async () => {
+    mount({ selectable: true }, makeRows(5));
+    grid?.setSelection(['2', '4']);
+    cell(0, 1)?.focus();
+    press(cell(0, 1) as Element, 'c', { metaKey: true });
+    await vi.waitFor(() =>
+      expect(written).toEqual(['Pessoa 00002\tRio Grande\t7\nPessoa 00004\tJaguarão\t21']),
+    );
+    await vi.waitFor(() => expect(status()).toBe('2 linhas copiadas.'));
+  });
+
+  it('o evento é cancelável e traz as linhas; o texto pode ser mascarado', async () => {
+    mount({ selectable: true }, makeRows(3));
+    grid?.setSelection(['1']);
+    cell(0, 1)?.focus();
+    const seen: unknown[] = [];
+    host.addEventListener('eds:datagrid-copy', (e) => {
+      const d = (e as CustomEvent).detail;
+      seen.push(d);
+      d.text = d.text.replace('Pessoa', '***');
+    });
+    press(cell(0, 1) as Element, 'c', { ctrlKey: true });
+    await vi.waitFor(() => expect(written).toEqual(['*** 00001\tPelotas\t0']));
+    expect(seen[0]).toMatchObject({ scope: 'selection', columns: ['nome', 'cidade', 'valor'] });
+    expect((seen[0] as { rows: unknown[] }).rows).toHaveLength(1);
+
+    host.addEventListener('eds:datagrid-copy', (e) => e.preventDefault());
+    written.length = 0;
+    press(cell(0, 1) as Element, 'c', { ctrlKey: true });
+    await Promise.resolve();
+    expect(written).toEqual([]);
+  });
+
+  it('não interfere em campo de edição, texto selecionado nem com copy:false', () => {
+    mount({}, makeRows(3));
+    cell(0, 0)?.focus();
+    press(cell(0, 0) as Element, 'Enter');
+    const input = cell(0, 0)?.querySelector('input') as HTMLInputElement;
+    const ev = new KeyboardEvent('keydown', {
+      key: 'c',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    input.dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(false);
+    press(input, 'Escape');
+    const sel = vi
+      .spyOn(window, 'getSelection')
+      .mockReturnValue({ toString: () => 'abc' } as Selection);
+    const ev2 = new KeyboardEvent('keydown', {
+      key: 'c',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    cell(0, 1)?.dispatchEvent(ev2);
+    expect(ev2.defaultPrevented).toBe(false);
+    sel.mockRestore();
+    grid?.destroy();
+    mount({ copy: false }, makeRows(3));
+    const ev3 = new KeyboardEvent('keydown', {
+      key: 'c',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    cell(0, 1)?.dispatchEvent(ev3);
+    expect(ev3.defaultPrevented).toBe(false);
+  });
+
+  it('sem navigator.clipboard cai no fallback sem lançar erro', async () => {
+    Reflect.deleteProperty(navigator, 'clipboard');
+    const exec = vi.fn(() => true);
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: exec });
+    mount({}, makeRows(3));
+    cell(0, 1)?.focus();
+    press(cell(0, 1) as Element, 'c', { ctrlKey: true });
+    await vi.waitFor(() => expect(exec).toHaveBeenCalledWith('copy'));
+    Reflect.deleteProperty(document, 'execCommand');
+  });
+});
+
+describe('posição "Linha X de N"', () => {
+  const pos = () => host.querySelector('.eds-datagrid-position');
+
+  it('mostra a linha ativa e o total filtrado; some no cabeçalho', () => {
+    mount({}, makeRows(40));
+    expect(pos()).toHaveAttribute('aria-hidden', 'true');
+    expect(pos()?.textContent).toBe('Linha 1 de 40');
+    header(0).focus();
+    expect(pos()?.textContent).toBe('');
+    cell(0, 0)?.focus();
+    press(cell(0, 0) as Element, 'ArrowDown');
+    expect(pos()?.textContent).toBe('Linha 2 de 40');
+    grid?.setSearch('Pessoa 00001');
+    expect(pos()?.textContent).toMatch(/^Linha \d+ de 1$/);
+  });
+
+  it('o foco por clique ou Tab também atualiza', () => {
+    mount({}, makeRows(40));
+    cell(3, 1)?.focus();
+    expect(pos()?.textContent).toBe('Linha 4 de 40');
+  });
+
+  it('position: false não cria o indicador', () => {
+    mount({ position: false }, makeRows(5));
+    expect(pos()).toBeNull();
+  });
+});
+
+describe('nome da caixa de seleção', () => {
+  const boxLabel = (i: number) =>
+    bodyRows()[i]?.querySelector('input.eds-checkbox')?.getAttribute('aria-label');
+
+  it('padrão: valor da primeira coluna visível; rowLabel tem prioridade', () => {
+    mount({ selectable: true }, makeRows(3));
+    expect(boxLabel(0)).toBe('Selecionar Pessoa 00001');
+    grid?.destroy();
+    mount({ selectable: true, rowLabel: (r) => `contrato ${String(r.id)}` }, makeRows(3));
+    expect(boxLabel(1)).toBe('Selecionar contrato 2');
+  });
+
+  it('rótulo vazio cai no comportamento anterior (posição)', () => {
+    mount({ selectable: true, rowLabel: () => '' }, makeRows(3));
+    expect(boxLabel(2)).toBe('Selecionar linha 3');
+  });
+
+  it('o nome acompanha a ordenação', () => {
+    mount({ selectable: true }, makeRows(3));
+    press(header(3), 'Enter');
+    press(header(3), 'Enter');
+    expect(boxLabel(0)).toBe('Selecionar Pessoa 00003');
+  });
+});
+
+describe('falha de carga remota', () => {
+  it('a mensagem é role=alert, montada uma vez, e "Tentar de novo" é botão alcançável', async () => {
+    const source = vi.fn(async () => {
+      throw new Error('falhou');
+    });
+    mount({ source, data: undefined });
+    await vi.waitFor(() =>
+      expect(host.querySelector('.eds-datagrid-overlay button')).not.toBeNull(),
+    );
+    const alert = host.querySelector('.eds-datagrid-message') as HTMLElement;
+    expect(alert).toHaveAttribute('role', 'alert');
+    scrollTo(1);
+    expect(host.querySelector('.eds-datagrid-message')).toBe(alert);
+    const retry = host.querySelector('.eds-datagrid-overlay button') as HTMLButtonElement;
+    expect(retry.tabIndex).toBe(0);
+    expect(host.querySelector('.eds-datagrid-overlay')).not.toHaveAttribute('hidden');
+  });
+});
+
+describe('copiar: falha e remoto parcial; foco depois de "Tentar de novo"', () => {
+  const status = () => host.querySelector('[role="status"]')?.textContent;
+
+  it('anuncia quando a cópia falha nos dois caminhos', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async () => {
+          throw new Error('negado');
+        },
+      },
+    });
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: () => false });
+    mount({}, makeRows(3));
+    cell(0, 1)?.focus();
+    press(cell(0, 1) as Element, 'c', { ctrlKey: true });
+    await vi.waitFor(() => expect(status()).toBe('Não foi possível copiar.'));
+    Reflect.deleteProperty(navigator, 'clipboard');
+    Reflect.deleteProperty(document, 'execCommand');
+  });
+
+  it('remoto: diz quantas marcadas não estavam carregadas', async () => {
+    const written: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (t: string) => void written.push(t) },
+    });
+    const source = async () => ({ rows: makeRows(20), total: 100 });
+    mount({ source, pageSize: 20, selectable: true, data: undefined });
+    await vi.waitFor(() => expect(text(0, 1)).toBe('Pessoa 00001'));
+    grid?.setSelection(['1', '2', '90']);
+    cell(0, 1)?.focus();
+    press(cell(0, 1) as Element, 'c', { ctrlKey: true });
+    await vi.waitFor(() => expect(written).toHaveLength(1));
+    await vi.waitFor(() => expect(status()).toBe('2 linhas copiadas; 1 ainda não carregadas.'));
+    Reflect.deleteProperty(navigator, 'clipboard');
+  });
+
+  it('"Tentar de novo" leva o foco ao cabeçalho e devolve a posição quando os dados chegam', async () => {
+    let fail = false;
+    const source = async (q: { page: number }) => {
+      if (fail && q.page > 1) throw new Error('falhou');
+      return {
+        rows: makeRows(20).map((r, i) => ({ ...r, id: (q.page - 1) * 20 + i + 1 })),
+        total: 60,
+      };
+    };
+    mount({ source, pageSize: 20, data: undefined });
+    await vi.waitFor(() => expect(text(0, 0)).toBe('Pessoa 00001'));
+    fail = true;
+    grid?.focusCell(25, 1);
+    await vi.waitFor(() =>
+      expect(host.querySelector('.eds-datagrid-overlay button')).not.toBeNull(),
+    );
+    fail = false;
+    (host.querySelector('.eds-datagrid-overlay button') as HTMLButtonElement).click();
+    expect(document.activeElement).toBe(header(1));
+    await vi.waitFor(() => expect(document.activeElement).toBe(cell(25, 1)));
+  });
+});

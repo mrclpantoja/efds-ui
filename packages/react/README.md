@@ -2,7 +2,22 @@
 
 Componentes React do efDS.ui, em TypeScript. São wrappers finos: montam as classes `.eds-*` do `@efds-ui/core` e os atributos HTML/ARIA. Não têm identidade visual própria nem CSS, então o resultado é idêntico ao do HTML puro.
 
-> **Versão 0.1.2.** Licença MIT. Documentação: https://efds-ui.com.br
+> **Versão 1.4.0.** Licença MIT. Documentação: https://efds-ui.com.br
+
+## Primeiro botão
+
+```sh
+pnpm add @efds-ui/core @efds-ui/react react react-dom
+```
+
+```tsx
+import '@efds-ui/core/index.css'; // CSS único; o React não importa CSS por você
+import { Button } from '@efds-ui/react';
+
+export const Exemplo = () => <Button variant="primary">Salvar</Button>;
+```
+
+Para o **CSS por componente**, troque `index.css` por `tokens.css`, `base.css` e `components/button.css` do core. Sem bundler, use o CDN do core e do behavior (endereços com integridade na [Instalação](https://efds-ui.com.br/comecar/instalacao)); os componentes React exigem npm.
 
 ## Como se encaixa no conjunto
 

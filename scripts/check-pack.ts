@@ -11,7 +11,13 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } f
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import process from 'node:process';
-import { checkIife, checkTarball, formatSize, type PackManifest } from './pack/check.ts';
+import {
+  checkIife,
+  checkTarball,
+  formatSize,
+  missingUseClient,
+  type PackManifest,
+} from './pack/check.ts';
 
 const root = join(import.meta.dirname, '..');
 const PACKAGES = [
@@ -94,6 +100,15 @@ try {
       files.map((f) => f.path),
       EXPECTED_VERSION,
       REQUIRED[pkg],
+    );
+    // Next.js (App Router): o JS de React sai com "use client" (react inteiro; nos outros, dist/react/).
+    problems.push(
+      ...missingUseClient(
+        pkg,
+        files
+          .filter((f) => f.path.endsWith('.js'))
+          .map((f) => ({ path: f.path, source: readFileSync(join(base, f.path), 'utf8') })),
+      ),
     );
     if (pkg === 'behavior') {
       problems.push(...checkIife(readFileSync(join(base, 'dist', 'eds-behavior.js'), 'utf8')));

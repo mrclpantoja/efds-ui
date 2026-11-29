@@ -3,6 +3,7 @@
  * texto), iguais no HTML (`components/viewer.ts`) e no React (`FileViewer`).
  */
 import { kindOf, type FileKind } from './file-kind';
+import { safeUrl } from './safe-url';
 
 export interface ViewerTrack {
   src: string;
@@ -287,4 +288,28 @@ export async function readTextLimited(
     throw new ViewerLoadError('network');
   }
   return text + decoder.decode();
+}
+
+/**
+ * Cópia do item só com URLs seguras (http, https, blob, relativa; `data:image` raster na imagem e no
+ * pôster). URL recusada vira `src: ''` (o palco mostra "não é possível pré-visualizar", sem link) ou
+ * é descartada (`downloadUrl`, `poster`, legendas).
+ */
+export function sanitizeViewerItem(item: ViewerItem): ViewerItem {
+  const copy: ViewerItem = { ...item };
+  const image = viewerKind(item) === 'image';
+  copy.src = safeUrl(item.src, { allowDataImage: image }) ?? '';
+  const download = safeUrl(item.downloadUrl);
+  if (download) copy.downloadUrl = download;
+  else delete copy.downloadUrl;
+  const poster = safeUrl(item.poster, { allowDataImage: true });
+  if (poster) copy.poster = poster;
+  else delete copy.poster;
+  if (item.tracks) {
+    copy.tracks = item.tracks.flatMap((track) => {
+      const src = safeUrl(track.src);
+      return src ? [{ ...track, src }] : [];
+    });
+  }
+  return copy;
 }

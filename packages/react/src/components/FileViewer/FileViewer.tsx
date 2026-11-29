@@ -20,6 +20,7 @@ import {
   nextRotation,
   readTextLimited,
   resolveViewerOptions,
+  sanitizeViewerItem,
   stepZoom,
   swipeDirection,
   viewerKeyAction,
@@ -186,7 +187,8 @@ function ViewerDialog({
   const total = items.length;
   const [inner, setInner] = useState(0);
   const index = clampIndex(indexProp ?? inner, total);
-  const item = items[index] as ViewerItem;
+  // URLs vindas de dados só passam se forem seguras (http, https, blob, relativa, data:image raster).
+  const item = sanitizeViewerItem(items[index] as ViewerItem);
   const kind = viewerKind(item);
   const titleId = useId();
 
@@ -204,7 +206,7 @@ function ViewerDialog({
   const [attempt, setAttempt] = useState(0);
 
   const staticStage = (): Stage | null =>
-    kind === 'other' || (kind === 'pdf' && !embedPdf) ? 'unsupported' : null;
+    item.src === '' || kind === 'other' || (kind === 'pdf' && !embedPdf) ? 'unsupported' : null;
   const key = `${index}|${attempt}|${item.src}`;
   const fresh = (k: string): View => ({
     key: k,
@@ -496,7 +498,7 @@ function ViewerDialog({
 
   const links = (
     <>
-      {options.download ? (
+      {options.download && (item.downloadUrl ?? item.src) !== '' ? (
         <a
           className="eds-button eds-button-secondary"
           href={item.downloadUrl ?? item.src}
@@ -505,7 +507,7 @@ function ViewerDialog({
           {t.download}
         </a>
       ) : null}
-      {options.openInNewTab ? (
+      {options.openInNewTab && item.src !== '' ? (
         <a
           className="eds-button eds-button-secondary"
           href={item.src}
@@ -709,7 +711,7 @@ function ViewerDialog({
               </button>
             </>
           ) : null}
-          {options.download ? (
+          {options.download && (item.downloadUrl ?? item.src) !== '' ? (
             <a
               className="eds-button eds-button-ghost eds-button-icon"
               href={item.downloadUrl ?? item.src}
@@ -719,7 +721,7 @@ function ViewerDialog({
               <ViewerDownloadGlyph />
             </a>
           ) : null}
-          {options.openInNewTab ? (
+          {options.openInNewTab && item.src !== '' ? (
             <a
               className="eds-button eds-button-ghost eds-button-icon"
               href={item.src}

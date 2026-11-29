@@ -235,3 +235,162 @@ describe('kanban: limite que bloqueia', () => {
     );
   });
 });
+
+describe('kanban: decisão do servidor e fala única', () => {
+  let destroy: () => void;
+  const sortableStatus = () => $('afazer').nextElementSibling as HTMLElement;
+  beforeEach(() => {
+    document.body.innerHTML = html();
+    const a = initSortable(document);
+    const b = initKanban(document);
+    destroy = () => {
+      b();
+      a();
+    };
+  });
+  afterEach(() => {
+    destroy();
+    document.body.innerHTML = '';
+  });
+
+  const drop = async (user: ReturnType<typeof userEvent.setup>) => {
+    handle('c1').focus();
+    await user.keyboard(' {ArrowRight} ');
+  };
+
+  it('movimento aceito: a fala do soltar vem do Kanban, uma vez só', async () => {
+    const user = userEvent.setup();
+    await drop(user);
+    expect(ids($('fazendo'))).toEqual(['c1', 'c3']);
+    expect(kanbanStatus()).toHaveTextContent('solto em Em andamento');
+    expect(sortableStatus().textContent).not.toContain('solto');
+  });
+
+  it('movimento recusado de forma síncrona: só a recusa é falada', async () => {
+    const user = userEvent.setup();
+    $('quadro').addEventListener('eds:kanban-beforechange', (e) => {
+      (e as CustomEvent).detail.reason = 'Sem permissão.';
+      e.preventDefault();
+    });
+    await drop(user);
+    expect(ids($('afazer'))).toEqual(['c1', 'c2']);
+    expect(kanbanStatus()).toHaveTextContent('Sem permissão.');
+    expect(kanbanStatus().textContent).not.toContain('solto');
+    expect(sortableStatus().textContent).not.toContain('solto');
+  });
+
+  it('respondWith pendente: cartão ocupado e sem fala; aceito emite eds:kanban-change', async () => {
+    const user = userEvent.setup();
+    const changed = vi.fn();
+    $('quadro').addEventListener('eds:kanban-change', changed);
+    let done: (v?: boolean) => void = () => undefined;
+    $('quadro').addEventListener('eds:kanban-beforechange', (e) => {
+      (e as CustomEvent).detail.respondWith(new Promise<boolean | void>((r) => (done = r)));
+    });
+    await drop(user);
+    const item = document.querySelector('[data-id="c1"]') as HTMLElement;
+    expect(item).toHaveAttribute('aria-busy', 'true');
+    expect(item).toHaveAttribute('data-eds-disabled');
+    expect(changed).not.toHaveBeenCalled();
+    expect(kanbanStatus().textContent).toBe('');
+    done();
+    await vi.waitFor(() => expect(item).not.toHaveAttribute('aria-busy'));
+    expect(item).not.toHaveAttribute('data-eds-disabled');
+    expect(ids($('fazendo'))).toEqual(['c1', 'c3']);
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(kanbanStatus()).toHaveTextContent('solto em Em andamento');
+  });
+
+  it('respondWith rejeitado volta o cartão e anuncia só a recusa (motivo do Error)', async () => {
+    const user = userEvent.setup();
+    const changed = vi.fn();
+    $('quadro').addEventListener('eds:kanban-change', changed);
+    $('quadro').addEventListener('eds:kanban-beforechange', (e) => {
+      (e as CustomEvent).detail.respondWith(Promise.reject(new Error('Servidor recusou.')));
+    });
+    await drop(user);
+    await vi.waitFor(() => expect(ids($('afazer'))).toEqual(['c1', 'c2']));
+    expect(ids($('fazendo'))).toEqual(['c3']);
+    expect(kanbanStatus()).toHaveTextContent('Servidor recusou.');
+    expect(kanbanStatus().textContent).not.toContain('solto');
+    expect(changed).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-id="c1"]')).not.toHaveAttribute('aria-busy');
+  });
+
+  it('respondWith resolvido com false também recusa, com a mensagem padrão', async () => {
+    const user = userEvent.setup();
+    $('quadro').addEventListener('eds:kanban-beforechange', (e) => {
+      (e as CustomEvent).detail.respondWith(Promise.resolve(false));
+    });
+    await drop(user);
+    await vi.waitFor(() => expect(ids($('afazer'))).toEqual(['c1', 'c2']));
+    expect(kanbanStatus()).toHaveTextContent('Movimento recusado.');
+  });
+
+  it('"Mover para…" espera o servidor antes de focar e falar', async () => {
+    const user = userEvent.setup();
+    let done: (v?: boolean) => void = () => undefined;
+    $('quadro').addEventListener('eds:kanban-beforechange', (e) => {
+      (e as CustomEvent).detail.respondWith(new Promise<boolean | void>((r) => (done = r)));
+    });
+    const button = document.querySelector(
+      '[data-id="c1"] [data-eds-kanban-move-to="feito"]',
+    ) as HTMLElement;
+    await user.click(button);
+    expect(kanbanStatus().textContent).toBe('');
+    done();
+    await vi.waitFor(() => expect(ids($('feito'))).toEqual(['c1']));
+    await vi.waitFor(() => expect(kanbanStatus()).toHaveTextContent('Movido para Feito'));
+  });
+
+  const menuBtn = (card: string, to: string) =>
+    document.querySelector(`[data-id="${card}"] [data-eds-kanban-move-to="${to}"]`) as HTMLElement;
+
+  it('"Mover para…": o foco volta ao cartão ao aceitar e ao recusar', async () => {
+    let done: (v?: boolean) => void = () => undefined;
+    $('quadro').addEventListener('eds:kanban-beforechange', (e) => {
+      (e as CustomEvent).detail.respondWith(new Promise<boolean | void>((r) => (done = r)));
+    });
+    menuBtn('c1', 'feito').focus();
+    menuBtn('c1', 'feito').click();
+    expect(document.activeElement).toBe(handle('c1'));
+    done(false);
+    await vi.waitFor(() => expect(ids($('afazer'))).toEqual(['c1', 'c2']));
+    expect(document.activeElement).toBe(handle('c1'));
+  });
+
+  it('"Mover para…" fica bloqueado enquanto o cartão espera o servidor', async () => {
+    const before = vi.fn();
+    let done: (v?: boolean) => void = () => undefined;
+    $('quadro').addEventListener('eds:kanban-beforechange', (e) => {
+      before();
+      (e as CustomEvent).detail.respondWith(new Promise<boolean | void>((r) => (done = r)));
+    });
+    menuBtn('c1', 'feito').click();
+    expect(menuBtn('c1', 'fazendo')).toHaveAttribute('aria-disabled', 'true');
+    menuBtn('c1', 'fazendo').click();
+    expect(before).toHaveBeenCalledTimes(1);
+    expect(ids($('feito'))).toEqual(['c1']);
+    done();
+    await vi.waitFor(() => expect(menuBtn('c1', 'fazendo')).not.toHaveAttribute('aria-disabled'));
+  });
+
+  it('espera longa anuncia "Salvando…" uma vez, só depois de 500 ms', async () => {
+    vi.useFakeTimers();
+    try {
+      let done: (v?: boolean) => void = () => undefined;
+      $('quadro').addEventListener('eds:kanban-beforechange', (e) => {
+        (e as CustomEvent).detail.respondWith(new Promise<boolean | void>((r) => (done = r)));
+      });
+      menuBtn('c1', 'feito').click();
+      vi.advanceTimersByTime(400);
+      expect(kanbanStatus().textContent).toBe('');
+      vi.advanceTimersByTime(200);
+      expect(kanbanStatus()).toHaveTextContent('Salvando…');
+      done();
+      await vi.advanceTimersByTimeAsync(10);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

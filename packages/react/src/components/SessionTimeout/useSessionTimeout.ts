@@ -18,6 +18,12 @@ export interface UseSessionTimeoutOptions {
   keepAliveEvery?: number;
   /** Chave do `localStorage` que sincroniza as abas. Padrão: `eds-session`. */
   storageKey?: string;
+  /**
+   * Acompanha o tempo restante em `secondsLeft` (para um indicador "Sessão expira em N min" na
+   * página): atualiza no máximo uma vez por minuto e, no último minuto, por segundo. Padrão:
+   * `false` (sem renderizações extras).
+   */
+  trackRemaining?: boolean;
   /** Desliga a contagem (ex.: usuário não autenticado). Padrão: `true`. */
   enabled?: boolean;
 }
@@ -27,6 +33,13 @@ export interface UseSessionTimeoutResult {
   warning: boolean;
   /** Segundos restantes (só vale com `warning`). */
   remaining: number;
+  /** A sessão expirou (por inatividade, por "Sair" ou por outra aba). */
+  expired: boolean;
+  /**
+   * Segundos até expirar, só com `trackRemaining`: múltiplo de 60 acima de 1 min (arredondado
+   * para cima: 240 = "4 min"), exato no último minuto; 0 se desligado ou expirado.
+   */
+  secondsLeft: number;
   /** "Continuar conectado": reinicia a contagem em todas as abas. */
   extend: () => void;
   /** "Sair": expira na hora. */
@@ -44,6 +57,8 @@ const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scrol
 export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSessionTimeoutResult {
   const { enabled = true } = options;
   const [state, setState] = useState({ warning: false, remaining: 0 });
+  const [expiredState, setExpiredState] = useState(false);
+  const [left, setLeft] = useState(0);
   const latest = useRef(options);
   useEffect(() => {
     latest.current = options;
@@ -55,8 +70,12 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
 
   useEffect(() => {
     if (!enabled) return undefined;
+    document.documentElement.removeAttribute('data-eds-leaving');
     const timeoutMs = Math.max(1, latest.current.timeout ?? 15 * 60) * 1000;
-    let warnMs = Math.max(0, latest.current.warnBefore ?? 60) * 1000;
+    // WCAG 2.2.1: aviso de ao menos 20 s (`warnBefore: 0` desliga); abaixo de 40 s de sessão,
+    // o aviso usa a metade do tempo total.
+    const requested = latest.current.warnBefore ?? 60;
+    let warnMs = requested === 0 ? 0 : Math.max(20, requested) * 1000;
     if (warnMs >= timeoutMs) warnMs = Math.floor(timeoutMs / 2);
     const keepAliveMs = (latest.current.keepAliveEvery ?? 300) * 1000;
     const key = latest.current.storageKey ?? 'eds-session';
@@ -76,6 +95,24 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     let warning = false;
     let expired = false;
     let stopped = false;
+    let leftTimer: ReturnType<typeof setTimeout> | null = null;
+
+    // Indicador de tempo restante: um minuto de granularidade acima de 1 min, segundo no último.
+    const updateLeft = () => {
+      if (leftTimer) clearTimeout(leftTimer);
+      leftTimer = null;
+      if (!latest.current.trackRemaining || stopped) return;
+      if (expired) {
+        setLeft(0);
+        return;
+      }
+      const rem = Math.max(0, last + timeoutMs - Date.now());
+      setLeft(rem > 60_000 ? Math.ceil(rem / 60_000) * 60 : Math.ceil(rem / 1000));
+      leftTimer = setTimeout(
+        updateLeft,
+        rem > 60_000 ? rem - Math.floor((rem - 1) / 60_000) * 60_000 + 20 : 1000,
+      );
+    };
 
     const write = (type: 'activity' | 'expired', at: number) => {
       lastWrite = Date.now();
@@ -116,6 +153,7 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
       if (timer) clearTimeout(timer);
       timer = null;
       if (stopped || expired) return;
+      if (!leftTimer) updateLeft();
       const rem = last + timeoutMs - Date.now();
       if (rem <= 0) {
         expire(true);
@@ -136,6 +174,10 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
       if (timer) clearTimeout(timer);
       timer = null;
       setWarning(false, 0);
+      // Sessão acabou: o aviso de alterações não salvas não pode prender a saída.
+      document.documentElement.setAttribute('data-eds-leaving', '');
+      setExpiredState(true);
+      updateLeft();
       if (broadcast) write('expired', Date.now());
       latest.current.onExpire?.();
     };
@@ -147,6 +189,7 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
       setWarning(false, 0);
       ping();
       schedule();
+      updateLeft();
     };
 
     const onActivity = () => {
@@ -157,6 +200,7 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
       write('activity', now);
       if (latest.current.keepAliveUrl && now - lastPing > keepAliveMs) ping();
       schedule();
+      updateLeft();
     };
 
     const onStorage = (event: StorageEvent) => {
@@ -172,6 +216,7 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
         last = time;
         setWarning(false, 0);
         schedule();
+        updateLeft();
       }
     };
     const onVisible = () => {
@@ -189,6 +234,7 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     return () => {
       stopped = true;
       if (timer) clearTimeout(timer);
+      if (leftTimer) clearTimeout(leftTimer);
       for (const name of ACTIVITY_EVENTS) {
         document.removeEventListener(name, onActivity, { capture: true });
       }
@@ -203,6 +249,8 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
   return {
     warning: enabled && state.warning,
     remaining: enabled ? state.remaining : 0,
+    expired: enabled && expiredState,
+    secondsLeft: enabled && !expiredState ? left : 0,
     extend,
     leave,
   };

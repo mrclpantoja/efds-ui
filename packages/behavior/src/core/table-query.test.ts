@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { matchColumnFilter, sortByCriteria, sortValues, type SortCriterion } from './data';
+import { queryParams } from './table-hub';
+import { resetTableConfig, setTableConfig } from './table-config';
 import { applyQueryToUrl, parseTableQuery, toTableSearchParams } from './table-query';
 
 interface Row {
@@ -130,5 +132,72 @@ describe('parseTableQuery / toTableSearchParams', () => {
       'tabela',
     );
     expect(url).toBe('https://exemplo.test/pedidos?tab=2&size=10&sort=a#tabela');
+  });
+  describe('arrayFormat (filtro de seleção múltipla)', () => {
+    const multi = parseTableQuery('filter[x]=a&filter[x]=b&filter[y]=z');
+
+    it('repeat é o padrão e não muda o que já saía', () => {
+      expect(multi.filters.x).toEqual(['a', 'b']);
+      expect(decodeURIComponent(toTableSearchParams(multi).toString())).toBe(
+        'filter[x]=a&filter[x]=b&filter[y]=z',
+      );
+    });
+
+    it('brackets escreve filter[x][]=a&filter[x][]=b e deixa o valor único como está', () => {
+      const text = decodeURIComponent(
+        toTableSearchParams(multi, { arrayFormat: 'brackets' }).toString(),
+      );
+      expect(text).toBe('filter[x][]=a&filter[x][]=b&filter[y]=z');
+    });
+
+    it('a leitura aceita as duas formas, e ida e volta fecha nos dois', () => {
+      const brackets = parseTableQuery('filter[x][]=a&filter[x][]=b&filter[y]=z');
+      expect(brackets).toEqual(multi);
+      for (const arrayFormat of ['repeat', 'brackets'] as const) {
+        const text = toTableSearchParams(multi, { arrayFormat }).toString();
+        expect(parseTableQuery(text)).toEqual(multi);
+      }
+    });
+
+    it('lista de um item só sai com colchetes em brackets (o servidor sempre recebe lista)', () => {
+      const q = parseTableQuery('filter[x]=a');
+      q.filters.x = ['a'];
+      expect(
+        decodeURIComponent(toTableSearchParams(q, { arrayFormat: 'brackets' }).toString()),
+      ).toBe('filter[x][]=a');
+    });
+
+    it('configure({ table }) muda o padrão; a opção da chamada vence', () => {
+      setTableConfig({ arrayFormat: 'brackets' });
+      try {
+        expect(decodeURIComponent(toTableSearchParams(multi).toString())).toContain(
+          'filter[x][]=a',
+        );
+        expect(
+          decodeURIComponent(toTableSearchParams(multi, { arrayFormat: 'repeat' }).toString()),
+        ).toContain('filter[x]=a&filter[x]=b');
+      } finally {
+        resetTableConfig();
+      }
+    });
+
+    it('applyQueryToUrl troca os filtros antigos (repeat ou brackets) e usa o formato pedido', () => {
+      const url = applyQueryToUrl('https://exemplo.test/p?filter[x][]=velho&tab=1', multi, {
+        arrayFormat: 'brackets',
+      });
+      expect(decodeURIComponent(url)).toBe(
+        'https://exemplo.test/p?tab=1&filter[x][]=a&filter[x][]=b&filter[y]=z',
+      );
+    });
+
+    it('data-eds-table-array-format na tabela (e junto de data-eds-table-params)', () => {
+      const table = document.createElement('table');
+      table.setAttribute('data-eds-table-array-format', 'brackets');
+      expect(queryParams(table)).toEqual({ arrayFormat: 'brackets' });
+      table.setAttribute('data-eds-table-params', '{"page":"p"}');
+      expect(queryParams(table)).toEqual({ page: 'p', arrayFormat: 'brackets' });
+      table.setAttribute('data-eds-table-array-format', 'invalido');
+      expect(queryParams(table)).toEqual({ page: 'p' });
+    });
   });
 });

@@ -22,9 +22,9 @@ Dependências: `core` <- `themes`, `core` <- `react` <- `icons`; `behavior` não
 HTML, sem build (veja os hashes de integridade em [Instalação](https://efds-ui.com.br/comecar/instalacao)):
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/core@0.1.2/dist/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/core@1.4.0/dist/index.css" />
 <script
-  src="https://cdn.jsdelivr.net/npm/@efds-ui/behavior@0.1.2/dist/eds-behavior.js"
+  src="https://cdn.jsdelivr.net/npm/@efds-ui/behavior@1.4.0/dist/eds-behavior.js"
   defer
 ></script>
 
@@ -119,7 +119,7 @@ CHANGELOG.md    histórico de versões
 
 ## Publicação
 
-Os pacotes `@efds-ui/core`, `themes`, `react`, `icons`, `behavior` e `editor` estão **publicados no npm (versão atual 0.1.2)** (organização [`efds-ui`](https://www.npmjs.com/org/efds-ui)) e disponíveis no jsDelivr/unpkg. Documentação: https://efds-ui.com.br. Para publicar uma versão nova, ver [`docs/publicacao.md`](docs/publicacao.md) (GitHub Actions com proveniência e aprovação em etapas no npm). Licença: [MIT](LICENSE); o texto da documentação está sob CC BY 4.0 ([`apps/docs/LICENSE.md`](apps/docs/LICENSE.md)). `pnpm pack:check` garante que cada tarball é consumível (alvos de `exports` existem, sem testes, `src` ou `workspace:` dentro).
+Os pacotes `@efds-ui/core`, `themes`, `react`, `icons`, `behavior` e `editor` estão **publicados no npm (versão atual 1.4.0)** (organização [`efds-ui`](https://www.npmjs.com/org/efds-ui)) e disponíveis no jsDelivr/unpkg. Documentação: https://efds-ui.com.br. Para publicar uma versão nova, ver [`docs/publicacao.md`](docs/publicacao.md) (GitHub Actions com proveniência e aprovação em etapas no npm). Licença: [MIT](LICENSE); o texto da documentação está sob CC BY 4.0 ([`apps/docs/LICENSE.md`](apps/docs/LICENSE.md)). `pnpm pack:check` garante que cada tarball é consumível (alvos de `exports` existem, sem testes, `src` ou `workspace:` dentro).
 
 Nos pacotes de CSS (`core`, `themes`), o `package.json` do repositório mantém a condição `development` (aponta para `src`, útil no monorepo); o tarball a remove via `publishConfig.exports` e leva só `dist/`. O `@efds-ui/react` não importa CSS: o consumidor importa o do core.
 

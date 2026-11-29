@@ -231,12 +231,15 @@ export default function GuiaSpring() {
         </p>
         <CodeBlock code={formulario} label="Código Thymeleaf: formulário" />
         <CodeBlock code={controller} label="Código Java: salvar e avisar" />
-        <Alert tone="warning" title="Upload: use o modo formulário">
+        <Alert tone="info" title="Upload imediato e CSRF">
           <p>
-            No modo imediato (<code>data-eds-upload-url</code>), cada arquivo sobe sozinho por XHR e
-            essa requisição ainda não leva o token CSRF: o Spring Security a recusaria com 403. No
-            modo formulário, do exemplo, os arquivos vão no próprio POST, com o <code>_csrf</code>.
-            Não desligue o CSRF da rota para contornar.
+            A partir da próxima versão, o modo imediato (<code>data-eds-upload-url</code>) lê o{' '}
+            <code>&lt;meta name=&quot;csrf-token&quot;&gt;</code> da página (no Thymeleaf,{' '}
+            <code>{'th:content="${_csrf.token}"'}</code>) e envia <code>X-CSRF-TOKEN</code>, o
+            cabeçalho padrão do Spring Security, só para a mesma origem. Nas versões anteriores,
+            essa requisição não leva o token e o Spring Security a recusa com 403: use o modo
+            formulário, do exemplo, em que os arquivos vão no próprio POST, com o <code>_csrf</code>
+            . Não desligue o CSRF da rota para contornar.
           </p>
         </Alert>
       </Section>

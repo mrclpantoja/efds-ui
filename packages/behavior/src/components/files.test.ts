@@ -282,13 +282,27 @@ describe('gerenciador de arquivos (HTML)', () => {
     await vi.waitFor(() => expect(rowNames()).toContain('NF-0001 (1).pdf'));
   });
 
+  it('Ctrl+Z logo depois de excluir restaura e fecha o aviso', async () => {
+    const user = userEvent.setup();
+    const close = vi.fn();
+    (mocks.toast as unknown as { close: () => void }).close = close;
+    mocks.toast.mockReturnValue(7);
+    await mount();
+    q('a', rowOf('Leia-me.txt'))!.focus();
+    await user.keyboard('{Delete}');
+    await vi.waitFor(() => expect(rowNames()).not.toContain('Leia-me.txt'));
+    await user.keyboard('{Control>}z{/Control}');
+    await vi.waitFor(() => expect(rowNames()).toContain('Leia-me.txt'));
+    expect(close).toHaveBeenCalledWith(7);
+  });
+
   it('excluir vai para a lixeira com toast "Desfazer"; o desfazer restaura', async () => {
     const user = userEvent.setup();
     await mount();
     q('a', rowOf('Leia-me.txt'))!.focus();
     await user.keyboard('{Delete}');
     await vi.waitFor(() => expect(rowNames()).not.toContain('Leia-me.txt'));
-    expect(status()).toBe('Item excluído: Leia-me.txt. Desfazer disponível.');
+    expect(status()).toBe('Movido para a lixeira: Leia-me.txt. Ctrl+Z desfaz.');
     const call = mocks.toast.mock.calls.at(-1)![0] as {
       action: { label: string; onClick: () => void };
       duration: number;

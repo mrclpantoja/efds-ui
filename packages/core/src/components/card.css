@@ -112,6 +112,15 @@
     }
   }
 
+  /* Já elevado: o hover sobe mais um nível de sombra (md), sem deslocar o layout. */
+  .eds-card-elevated.eds-card-interactive {
+    @media (hover: hover) {
+      &:hover {
+        --_card-shadow: var(--eds-shadow-md);
+      }
+    }
+  }
+
   /* Link esticado. O anel de foco é desenhado no card inteiro (no ::after), nunca removido. */
   .eds-card-link {
     color: inherit;

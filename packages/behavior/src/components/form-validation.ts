@@ -14,10 +14,12 @@ import {
   type InvalidField,
 } from '../core/form-errors';
 import type { Behavior } from '../core/registry';
+import { findControl, type ServerErrors } from '../core/server-errors';
 
 /** Quem mostra a lista (o resumo de erros) para o controlador do formulário. */
 export interface SummaryView {
-  render(fields: readonly InvalidField[]): void;
+  /** `general`: mensagens sem campo (erro do servidor), listadas sem link. */
+  render(fields: readonly InvalidField[], general?: readonly string[]): void;
   /** Atualiza a lista depois de uma edição (corrigidos saem; zerada, o resumo se esconde). */
   update(fields: readonly InvalidField[]): void;
   clear(): void;
@@ -38,6 +40,13 @@ export interface FormController {
   sync(): void;
   /** Esvazia e esconde os resumos (a validação passou ou a tela mudou). */
   reset(): void;
+  /**
+   * Aplica erros devolvidos pelo servidor (HTTP 422/400): cada um vai ao campo de mesmo `name`
+   * (validade personalizada + erro visível), o resumo de erros recebe a lista e o foco, e o erro
+   * de um campo some quando o usuário o altera. Os sem campo vão ao resumo ou a um `p.eds-error`
+   * no topo do formulário. Devolve os campos recusados e o que ficou sem campo.
+   */
+  applyServerErrors(errors: ServerErrors): { fields: InvalidField[]; general: string[] };
 }
 
 const SELF_CHANGE_EVENTS = [
@@ -88,6 +97,31 @@ function createController(form: HTMLFormElement, dispose: () => void): FormContr
   if (!wizard) form.noValidate = true;
 
   const messages = () => getMessages();
+  /** Erros do servidor ainda em pé: saem quando o campo é editado ou a cada novo envio. */
+  const serverErrors = new Map<FormControl, string>();
+  let generalBox: HTMLElement | null = null;
+
+  const clearServerErrors = () => {
+    for (const [control, message] of serverErrors) {
+      // Só desfaz o que foi nosso: o validador do campo pode ter trocado o texto depois.
+      if (control.validationMessage === message) control.setCustomValidity('');
+      slots.get(control)?.clear();
+    }
+    serverErrors.clear();
+    generalBox?.remove();
+    generalBox = null;
+  };
+
+  /** Edição (ou escolha) no campo: o erro do servidor sobre ele não vale mais. */
+  const dropServerError = (target: EventTarget | null) => {
+    if (serverErrors.size === 0) return;
+    const root = target instanceof Element ? target.closest(SELF_REPORTING) : null;
+    for (const control of [...serverErrors.keys()]) {
+      if (control !== target && !(root && control.closest(SELF_REPORTING) === root)) continue;
+      if (control.validationMessage === serverErrors.get(control)) control.setCustomValidity('');
+      serverErrors.delete(control);
+    }
+  };
 
   const controls = (): FormControl[] => validatableControls(form);
 
@@ -171,6 +205,7 @@ function createController(form: HTMLFormElement, dispose: () => void): FormContr
     if (submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement) {
       if (submitter.formNoValidate) return;
     }
+    clearServerErrors();
     const invalid = validateAll();
     if (invalid.length === 0) {
       shown = [];
@@ -223,6 +258,7 @@ function createController(form: HTMLFormElement, dispose: () => void): FormContr
   const onEdit = (event: Event) => {
     const control = controlOf(event.target);
     if (!control) return;
+    dropServerError(control);
     // Só depois do primeiro erro mostrado: digitar pela primeira vez nunca acusa erro.
     if (armed.has(control) && !control.closest(SELF_REPORTING)) evaluate(control, false);
     // Os campos que se validam sozinhos atualizam a validade no próprio ouvinte; confere depois dele.
@@ -234,6 +270,7 @@ function createController(form: HTMLFormElement, dispose: () => void): FormContr
 
   /** Escolha feita pelo próprio campo (autocompletar, modal, `setValue`): sem `input` nativo. */
   const onSelfChange = (event: Event) => {
+    dropServerError(event.target);
     queueMicrotask(() => {
       clearSelfReportingIfValid(event.target);
       refreshSummary();
@@ -248,6 +285,7 @@ function createController(form: HTMLFormElement, dispose: () => void): FormContr
   };
 
   const onReset = () => {
+    clearServerErrors();
     for (const control of controls()) {
       slots.get(control)?.clear();
       armed.delete(control);
@@ -279,6 +317,47 @@ function createController(form: HTMLFormElement, dispose: () => void): FormContr
       return focused;
     },
     sync: refreshSummary,
+    applyServerErrors(errors) {
+      clearServerErrors();
+      const invalid: InvalidField[] = [];
+      const general = [...errors.general];
+      const seen = new Set<FormControl>();
+      for (const item of errors.fields) {
+        const found = findControl(form, item.name);
+        const rep = found && isFormControl(found) ? representativeOf(found) : null;
+        if (!rep) {
+          general.push(`${item.name}: ${item.message}`);
+          continue;
+        }
+        // Um campo com vários erros mostra o primeiro (o resumo lista um item por campo).
+        if (seen.has(rep)) continue;
+        seen.add(rep);
+        rep.setCustomValidity(item.message);
+        serverErrors.set(rep, item.message);
+        armed.add(rep);
+        // `checkValidity` dispara `invalid`: Combobox, DatePicker etc. mostram o erro por ele.
+        rep.checkValidity();
+        const own = ownVisibleError(rep, slots.get(rep)?.element ?? null);
+        if (!own) slotOf(rep).show(item.message);
+        invalid.push(toField(rep, own || item.message));
+      }
+      shown = invalid;
+      for (const view of summaries) view.render(invalid, general);
+      let focused = false;
+      for (const view of summaries) focused = view.focus() || focused;
+      // Sem resumo para listar o que não tem campo, o aviso geral vai ao topo do formulário.
+      if (summaries.size === 0 && general.length > 0) {
+        const box = form.ownerDocument.createElement('p');
+        box.className = 'eds-error';
+        box.setAttribute('role', 'alert');
+        box.textContent = general.join(' ');
+        form.prepend(box);
+        generalBox = box;
+      }
+      if (!focused) invalid[0]?.element.focus();
+      emit(form, 'form-invalid', { fields: invalid });
+      return { fields: invalid, general };
+    },
     reset() {
       shown = [];
       for (const view of summaries) view.clear();

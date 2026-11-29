@@ -6,6 +6,7 @@
  */
 import type { FilterValue, SortCriterion } from './data';
 import { isEmptyFilter } from './data';
+import { getTableConfig } from './table-config';
 
 export interface TableQuery {
   /** Base 1. */
@@ -18,13 +19,18 @@ export interface TableQuery {
   q: string;
 }
 
-/** Nomes dos parâmetros da URL (`data-eds-table-params` renomeia). */
+/** Formato de lista na URL: `repeat` = `filter[x]=a&filter[x]=b`; `brackets` = `filter[x][]=a&filter[x][]=b`. */
+export type TableArrayFormat = 'repeat' | 'brackets';
+
+/** Nomes dos parâmetros da URL (`data-eds-table-params` renomeia) e o formato de lista. */
 export interface TableQueryParams {
   page: string;
   size: string;
   sort: string;
   q: string;
   filter: string;
+  /** Padrão: o de `configure({ table })`, senão `repeat`. A leitura aceita os dois. */
+  arrayFormat?: TableArrayFormat;
 }
 
 export const DEFAULT_QUERY_PARAMS: TableQueryParams = {
@@ -98,13 +104,15 @@ export function parseTableQuery(
 
 /**
  * Escreve a consulta como query string. `page` 1 e `size` 0 não saem; vazios não saem.
- * Seleção múltipla repete a chave (`filter[x]=a&filter[x]=b`).
+ * Seleção múltipla repete a chave (`filter[x]=a&filter[x]=b`) ou, com `arrayFormat: 'brackets'`,
+ * usa colchetes (`filter[x][]=a&filter[x][]=b`, o que o PHP lê como lista).
  */
 export function toTableSearchParams(
   query: TableQuery,
   params: Partial<TableQueryParams> = {},
 ): URLSearchParams {
   const names = { ...DEFAULT_QUERY_PARAMS, ...params };
+  const brackets = (names.arrayFormat ?? getTableConfig().arrayFormat) === 'brackets';
   const out = new URLSearchParams();
   if (query.page > 1) out.set(names.page, String(query.page));
   if (query.size > 0) out.set(names.size, String(query.size));
@@ -119,8 +127,9 @@ export function toTableSearchParams(
     if (isEmptyFilter(value)) continue;
     const base = `${names.filter}[${key}]`;
     if (typeof value === 'string') out.append(base, value.trim());
-    else if (Array.isArray(value)) for (const item of value) out.append(base, item);
-    else {
+    else if (Array.isArray(value)) {
+      for (const item of value) out.append(brackets ? `${base}[]` : base, item);
+    } else {
       if (value.gte) out.append(`${base}[gte]`, value.gte);
       if (value.lte) out.append(`${base}[lte]`, value.lte);
     }

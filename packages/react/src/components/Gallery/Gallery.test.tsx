@@ -153,3 +153,26 @@ describe('Gallery: índice controlado', () => {
     expect(dialog()?.textContent).toContain('3 de 3');
   });
 });
+
+describe('Gallery: URL recusada (segurança)', () => {
+  it('javascript: e SVG embutido não viram href nem src; o item abre como imagem indisponível', async () => {
+    const user = userEvent.setup();
+    render(
+      <Gallery
+        label="Fotos"
+        items={[
+          { src: ' jAvAsCrIpT:alert(1)', thumb: 'data:image/svg+xml,<svg/>', alt: 'Mal' },
+          { src: 'g2.png', thumb: 'm2.png', alt: 'Bom' },
+        ]}
+      />,
+    );
+    const mal = screen.getByAltText('Mal').closest('a') as HTMLAnchorElement;
+    expect(mal).not.toHaveAttribute('href');
+    expect(mal.querySelector('img')).not.toHaveAttribute('src');
+    expect(screen.getByRole('link', { name: 'Bom' })).toHaveAttribute('href', 'g2.png');
+    await user.click(mal);
+    const img = dialog()?.querySelector('img.eds-lightbox-image') as HTMLImageElement;
+    expect(img).not.toHaveAttribute('src');
+    expect(dialog()?.querySelector('.eds-image-fallback')).not.toBeNull();
+  });
+});

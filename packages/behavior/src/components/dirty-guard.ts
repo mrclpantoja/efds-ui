@@ -1,4 +1,5 @@
 import { emit } from '../core/dom';
+import { isLeaving } from '../core/leaving';
 import { bindAll, refCounted, type Behavior } from '../core/registry';
 import { confirm } from './dialogs';
 import { pm } from './page-messages';
@@ -33,6 +34,8 @@ function snapshot(form: HTMLFormElement): string {
 
 /** Há formulário com alterações não enviadas? */
 function pending(): HTMLFormElement[] {
+  // Sessão expirada: a página está de saída por decisão do sistema, sem aviso de saída.
+  if (isLeaving()) return [];
   return [...dirty].filter((form) => form.isConnected && !sending.has(form));
 }
 

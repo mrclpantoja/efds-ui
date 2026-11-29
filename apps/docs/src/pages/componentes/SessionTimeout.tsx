@@ -63,6 +63,20 @@ export default function SessionTimeoutPage() {
             você informe <code>keepAliveUrl</code> (POST, só ao continuar e, com atividade, no
             máximo a cada 5 minutos).
           </p>
+          <p>
+            Sem <code>logoutUrl</code> e sem <code>onExpire</code>, a expiração mostra o diálogo{' '}
+            <strong>Sessão expirada</strong> (texto neutro quanto ao motivo, com o aviso de que as
+            alterações não salvas serão perdidas quando houver formulário sujo) e{' '}
+            <strong>Entrar novamente</strong> (recarrega a página);{' '}
+            <code>data-eds-session-expired-dialog=&quot;false&quot;</code> (React:{' '}
+            <code>expiredDialog=&#123;false&#125;</code>) desliga. Um elemento{' '}
+            <code>[data-eds-session-remaining]</code> recebe &quot;Sessão expira em N min&quot;, sem{' '}
+            <code>aria-live</code> e atualizado no máximo uma vez por minuto (por segundo no
+            último); um botão <code>[data-eds-session-extend]</code> em qualquer lugar da página
+            renova a sessão (React: <code>trackRemaining</code> e <code>secondsLeft</code> do hook,
+            e <code>extend</code>). Ao expirar, o aviso de alterações não salvas (
+            <code>beforeunload</code>) é desligado para não prender a saída.
+          </p>
         </Alert>
         <CodeBlock code={scriptTag} label="Pelo atributo no script" />
         <CodeBlock code={jsCall} label="Pela função" />
@@ -82,7 +96,8 @@ export default function SessionTimeoutPage() {
               name: 'warnBefore',
               type: 'number',
               default: '60',
-              description: 'Segundos de aviso.',
+              description:
+                'Segundos de aviso. Piso de 20 s (WCAG 2.2.1): valores menores sobem para 20; 0 desliga o aviso. Com sessão de menos de 40 s o aviso usa a metade do tempo total.',
             },
             {
               name: 'onExpire',
@@ -94,6 +109,20 @@ export default function SessionTimeoutPage() {
               name: 'keepAliveUrl / keepAliveEvery',
               type: 'string / number',
               description: 'Renovação no servidor (opcional).',
+            },
+            {
+              name: 'expiredDialog',
+              type: 'boolean',
+              default: 'true',
+              description:
+                'Mostra o diálogo "Sessão expirada" quando não há onExpire (nem logoutUrl, no HTML).',
+            },
+            {
+              name: 'trackRemaining',
+              type: 'boolean',
+              default: 'false',
+              description:
+                'Só no hook: devolve secondsLeft (por minuto; por segundo no último) para um indicador próprio.',
             },
             {
               name: 'enabled',
@@ -116,9 +145,9 @@ export default function SessionTimeoutPage() {
         />
         <p>
           <code>useSessionTimeout(options)</code> devolve{' '}
-          <code>{'{ warning, remaining, extend, leave }'}</code> para quem quiser montar o próprio
-          aviso. Os tempos valem na montagem; para mudá-los, troque a <code>key</code> do
-          componente.
+          <code>{'{ warning, remaining, expired, secondsLeft, extend, leave }'}</code> para quem
+          quiser montar o próprio aviso. Os tempos valem na montagem; para mudá-los, troque a{' '}
+          <code>key</code> do componente.
         </p>
       </Section>
 

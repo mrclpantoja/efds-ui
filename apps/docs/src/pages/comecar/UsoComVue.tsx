@@ -310,7 +310,95 @@ export default function UsoComVue() {
         <CodeBlock code={tabela} label="Código Vue: tabela com ordenação, seleção e busca" />
       </Section>
 
-      <Section title="6. Limites desta versão">
+      <Section title="6. O que o pacote cobre hoje">
+        <p>
+          Lista exata de <code>packages/vue/src/index.ts</code>. O que não aparece aqui continua
+          disponível: o core é só HTML e CSS, e o behavior liga o comportamento pelos atributos{' '}
+          <code>data-eds-*</code>, com ou sem Vue.
+        </p>
+        <ul className="docs-list">
+          <li>
+            <strong>Ações e formulários:</strong> <code>Button</code>, <code>Field</code>,{' '}
+            <code>Fieldset</code>, <code>Input</code> (com máscara), <code>Textarea</code>,{' '}
+            <code>Select</code>, <code>Checkbox</code>, <code>Radio</code>, <code>Switch</code>,{' '}
+            <code>Combobox</code>, <code>DatePicker</code> e <code>FileUpload</code>.
+          </li>
+          <li>
+            <strong>Feedback e superfícies:</strong> <code>Alert</code>, <code>Badge</code>,{' '}
+            <code>Tag</code>, <code>Card</code> (com <code>CardHeader</code>, <code>CardTitle</code>
+            , <code>CardBody</code>, <code>CardFooter</code>, <code>CardActions</code>,{' '}
+            <code>CardLink</code>), <code>Modal</code> e <code>Drawer</code>.
+          </li>
+          <li>
+            <strong>Navegação e disclosure:</strong> <code>Tabs</code> (<code>TabList</code>,{' '}
+            <code>Tab</code>, <code>TabPanel</code>), <code>Dropdown</code> (
+            <code>DropdownItem</code>, <code>DropdownSeparator</code>), <code>Tooltip</code>,{' '}
+            <code>Popover</code>, <code>Accordion</code> (<code>AccordionItem</code>),{' '}
+            <code>Breadcrumb</code> (<code>BreadcrumbItem</code>), <code>Pagination</code> (e{' '}
+            <code>getPaginationSlots</code>), <code>AppShell</code> (<code>AppShellHeader</code>,{' '}
+            <code>AppShellNavToggle</code>), <code>Sidebar</code> (<code>SidebarSection</code>,{' '}
+            <code>SidebarItem</code>).
+          </li>
+          <li>
+            <strong>Dados:</strong> <code>Table</code>, <code>TableSortHeader</code> e{' '}
+            <code>TableFilter</code>.
+          </li>
+          <li>
+            <strong>Funções:</strong> <code>useEdsBehavior</code>, <code>useToast</code> e{' '}
+            <code>useDialog</code>.
+          </li>
+        </ul>
+        <p>
+          <strong>Só em HTML com behavior (e em React), sem componente Vue:</strong>
+        </p>
+        <ul className="docs-list">
+          <li>
+            Campos: <code>DateRangePicker</code>, <code>MultiSelect</code>, <code>TimePicker</code>,{' '}
+            <code>Lookup</code>, <code>PasswordInput</code>, <code>OtpInput</code>,{' '}
+            <code>NumberInput</code>, <code>InputGroup</code>, <code>FileInput</code>,{' '}
+            <code>SegmentedControl</code>, <code>OptionCard</code>.
+          </li>
+          <li>
+            Formulário: resumo de erros (<code>ErrorSummary</code>), validação declarativa (
+            <code>data-eds-validate</code>), estado de envio, <code>Stepper</code> e{' '}
+            <code>Wizard</code>.
+          </li>
+          <li>
+            Interação: <code>Tree</code>, <code>Sortable</code>, <code>Kanban</code>,{' '}
+            <code>CommandPalette</code>, <code>NotificationBell</code>, <code>ConfirmButton</code>,{' '}
+            <code>TableExport</code> e o carregamento bloqueante (<code>PageLoader</code>).
+          </li>
+          <li>
+            Páginas e dados: <code>PageHeader</code>, <code>Navbar</code>, <code>FilterBar</code>,{' '}
+            <code>Stat</code>, <code>Timeline</code>, <code>Agenda</code>,{' '}
+            <code>DescriptionList</code>, <code>Banner</code>, <code>Avatar</code>,{' '}
+            <code>Divider</code>, <code>Progress</code>, <code>Skeleton</code>, <code>Spinner</code>
+            , <code>EmptyState</code>, <code>ErrorState</code>, <code>CopyButton</code>,{' '}
+            <code>SecretField</code>.
+          </li>
+          <li>
+            Imagem e arquivos: <code>Image</code>, <code>Figure</code>, <code>Gallery</code>,{' '}
+            <code>ImageCropper</code>, <code>FileViewer</code>, <code>FileManager</code>.
+          </li>
+          <li>
+            Pacotes à parte, sem camada Vue: o editor (<code>@efds-ui/editor</code>), o{' '}
+            <code>@efds-ui/datagrid</code> e o <code>@efds-ui/charts</code>, que funcionam em
+            JavaScript puro e se montam num elemento do template.
+          </li>
+        </ul>
+        <Alert tone="info" title="Saída recomendada">
+          <p>
+            Para o que não tem componente Vue, escreva o markup do core (copie da aba HTML das
+            páginas de componente) dentro de um elemento seu e chame{' '}
+            <code>useEdsBehavior(ref)</code> nesse elemento: o behavior liga tudo o que houver
+            dentro dele ao montar e desliga ao desmontar. Os componentes Vue e o HTML com{' '}
+            <code>data-eds-*</code> convivem na mesma página. Se o conteúdo muda com o estado do
+            Vue, o behavior liga também os elementos que aparecerem depois.
+          </p>
+        </Alert>
+      </Section>
+
+      <Section title="7. Limites desta versão">
         <ul className="docs-list">
           <li>
             <strong>Acessibilidade no tipo:</strong> o Vue não força props obrigatórias por
@@ -332,9 +420,8 @@ export default function UsoComVue() {
             coincidirem.
           </li>
           <li>
-            <strong>Fora desta rodada:</strong> DateRangePicker, MultiSelect, TimePicker, Stepper,
-            Wizard, Tree, Sortable, editor e galeria. Use o HTML com <code>data-eds-*</code> e o
-            behavior; eles convivem com os componentes Vue.
+            <strong>Fora desta rodada:</strong> o que a seção 6 lista como sem componente Vue. Use o
+            HTML com <code>data-eds-*</code> e o behavior; eles convivem com os componentes Vue.
           </li>
           <li>
             <strong>Sidebar:</strong> o botão de recolher (<code>data-eds-sidebar-collapse</code>)

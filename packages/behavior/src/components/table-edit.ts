@@ -33,6 +33,10 @@ const isField = (el: Element | null | undefined): el is Field =>
  * coluna é um `<template>` (`th[data-eds-editor="id"]`); a célula editável (`td[data-eds-editable]`)
  * vira um botão que abre o editor. Enter confirma, Esc cancela, Tab/sair confirma se válido.
  * Eventos: `eds:table-edit-start|commit|cancel|error`.
+ *
+ * Modo planilha (opt-in, `data-eds-edit-advance="down"` na tabela): Enter confirma e abre a mesma
+ * coluna na próxima linha visível (Shift+Enter, a anterior); Tab/Shift+Tab confirmam e vão para a
+ * próxima/anterior célula editável (quebrando de linha). Só avança se a confirmação for aceita.
  */
 export const tableEditBehavior: Behavior = {
   name: 'table-edit',
@@ -53,6 +57,8 @@ export const tableEditBehavior: Behavior = {
       error: HTMLElement | null;
       hint: HTMLElement;
       busy: boolean;
+      /** Chamado depois de a edição ser confirmada e encerrada (modo planilha). */
+      after?: () => void;
     }
     let session: Session | null = null;
 
@@ -125,7 +131,7 @@ export const tableEditBehavior: Behavior = {
     if (table.tBodies[0]) observer?.observe(table.tBodies[0], { childList: true });
 
     // ---- Erro --------------------------------------------------------------------------
-    const showError = (s: Session, message: string | null) => {
+    const showError = (s: Session, message: string | null, speak = true) => {
       if (!message) {
         s.editor.removeAttribute('aria-invalid');
         if (s.error) describeBy(s.editor, s.error.id, false);
@@ -142,7 +148,7 @@ export const tableEditBehavior: Behavior = {
       s.error.textContent = message;
       s.editor.setAttribute('aria-invalid', 'true');
       describeBy(s.editor, s.error.id, true);
-      hub.announce(format(getMessages().tableEditError, { message }));
+      if (speak) hub.announce(format(getMessages().tableEditError, { message }));
     };
 
     const invalidMessage = (s: Session): string | null => {
@@ -158,6 +164,10 @@ export const tableEditBehavior: Behavior = {
     // ---- Sair da edição ----------------------------------------------------------------
     const leave = (s: Session, text: string | null, focusButton: boolean) => {
       const cell = s.cell;
+      // O avanço só vale se o usuário continua aqui (ou em lugar nenhum): quem já foi para outro
+      // lugar, durante um salvamento demorado, não tem o foco puxado de volta.
+      const active = doc.activeElement;
+      const staysHere = !active || active === doc.body || cell.contains(active);
       cell.removeAttribute('data-editing');
       cell.removeAttribute('aria-busy');
       s.hint.remove();
@@ -165,6 +175,7 @@ export const tableEditBehavior: Behavior = {
       cell.replaceChildren(button);
       session = null;
       if (focusButton) button.focus();
+      if (staysHere) s.after?.();
     };
     // Texto exibido antes da edição (guardado nos nós restaurados).
     const displayTextOf = (s: Session): string => {
@@ -211,11 +222,25 @@ export const tableEditBehavior: Behavior = {
 
     const fail = (s: Session, error: unknown) => {
       s.busy = false;
+      s.after = undefined;
       s.cell.removeAttribute('aria-busy');
       if ('readOnly' in s.editor) s.editor.readOnly = false;
       const message = error instanceof Error ? error.message : String(error ?? '');
-      showError(s, message || getMessages().tableEditError.replace('{message}', '').trim());
-      s.editor.focus();
+      const text = message || getMessages().tableEditError.replace('{message}', '').trim();
+      // O foco só volta ao editor se o usuário ainda está na célula (ou em lugar nenhum): quem já
+      // foi para outro campo mantém o foco, e o erro fica visível e é anunciado com a coluna.
+      const active = doc.activeElement;
+      const keepsFocus = !active || active === doc.body || s.cell.contains(active);
+      showError(s, text, keepsFocus);
+      if (keepsFocus) s.editor.focus();
+      else {
+        hub.announce(
+          format(getMessages().tableEditErrorAt, {
+            column: columnName(s.cell),
+            message: text.replace(/[.\s]+$/, ''),
+          }),
+        );
+      }
       emit(table, 'table-edit-error', {
         cell: s.cell,
         row: rowOf(s.cell),
@@ -285,6 +310,52 @@ export const tableEditBehavior: Behavior = {
       cell.replaceChildren(...s.restore);
       session = null;
       cell.querySelector<HTMLElement>('.eds-table-cell-edit')?.focus();
+    };
+
+    // ---- Modo planilha -----------------------------------------------------------------------
+    const advance = () => table.getAttribute('data-eds-edit-advance') === 'down';
+    const visibleRow = (row: HTMLTableRowElement) =>
+      !row.hidden &&
+      row.getAttribute('aria-hidden') !== 'true' &&
+      doc.defaultView?.getComputedStyle(row).display !== 'none';
+    // Coluna oculta (`hidden` da Table avançada) ou `display: none` não recebe o avanço.
+    const shown = (c: HTMLElement) =>
+      !c.hidden && doc.defaultView?.getComputedStyle(c).display !== 'none';
+    const editableCells = (row: HTMLTableRowElement) =>
+      Array.from(row.cells).filter((c) => c.matches(EDITABLE) && editorTemplate(c) && shown(c));
+    const bodyRows = () =>
+      Array.from(table.tBodies)
+        .flatMap((b) => Array.from(b.rows))
+        .filter(visibleRow);
+    /** Mesma coluna na próxima linha (ou anterior) que tenha célula editável. */
+    const verticalTarget = (cell: HTMLTableCellElement, dir: 1 | -1) => {
+      const rows = bodyRows();
+      for (let i = rows.indexOf(rowOf(cell)) + dir; i >= 0 && i < rows.length; i += dir) {
+        const target = rows[i]?.cells[cell.cellIndex];
+        if (target?.matches(EDITABLE) && editorTemplate(target) && shown(target)) return target;
+      }
+      return null;
+    };
+    /** Próxima/anterior célula editável na ordem de leitura. */
+    const sequentialTarget = (cell: HTMLTableCellElement, dir: 1 | -1) => {
+      const own = editableCells(rowOf(cell));
+      const at = own.indexOf(cell);
+      const inRow = own[at + dir];
+      if (inRow) return inRow;
+      const rows = bodyRows();
+      for (let i = rows.indexOf(rowOf(cell)) + dir; i >= 0 && i < rows.length; i += dir) {
+        const list = editableCells(rows[i] as HTMLTableRowElement);
+        const target = dir === 1 ? list[0] : list[list.length - 1];
+        if (target) return target;
+      }
+      return null;
+    };
+    /** Confirma e, aceita a confirmação (agora ou depois do servidor), abre `target`. */
+    const commitThen = (s: Session, target: HTMLTableCellElement | null) => {
+      if (target) s.after = () => start(target);
+      commit(s);
+      // Recusada (inválida ou cancelada pelo app): não deixa um avanço pendurado.
+      if (!s.busy) s.after = undefined;
     };
 
     // ---- Entrar na edição --------------------------------------------------------------
@@ -376,7 +447,19 @@ export const tableEditBehavior: Behavior = {
           const multiline = s.editor instanceof HTMLTextAreaElement;
           if (multiline && !(event.ctrlKey || event.metaKey)) return;
           event.preventDefault();
-          commit(s);
+          if (advance()) commitThen(s, verticalTarget(s.cell, event.shiftKey ? -1 : 1));
+          else commit(s);
+        } else if (
+          event.key === 'Tab' &&
+          advance() &&
+          !event.ctrlKey &&
+          !event.altKey &&
+          !event.metaKey
+        ) {
+          const target = sequentialTarget(s.cell, event.shiftKey ? -1 : 1);
+          if (!target) return;
+          event.preventDefault();
+          commitThen(s, target);
         }
       },
       { signal },

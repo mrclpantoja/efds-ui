@@ -1,3 +1,4 @@
+import { safeUrl } from '../core/safe-url';
 import { format, getMessages } from '../core/config';
 import { emit, ensureId, flag, normalizeText, uid } from '../core/dom';
 import { bindAll, type Behavior } from '../core/registry';
@@ -471,7 +472,8 @@ export const commandBehavior: Behavior = {
       }
       const proceed = emit(dialog, 'command-select', { value, label, href, item: option }, true);
       dialog.close();
-      if (proceed && href) window.location.assign(href);
+      const target = safeUrl(href);
+      if (proceed && target) window.location.assign(target);
     };
 
     const move = (step: number) => {

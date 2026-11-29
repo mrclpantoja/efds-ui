@@ -51,7 +51,8 @@
     cursor: grab;
     /* Toque na alça arrasta a coluna em vez de rolar a tabela. */
     touch-action: none;
-    opacity: 0;
+    /* Discreta em repouso (descobrível); plena no hover/foco da coluna. */
+    opacity: 0.4;
     transition:
       opacity var(--eds-motion-duration-fast) var(--eds-motion-easing-standard),
       background-color var(--eds-motion-duration-fast) var(--eds-motion-easing-standard);
@@ -118,9 +119,8 @@
       position: absolute;
       inset-block: 0;
       inset-inline-end: 0;
-      border-inline-end: var(--eds-border-width-strong) solid var(--eds-color-action-primary);
-      opacity: 0;
-      transition: opacity var(--eds-motion-duration-fast) var(--eds-motion-easing-standard);
+      border-inline-end: var(--eds-border-width) solid var(--eds-color-border-strong);
+      transition: border-color var(--eds-motion-duration-fast) var(--eds-motion-easing-standard);
     }
 
     @media (pointer: coarse) {
@@ -130,13 +130,12 @@
 
   .eds-table th:is(:hover, :focus-within, [data-resizing]) .eds-table-resize::after,
   .eds-table .eds-table-resize:hover::after {
-    opacity: 1;
+    border-inline-end: var(--eds-border-width-strong) solid var(--eds-color-action-primary);
   }
 
   @media (pointer: coarse) {
     .eds-table-resize::after {
-      border-inline-end-color: var(--eds-color-border-strong);
-      opacity: 1;
+      border-inline-end: var(--eds-border-width-strong) solid var(--eds-color-border-strong);
     }
 
     .eds-table th[data-resizing] .eds-table-resize::after {

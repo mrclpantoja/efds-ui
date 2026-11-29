@@ -11,8 +11,10 @@ import {
 import {
   fieldLabel,
   fieldMessage,
+  findControl,
   isFormControl,
   markValidating,
+  parseServerErrors,
   representativeOf,
   validatableControls,
   type FormControl,
@@ -61,6 +63,15 @@ export interface UseFormValidationResult {
   };
   /** Valida o formulário agora (mostra os erros e foca o resumo); `true` se está tudo válido. */
   validate: () => boolean;
+  /**
+   * Mostra erros de validação devolvidos pelo servidor (corpo JSON de um HTTP 422/400 no formato
+   * Laravel `{ errors: { campo: [msg] } }`, ASP.NET ProblemDetails ou Spring `{ errors: [{ field,
+   * defaultMessage }] }`). Cada erro vai ao campo de mesmo `name` (sem diferenciar caixa; `a.b` ≡
+   * `a[b]`), entra no resumo e recebe o foco; some quando o usuário altera o campo. Devolve os
+   * erros aplicados e as mensagens sem campo (`general`, para você mostrar), ou `null` se o corpo
+   * não tem formato reconhecido.
+   */
+  setServerErrors: (body: unknown) => { fields: FormValidationError[]; general: string[] } | null;
 }
 
 interface FieldState {
@@ -101,6 +112,8 @@ export function useFormValidation(options: UseFormValidationOptions = {}): UseFo
   }, []);
   const summaryRef = useRef<HTMLDivElement | null>(null);
   const armed = useRef(new Set<string>());
+  /** Erros do servidor ainda em pé: o valor do campo na hora (mudou o valor, o erro sai). */
+  const serverValues = useRef(new Map<string, string>());
   const skipBlurUntil = useRef(0);
   const firstId = useRef('');
   const [state, setState] = useState<FieldState>(EMPTY);
@@ -154,6 +167,7 @@ export function useFormValidation(options: UseFormValidationOptions = {}): UseFo
 
   const accept = useCallback(() => {
     armed.current.clear();
+    serverValues.current.clear();
     setState(EMPTY);
   }, []);
 
@@ -202,6 +216,12 @@ export function useFormValidation(options: UseFormValidationOptions = {}): UseFo
     (control: FormControl, arm: boolean) => {
       const rep = representativeOf(control);
       const key = keyOf(rep);
+      // Erro do servidor sobre o mesmo valor: sair do campo não o apaga; mudar o valor, sim.
+      const served = serverValues.current.get(key);
+      if (served !== undefined) {
+        if (served === rep.value) return;
+        serverValues.current.delete(key);
+      }
       if (rep.validity.valid) {
         setState((prev) => {
           const summary = prev.summary.filter((item) => item.name !== key);
@@ -256,6 +276,37 @@ export function useFormValidation(options: UseFormValidationOptions = {}): UseFo
     [evaluate],
   );
 
+  const setServerErrors = useCallback(
+    (body: unknown) => {
+      const form = formRef.current;
+      const parsed = parseServerErrors(body);
+      if (!form || !parsed) return null;
+      const fields: FormValidationError[] = [];
+      const general = [...parsed.general];
+      const seen = new Set<string>();
+      serverValues.current.clear();
+      for (const item of parsed.fields) {
+        const found = findControl(form, item.name);
+        const control = found && isFormControl(found) ? representativeOf(found) : null;
+        if (!control) {
+          general.push(`${item.name}: ${item.message}`);
+          continue;
+        }
+        const key = keyOf(control);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const error = { ...toError(control), message: item.message };
+        serverValues.current.set(key, control.value);
+        fields.push(error);
+      }
+      // Os erros do servidor são o novo estado (o que valia antes sai).
+      if (fields.length > 0) refuse(fields);
+      else accept();
+      return { fields, general };
+    },
+    [accept, refuse, toError],
+  );
+
   return {
     formProps: {
       noValidate: true,
@@ -274,5 +325,6 @@ export function useFormValidation(options: UseFormValidationOptions = {}): UseFo
     errorOf: (name) => state.messages[name] || undefined,
     summaryProps: { errors: state.summary, focusKey, ref: summaryRef },
     validate,
+    setServerErrors,
   };
 }

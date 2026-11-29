@@ -526,3 +526,28 @@ describe('FileUpload: textos', () => {
     expect(screen.getByRole('button', { name: 'Delete a.pdf' })).toBeInTheDocument();
   });
 });
+
+describe('FileUpload: cabeçalhos de CSRF só na mesma origem', () => {
+  afterEach(() => {
+    document.head.innerHTML = '';
+  });
+
+  it('headersFor entrega o meta csrf-token e a prop headers só para a mesma origem', async () => {
+    document.head.innerHTML = '<meta name="csrf-token" content="tok-1">';
+    const seen: Record<string, string>[] = [];
+    const upload = vi.fn(
+      (_file: File, options: { headersFor: (u: string) => Record<string, string> }) => {
+        seen.push(
+          options.headersFor('/arquivos'),
+          options.headersFor('https://outra.exemplo.test/up'),
+        );
+        return Promise.resolve({ id: '1' });
+      },
+    );
+    const { pick } = setup({ upload, headers: () => ({ 'X-XSRF-TOKEN': 'abc' }) });
+    await pick(pdf('a.pdf'));
+    await waitFor(() => expect(upload).toHaveBeenCalled());
+    expect(seen[0]).toEqual({ 'X-CSRF-TOKEN': 'tok-1', 'X-XSRF-TOKEN': 'abc' });
+    expect(seen[1]).toEqual({});
+  });
+});

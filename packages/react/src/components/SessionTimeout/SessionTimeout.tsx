@@ -18,6 +18,13 @@ export interface SessionTimeoutTexts {
   minutes: string;
   /** Liga minutos e segundos ("1 minuto e 5 segundos"). */
   and: string;
+  /** Diálogo "Sessão expirada" (sem `onExpire`). */
+  expiredTitle: string;
+  expiredBody: string;
+  /** Acrescentado ao corpo quando há alterações não salvas na página. */
+  expiredUnsaved: string;
+  /** Botão que recarrega a página. */
+  reload: string;
 }
 
 const defaultTexts: SessionTimeoutTexts = {
@@ -31,10 +38,79 @@ const defaultTexts: SessionTimeoutTexts = {
   minute: '{count} minuto',
   minutes: '{count} minutos',
   and: ' e ',
+  expiredTitle: 'Sessão expirada',
+  expiredBody: 'Sua sessão foi encerrada. Entre novamente para continuar.',
+  expiredUnsaved: 'As alterações não salvas serão perdidas.',
+  reload: 'Entrar novamente',
 };
 
 export interface SessionTimeoutProps extends UseSessionTimeoutOptions {
   texts?: Partial<SessionTimeoutTexts>;
+  /**
+   * Ao expirar sem `onExpire`, mostra o diálogo "Sessão expirada" com "Entrar novamente"
+   * (recarrega a página). `false` desliga. Padrão: `true`.
+   */
+  expiredDialog?: boolean;
+}
+
+/** Diálogo da sessão expirada: sem saída além de entrar de novo (Esc não fecha). */
+function ExpiredDialog({ texts: t }: { texts: SessionTimeoutTexts }) {
+  const id = useId();
+  const ref = useRef<HTMLDialogElement>(null);
+  // Alterações pendentes (dirty-guard ou useUnsavedChanges) se perdem: avisa.
+  const [unsaved] = useState(
+    () => document.querySelector('form[data-dirty], [data-eds-unsaved]') !== null,
+  );
+  useEffect(() => {
+    const el = ref.current;
+    if (el && !el.open) {
+      try {
+        el.showModal();
+      } catch {
+        el.setAttribute('open', '');
+      }
+    }
+    el?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="eds-modal eds-alert-dialog eds-alert-dialog-danger"
+      role="alertdialog"
+      data-eds-backdrop="static"
+      aria-labelledby={`${id}-t`}
+      aria-describedby={`${id}-d`}
+      onCancel={(event) => event.preventDefault()}
+    >
+      <div className="eds-alert-dialog-icon" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          width="1em"
+          height="1em"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          focusable="false"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+      </div>
+      <h2 className="eds-alert-dialog-title" id={`${id}-t`}>
+        {t.expiredTitle}
+      </h2>
+      <p className="eds-alert-dialog-text" id={`${id}-d`}>
+        {unsaved ? `${t.expiredBody} ${t.expiredUnsaved}` : t.expiredBody}
+      </p>
+      <div className="eds-alert-dialog-actions">
+        <Button variant="primary" data-autofocus onClick={() => window.location.reload()}>
+          {t.reload}
+        </Button>
+      </div>
+    </dialog>
+  );
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -46,9 +122,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
  * do aviso. Para uma tela própria, use `useSessionTimeout`.
  */
 export const SessionTimeout = forwardRef<HTMLDialogElement, SessionTimeoutProps>(
-  function SessionTimeout({ texts, ...options }, ref) {
+  function SessionTimeout({ texts, expiredDialog = true, ...options }, ref) {
     const t = mergeTexts(defaultTexts, texts);
-    const { warning, remaining, extend, leave } = useSessionTimeout(options);
+    const { warning, remaining, expired, extend, leave } = useSessionTimeout(options);
     const id = useId();
     const dialogRef = useRef<HTMLDialogElement>(null);
     const origin = useRef<HTMLElement | null>(null);
@@ -102,6 +178,7 @@ export const SessionTimeout = forwardRef<HTMLDialogElement, SessionTimeoutProps>
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [warning, remaining]);
 
+    if (expired && expiredDialog && !options.onExpire) return <ExpiredDialog texts={t} />;
     if (!warning) return null;
     const [before = '', after = ''] = t.body.split('{time}');
     return (

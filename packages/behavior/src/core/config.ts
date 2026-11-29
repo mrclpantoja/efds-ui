@@ -130,6 +130,7 @@ export interface Messages extends ValidationMessages, Partial<FilesTexts> {
   kanbanOverAnnounce: string;
   kanbanBlocked: string;
   kanbanRefused: string;
+  kanbanSaving: string;
   // Tree: `{label}`, `{level}`, `{pos}`, `{size}`, `{parent}`, `{count}`
   treeLoading: string;
   treeLoadError: string;
@@ -267,6 +268,12 @@ export interface Messages extends ValidationMessages, Partial<FilesTexts> {
   sessionMinuteOne: string;
   sessionMinuteMany: string;
   sessionAnd: string;
+  sessionExpiredTitle: string;
+  sessionExpiredBody: string;
+  sessionExpiredUnsaved: string;
+  sessionReload: string;
+  sessionRemainingMinutes: string;
+  sessionRemainingSeconds: string;
   // Paleta de comandos: `{query}`
   commandTitle: string;
   commandSearch: string;
@@ -420,6 +427,7 @@ export interface Messages extends ValidationMessages, Partial<FilesTexts> {
   tableEditSaved: string;
   tableEditSaving: string;
   tableEditError: string;
+  tableEditErrorAt: string;
 }
 
 export const defaultMessages: Messages = {
@@ -537,6 +545,7 @@ export const defaultMessages: Messages = {
   kanbanOverAnnounce: '{list}: limite excedido, {count} de {limit} cartões.',
   kanbanBlocked: 'Movimento recusado: {list} atingiu o limite de {limit}.',
   kanbanRefused: 'Movimento recusado.',
+  kanbanSaving: 'Salvando…',
   // Tree
   treeLoading: 'Carregando…',
   treeLoadError: 'Não foi possível carregar a árvore.',
@@ -669,6 +678,12 @@ export const defaultMessages: Messages = {
   sessionMinuteOne: '{count} minuto',
   sessionMinuteMany: '{count} minutos',
   sessionAnd: ' e ',
+  sessionExpiredTitle: 'Sessão expirada',
+  sessionExpiredBody: 'Sua sessão foi encerrada. Entre novamente para continuar.',
+  sessionExpiredUnsaved: 'As alterações não salvas serão perdidas.',
+  sessionReload: 'Entrar novamente',
+  sessionRemainingMinutes: 'Sessão expira em {count} min',
+  sessionRemainingSeconds: 'Sessão expira em {count} s',
   // Paleta de comandos
   commandTitle: 'Paleta de comandos',
   commandSearch: 'Buscar comandos e páginas',
@@ -825,6 +840,7 @@ export const defaultMessages: Messages = {
   tableEditSaved: '{column} de {row} atualizado para {value}.',
   tableEditSaving: 'Salvando.',
   tableEditError: 'Erro: {message}',
+  tableEditErrorAt: 'Erro em {column}: {message}. A célula continua em edição.',
 };
 
 export const DEFAULT_LOCALE = 'pt-BR';

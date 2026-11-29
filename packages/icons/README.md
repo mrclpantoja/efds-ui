@@ -2,7 +2,7 @@
 
 Ícones do efDS.ui como componentes React: SVG inline, herdam `currentColor`, um export por ícone. São ícones próprios do projeto (nenhuma biblioteca de terceiros).
 
-> **Versão 0.1.2.** Licença MIT. Documentação: https://efds-ui.com.br
+> **Versão 1.4.0.** Licença MIT. Documentação: https://efds-ui.com.br
 
 ## Como se encaixa no conjunto
 

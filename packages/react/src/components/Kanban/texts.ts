@@ -13,6 +13,8 @@ export interface KanbanTexts {
   blocked: (list: string, limit: number) => string;
   /** Recusa por `onBeforeChange` sem motivo. */
   refused: string;
+  /** Salvamento demorado (`onBeforeChange` com promise). */
+  saving: string;
   /** Texto visível do botão "Mover para…" do cartão. */
   moveTo: string;
   /** Complemento oculto do nome do botão, com o cartão: "(Revisar contrato)". */
@@ -33,6 +35,7 @@ export const defaultKanbanTexts: KanbanTexts = {
   overAnnounce: (list, count, limit) => `${list}: limite excedido, ${count} de ${limit} cartões.`,
   blocked: (list, limit) => `Movimento recusado: ${list} atingiu o limite de ${limit}.`,
   refused: 'Movimento recusado.',
+  saving: 'Salvando…',
   moveTo: 'Mover para…',
   moveToCard: (card) => `(${card})`,
   movedToList: (list, position, size) => `Movido para ${list}, posição ${position} de ${size}.`,

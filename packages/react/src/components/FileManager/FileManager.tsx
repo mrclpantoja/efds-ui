@@ -24,6 +24,7 @@ import {
   fillTemplate,
   parentOf,
   pathBaseName,
+  safeUrl,
   type AnyEntry,
   type ConflictAnswer,
   type FilesAction,
@@ -300,12 +301,14 @@ function Manager({
     const ui: FilesUi = {
       announce: (text) => latest.current.announcer.announce(text),
       toast: (o) => {
-        latest.current.toastApi?.show({
+        const api = latest.current.toastApi;
+        const id = api?.show({
           tone: o.tone,
           message: o.message,
           duration: o.duration,
           action: o.action,
         });
+        return id === undefined ? undefined : () => api?.dismiss(id);
       },
       confirm: (o) =>
         new Promise<boolean>((resolve) => {
@@ -415,6 +418,28 @@ function Manager({
   }, [menu]);
 
   // Popover manual: clique fora fecha (o toast e outros popovers não o fecham).
+  // Ctrl/Cmd+Z desfaz a última exclusão enquanto o aviso "Desfazer" está na tela. Vale na página
+  // toda: depois de excluir, o foco costuma ter ido para o <body>.
+  useEffect(() => {
+    if (!controller) return undefined;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== 'z') {
+        return;
+      }
+      const target = event.target as Element | null;
+      if (
+        target?.closest?.(
+          'input:not([type="checkbox"]), textarea, select, dialog, [popover], [contenteditable]:not([contenteditable="false"]), [role="textbox"]',
+        )
+      ) {
+        return;
+      }
+      if (controller.undoDelete()) event.preventDefault();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [controller]);
+
   useEffect(() => {
     if (!menu) return;
     const onDown = (event: PointerEvent) => {
@@ -484,9 +509,11 @@ function Manager({
     entries
       .filter((e): e is FileEntry => e.type === 'file' && !('trashId' in e))
       .forEach((e, i) => {
+        const href = controller.downloadUrl(e);
+        if (href === '') return;
         setTimeout(() => {
           const a = document.createElement('a');
-          a.href = controller.downloadUrl(e);
+          a.href = href;
           a.download = e.name;
           a.hidden = true;
           rootRef.current?.append(a);
@@ -762,7 +789,7 @@ function Manager({
     return (
       <a
         className="eds-files-link"
-        href={folder ? `?path=${encodeURIComponent(e.path)}` : controller.viewUrl(e)}
+        href={folder ? `?path=${encodeURIComponent(e.path)}` : controller.viewUrl(e) || undefined}
         target={folder ? undefined : '_blank'}
         rel={folder ? undefined : 'noopener'}
         data-drop-path={folder && writable ? e.path : undefined}
@@ -930,7 +957,9 @@ function Manager({
             <a
               className="eds-files-link eds-files-card-main"
               href={
-                e.type === 'folder' ? `?path=${encodeURIComponent(e.path)}` : controller.viewUrl(e)
+                e.type === 'folder'
+                  ? `?path=${encodeURIComponent(e.path)}`
+                  : controller.viewUrl(e) || undefined
               }
               target={e.type === 'folder' ? undefined : '_blank'}
               rel={e.type === 'folder' ? undefined : 'noopener'}
@@ -945,8 +974,12 @@ function Manager({
               }}
             >
               <span className="eds-files-thumb" aria-hidden="true">
-                {e.thumbnailUrl ? (
-                  <img src={e.thumbnailUrl} alt="" loading="lazy" />
+                {safeUrl(e.thumbnailUrl, { allowDataImage: true }) ? (
+                  <img
+                    src={safeUrl(e.thumbnailUrl, { allowDataImage: true }) ?? undefined}
+                    alt=""
+                    loading="lazy"
+                  />
                 ) : (
                   <FilesGlyph
                     name={kind === 'folder' ? 'folder' : kind}

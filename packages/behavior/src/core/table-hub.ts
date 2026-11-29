@@ -110,15 +110,20 @@ export function remoteMode(table: HTMLElement): 'navigate' | 'event' {
   return table.getAttribute('data-eds-table-remote') === 'event' ? 'event' : 'navigate';
 }
 
-/** Nomes dos parâmetros da URL (`data-eds-table-params`, JSON). */
+/** Nomes dos parâmetros da URL (`data-eds-table-params`, JSON) e o formato de lista (`data-eds-table-array-format`). */
 export function queryParams(table: HTMLElement): Partial<TableQueryParams> {
+  const format = table.getAttribute('data-eds-table-array-format');
+  const own: Partial<TableQueryParams> =
+    format === 'repeat' || format === 'brackets' ? { arrayFormat: format } : {};
   const raw = table.getAttribute('data-eds-table-params');
-  if (!raw) return {};
+  if (!raw) return own;
   try {
     const parsed: unknown = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as Partial<TableQueryParams>) : {};
+    return parsed && typeof parsed === 'object'
+      ? { ...(parsed as Partial<TableQueryParams>), ...own }
+      : own;
   } catch {
-    return {};
+    return own;
   }
 }
 

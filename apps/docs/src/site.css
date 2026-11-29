@@ -145,6 +145,14 @@
   }
 }
 
+/* Ações do header: o core dá base 0 e min-inline-size 0 (nunca quebra linha), o que a 320px
+   empilhava os botões por cima da marca. Aqui a base é o conteúdo e o mínimo é o tamanho
+   dele: se não couber ao lado da marca, as ações descem para a segunda linha do header. */
+.docs-header-actions {
+  flex: 1 1 auto;
+  min-inline-size: max-content;
+}
+
 /* Quadros de largura explícita: o Grid responde ao contêiner, não à janela. */
 .docs-frame-wide,
 .docs-frame-narrow {
@@ -405,4 +413,80 @@
   block-size: var(--eds-space-3);
   border-radius: var(--eds-radius-sm);
   background: var(--eds-color-action-primary);
+}
+
+/* Hero da Introdução: texto e vitrine lado a lado quando o contêiner comporta; empilhados nos demais. */
+.docs-hero {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--eds-space-6);
+  margin-block-end: var(--eds-space-8);
+}
+
+.docs-hero-text {
+  display: grid;
+  align-content: start;
+  gap: var(--eds-space-4);
+}
+
+.docs-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--eds-space-3);
+}
+
+@container (min-inline-size: 56rem) {
+  .docs-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+    gap: var(--eds-space-7);
+  }
+}
+
+.docs-vitrine {
+  display: grid;
+  gap: var(--eds-space-3);
+  min-inline-size: 0;
+}
+
+.docs-vitrine-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--eds-space-4);
+}
+
+/* A superfície da vitrine tem o próprio tema, modo e densidade: fundo e texto saem dos tokens dela. */
+.docs-vitrine-surface {
+  display: grid;
+  gap: var(--eds-space-4);
+  min-inline-size: 0;
+  padding: var(--eds-space-4);
+  border: 1px solid var(--eds-color-border-default);
+  border-radius: var(--eds-radius-lg);
+  background: var(--eds-color-bg-page);
+  color: var(--eds-color-text-primary);
+}
+
+.docs-vitrine-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--eds-space-3);
+}
+
+.docs-vitrine-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--eds-space-2);
+}
+
+/* Reserva a altura dos gráficos (desenhados só no cliente) para a hidratação não empurrar o layout. */
+.docs-vitrine-surface .eds-chart[data-type='area']:empty {
+  min-block-size: calc(var(--eds-space-9) * 3);
+}
+
+.docs-vitrine-surface .eds-stat-chart:empty {
+  min-block-size: var(--eds-space-7);
 }

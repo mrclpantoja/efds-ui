@@ -1,5 +1,5 @@
 /* Gerado por scripts/build-tokens.ts — não edite. Fonte: packages/core/tokens/primitives/colors.json */
-/* Primitivos de cor. Uso restrito a tokens semânticos e temas. gray: Especificação Visual; blue 50/100/500/600/700: doc de tokens; success/warning/danger 500: poster; demais passos definidos pelo especialista-design. green/orange 500 escurecidos para texto branco >= 4.5:1. */
+/* Primitivos de cor. ink-950/ink-900: degraus do modo escuro (página e superfície). Uso restrito a tokens semânticos e temas. gray: Especificação Visual; blue 50/100/500/600/700: doc de tokens; success/warning/danger 500: poster; demais passos definidos pelo especialista-design. green/orange 500 escurecidos para texto branco >= 4.5:1. */
 
 /* prettier-ignore */
 @layer eds.tokens {
@@ -16,6 +16,8 @@
     --eds-gray-800: #1E293B;
     --eds-gray-900: #0F172A;
     --eds-gray-950: #080D19;
+    --eds-ink-950: #04070D;
+    --eds-ink-900: #111A2E;
     --eds-blue-50: #EFF6FF;
     --eds-blue-100: #DBEAFE;
     --eds-blue-200: #BFD6FE;

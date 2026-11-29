@@ -12,6 +12,8 @@ import {
   setMessages,
   type Messages,
 } from './core/config';
+import { resetTableConfig, setTableConfig, type TableConfig } from './core/table-config';
+import { resetUploadConfig, setUploadConfig, type UploadConfig } from './core/upload-config';
 import { resetViewerConfig, setViewerConfig } from './core/viewer-config';
 import type { ViewerOptions } from './core/viewer-logic';
 import { resetFilesConfig, setFilesConfig, type FilesConfig } from './files/config';
@@ -103,6 +105,13 @@ export interface BehaviorOptions {
    * credenciais e adaptador próprio. Só vale na compilação completa.
    */
   files?: FilesConfig;
+  /**
+   * Envio imediato de arquivo (`data-eds-upload-url`): cabeçalhos extras (CSRF, token) só para URL
+   * de mesma origem. O `<meta name="csrf-token">` já vira `X-CSRF-TOKEN` sem configurar nada.
+   */
+  upload?: UploadConfig;
+  /** Table remota: formato dos filtros de seleção múltipla na URL (`arrayFormat`). */
+  table?: TableConfig;
 }
 
 /** Configura locale, textos e loader. Pode ser chamado antes ou depois de `init`. */
@@ -114,10 +123,19 @@ export function configure(options: BehaviorOptions): void {
   setSubmitConfig(options.submit);
   setViewerConfig(options.viewer);
   setFilesConfig(options.files);
+  setUploadConfig(options.upload);
+  setTableConfig(options.table);
 }
 
 export { defaultMessages, resetCepUrl, resetLocale, resetMessages };
-export { resetLoaderConfig, resetSubmitConfig, resetViewerConfig, resetFilesConfig };
+export {
+  resetLoaderConfig,
+  resetSubmitConfig,
+  resetViewerConfig,
+  resetFilesConfig,
+  resetUploadConfig,
+  resetTableConfig,
+};
 export type { ViewerOptions };
 // Página e feedback
 export { session, initSession } from './components/session';

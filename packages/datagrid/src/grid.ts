@@ -19,6 +19,7 @@ import { defaultTexts, fill } from './texts';
 import type {
   DataGrid,
   DataGridColumn,
+  DataGridCopyDetail,
   DataGridEditDetail,
   DataGridOptions,
   DataGridRow,
@@ -85,6 +86,8 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
   const overscan = options.overscan ?? 6;
   const pageSize = Math.max(1, options.pageSize ?? 100);
   const selectable = options.selectable === true;
+  const copyEnabled = options.copy !== false;
+  const showPosition = options.position !== false;
   const remote = options.source !== undefined;
   const originalChildren = Array.from(root.childNodes);
   const originalClass = root.getAttribute('class');
@@ -124,6 +127,9 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
   let popReturn: HTMLElement | null = null;
   let searchTimer = 0;
   let announceTimer = 0;
+  let dragCancel: (() => void) | null = null;
+  /** Linha a reativar quando o bloco 0 chegar depois de "Tentar de novo" (-1: nenhuma). */
+  let restoreRow = -1;
 
   // ---------- esqueleto ----------
   root.replaceChildren();
@@ -140,6 +146,9 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     autocomplete: 'off',
   });
   const countText = el('span', 'eds-datagrid-count', { 'aria-hidden': 'true' });
+  const positionText = el('span', 'eds-datagrid-count eds-datagrid-position', {
+    'aria-hidden': 'true',
+  });
   const actions = el('div', 'eds-datagrid-actions');
   const colsButton = el('button', 'eds-button eds-button-secondary eds-button-sm', {
     type: 'button',
@@ -158,7 +167,9 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     exportButtons.push(button);
     actions.append(button);
   }
-  toolbar.append(searchInput, countText, actions);
+  toolbar.append(searchInput, countText);
+  if (showPosition) toolbar.append(positionText);
+  toolbar.append(actions);
   if (options.toolbar !== false) root.append(toolbar);
 
   const viewport = el('div', 'eds-datagrid-viewport');
@@ -235,6 +246,19 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     else id = row.id !== undefined && row.id !== null ? String(row.id) : String(index);
     ids.set(row, id);
     return id;
+  }
+
+  /** Nome da caixa de seleção: o do autor, senão o valor da primeira coluna visível, senão a posição. */
+  function rowName(row: DataGridRow, index: number): string {
+    let label = '';
+    if (options.rowLabel) label = String(options.rowLabel(row, index) ?? '').trim();
+    else {
+      const first = shownColumns()[0];
+      if (first) label = formatCell(first, row, locale, currency).trim();
+    }
+    return label
+      ? fill(texts.selectRowNamed, { label })
+      : fill(texts.selectRow, { row: index + 1 });
   }
 
   function count(): number {
@@ -451,7 +475,7 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
           const box = el('input', 'eds-checkbox', {
             type: 'checkbox',
             tabindex: '-1',
-            'aria-label': fill(texts.selectRow, { row: i + 1 }),
+            'aria-label': rowName(row, i),
           });
           box.checked = selection.has(idOf(row, i));
           label.append(box);
@@ -521,7 +545,22 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     paintOverlay(n);
     if (remote) requestBlocks(w.first, w.last);
     countText.textContent = countMessage(n);
+    updatePosition();
     for (const button of exportButtons) button.disabled = n === 0;
+  }
+
+  /** Posição visível da célula ativa; o leitor de tela já tem aria-rowindex/rowcount. */
+  function updatePosition(): void {
+    if (!showPosition) return;
+    const n = count();
+    if (active.row < 0 || n === 0 || (remote && remoteTotal === null)) {
+      positionText.textContent = '';
+      return;
+    }
+    positionText.textContent = fill(totalKnown ? texts.position : texts.positionOpen, {
+      row: (active.row + 1).toLocaleString(locale),
+      total: n.toLocaleString(locale),
+    });
   }
 
   function rebuildRows(): void {
@@ -537,20 +576,29 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     const loading = remote && (pending.size > 0 || (remoteTotal === null && !failed));
     grid.toggleAttribute('aria-busy', loading);
     if (failed) {
+      // Monta a mensagem uma vez: o role=alert anuncia ao entrar, não a cada rolagem.
+      if (!overlay.hidden && overlay.dataset.state === 'error') return;
       overlay.hidden = false;
+      overlay.dataset.state = 'error';
       overlay.replaceChildren();
-      const text = el('p', 'eds-datagrid-message');
+      const text = el('p', 'eds-datagrid-message', { role: 'alert' });
       text.textContent = texts.error;
       const retry = el('button', 'eds-button eds-button-secondary eds-button-sm', {
         type: 'button',
       });
       retry.textContent = texts.retry;
-      retry.addEventListener('click', () => refresh());
+      retry.addEventListener('click', () => {
+        reloadRemote(true);
+        // O botão sai do DOM: o destino é a célula ativa ou, se ela ainda não existe, o
+        // cabeçalho da coluna ativa; quando os dados chegam, a posição lógica volta.
+        focusActive();
+      });
       overlay.append(text, retry);
       return;
     }
     if (n === 0) {
       overlay.hidden = false;
+      overlay.dataset.state = 'empty';
       overlay.replaceChildren();
       const text = el('p', 'eds-datagrid-message');
       text.textContent = remote && remoteTotal === null ? texts.loading : texts.empty;
@@ -558,6 +606,7 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
       return;
     }
     overlay.hidden = true;
+    delete overlay.dataset.state;
   }
 
   function countMessage(n: number): string {
@@ -634,7 +683,8 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     };
   }
 
-  function reloadRemote(): void {
+  function reloadRemote(keepPosition = false): void {
+    restoreRow = keepPosition ? (active.row >= 0 ? active.row : restoreRow) : -1;
     controller?.abort();
     controller = new AbortController();
     generation++;
@@ -684,15 +734,24 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
           ? base + result.rows.length
           : Math.max(base + result.rows.length + pageSize, remoteTotal ?? 0));
       result.rows.forEach((row, i) => idOf(row, base + i));
+      // A linha de espera trocada pela real não pode levar o foco junto.
+      let lostFocus = false;
       for (const [i, node] of [...rowEls]) {
         if (Math.floor(i / pageSize) === block) {
+          if (node.contains(document.activeElement)) lostFocus = true;
           node.remove();
           rowEls.delete(i);
         }
       }
       clampActive();
       render();
+      if (lostFocus) focusActive();
       syncSelection();
+      if (block === 0 && restoreRow >= 0) {
+        const target = restoreRow;
+        restoreRow = -1;
+        if (target < count()) moveTo(target, active.col, root.contains(document.activeElement));
+      }
       if (block === 0) announce(countMessage(count()));
       emit('load', { block, rows: result.rows.length, total: remoteTotal });
     } catch (error) {
@@ -701,7 +760,6 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
       pending.delete(block);
       failed = true;
       render();
-      announce(texts.error);
       emit('error', { error });
     }
   }
@@ -826,6 +884,12 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     const cell = target.closest<HTMLElement>('[role="gridcell"], [role="columnheader"]');
     if (!cell || !grid.contains(cell)) return;
     const key = event.key;
+    if (copyEnabled && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
+      if (key === 'c' || key === 'C') {
+        if (copyFromGrid(cell)) event.preventDefault();
+        return;
+      }
+    }
     const onWidget = target !== cell;
     if (onWidget && (key === 'Enter' || key === ' ')) {
       if (target instanceof HTMLButtonElement || target instanceof HTMLInputElement) return;
@@ -889,6 +953,95 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     if (handled) event.preventDefault();
   }
 
+  // ---------- copiar ----------
+  const cleanTsv = (value: string): string => value.replace(/[\t\r\n]+/g, ' ');
+
+  /** Copia as selecionadas (visíveis) ou a célula ativa. Devolve se tratou o atalho. */
+  function copyFromGrid(cell: HTMLElement): boolean {
+    const focused = document.activeElement;
+    if (
+      focused instanceof HTMLInputElement ||
+      focused instanceof HTMLSelectElement ||
+      focused instanceof HTMLTextAreaElement ||
+      (focused instanceof HTMLElement && focused.isContentEditable)
+    )
+      return false;
+    // Texto selecionado à mão: o copiar nativo cuida dele.
+    if ((window.getSelection?.()?.toString() ?? '') !== '') return false;
+    const cols = shownColumns();
+    if (cols.length === 0) return false;
+    const line = (r: DataGridRow) =>
+      cols.map((c) => cleanTsv(formatCell(c, r, locale, currency))).join('\t');
+    const picked = selectable ? loadedRows().filter((r) => selection.has(idOf(r))) : [];
+    let list: DataGridRow[];
+    let scope: 'selection' | 'cell';
+    let text: string;
+    if (picked.length > 0) {
+      list = picked;
+      scope = 'selection';
+      text = picked.map(line).join('\n');
+    } else {
+      const holder = cell.parentElement as HTMLElement;
+      const row = holder === headRow ? undefined : rowAt(Number(holder.dataset.index));
+      if (!row) return false;
+      const d = displays()[Number(cell.dataset.col)];
+      list = [row];
+      scope = 'cell';
+      text = d?.kind === 'data' ? cleanTsv(formatCell(d.def, row, locale, currency)) : line(row);
+    }
+    const detail: DataGridCopyDetail = {
+      scope,
+      rows: list.map((r) => ({ ...r })),
+      columns: cols.map((c) => c.key),
+      text,
+    };
+    if (!emit('copy', detail, true)) return true;
+    // Remoto: marcadas em blocos ainda não carregados não entram no texto; a fala diz.
+    const missing = scope === 'selection' && remote ? selection.size - list.length : 0;
+    const count = list.length.toLocaleString(locale);
+    const message =
+      scope === 'cell'
+        ? texts.copiedCell
+        : missing > 0
+          ? fill(texts.copiedPartial, { count, missing: missing.toLocaleString(locale) })
+          : list.length === 1
+            ? texts.copiedOne
+            : fill(texts.copiedMany, { count });
+    void writeClipboard(detail.text).then((ok) => {
+      if (!destroyed) announce(ok ? message : texts.copyFailed);
+    });
+    return true;
+  }
+
+  async function writeClipboard(text: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Sem a API assíncrona (contexto inseguro, permissão): tenta o caminho antigo, calado.
+    }
+    const holder = document.activeElement;
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.setAttribute('aria-hidden', 'true');
+    area.tabIndex = -1;
+    area.style.position = 'fixed';
+    area.style.insetBlockStart = '0';
+    area.style.opacity = '0';
+    document.body.append(area);
+    let ok = false;
+    try {
+      area.select();
+      ok = typeof document.execCommand === 'function' && document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    area.remove();
+    if (holder instanceof HTMLElement) holder.focus({ preventScroll: true });
+    return ok;
+  }
+
   function toggleAllOn(): void {
     for (const row of loadedRows()) selection.add(idOf(row));
     syncSelection();
@@ -906,6 +1059,7 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     if (row === active.row && col === active.col) return;
     active = { row, col };
     updateTabStops();
+    updatePosition();
   }
 
   function onClick(event: MouseEvent): void {
@@ -1045,15 +1199,21 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     const sign = rootDir() === 'rtl' ? -1 : 1;
     cell.dataset.resizing = '';
     const move = (e: PointerEvent) => setWidth(def, startWidth + sign * (e.clientX - startX));
-    const up = () => {
+    const stop = () => {
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', up);
       document.removeEventListener('pointercancel', up);
       delete cell.dataset.resizing;
+      dragCancel = null;
+    };
+    const up = () => {
+      stop();
       savePrefs();
       announce(fill(texts.resized, { column: def.label, width: widthOf(def) }));
       emit('column-change', { action: 'resize', key: def.key, width: widthOf(def) });
     };
+    dragCancel?.();
+    dragCancel = stop;
     document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', up);
     document.addEventListener('pointercancel', up);
@@ -1458,6 +1618,7 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
       if (destroyed) return;
       destroyed = true;
       controller?.abort();
+      dragCancel?.();
       clearTimeout(searchTimer);
       clearTimeout(announceTimer);
       observer?.disconnect();

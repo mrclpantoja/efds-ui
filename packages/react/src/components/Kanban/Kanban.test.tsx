@@ -31,7 +31,9 @@ const inicial: KanbanColumnData[] = [
 
 interface Props {
   onChange?: (columns: KanbanColumnData[], change: KanbanChange) => void;
-  onBeforeChange?: (change: KanbanChange) => boolean | string | void;
+  onBeforeChange?: (
+    change: KanbanChange,
+  ) => boolean | string | void | Promise<boolean | string | void>;
   blockOverLimit?: boolean;
 }
 
@@ -125,6 +127,97 @@ describe('Kanban', () => {
     expect(ids(list('A fazer'))).toEqual(['c1', 'c2']);
     expect(ids(list('Em andamento'))).toEqual(['c3']);
     await waitFor(() => expect(spoken()).toContain('Movimento recusado.'));
+    // Só a recusa: o leitor não ouve "solto em" antes dela.
+    expect(spoken()).not.toContain('solto em');
+  });
+
+  it('onBeforeChange com promise: cartão se move, fica ocupado e a fala só vem depois do aceite', async () => {
+    const user = userEvent.setup();
+    let done: (v?: boolean) => void = () => undefined;
+    const onChange = vi.fn();
+    render(
+      <Quadro
+        onChange={onChange}
+        onBeforeChange={() => new Promise<boolean | void>((resolve) => (done = resolve))}
+      />,
+    );
+    handle('Revisar contrato').focus();
+    await user.keyboard(' {ArrowRight} ');
+    await waitFor(() => expect(ids(list('Em andamento'))).toContain('c1'));
+    const card = document.querySelector('[data-id="c1"]') as HTMLElement;
+    expect(card).toHaveAttribute('aria-busy', 'true');
+    expect(card).toHaveAttribute('data-eds-disabled');
+    expect(spoken()).not.toContain('solto em');
+    done();
+    await waitFor(() => expect(card).not.toHaveAttribute('aria-busy'));
+    await waitFor(() => expect(spoken()).toContain('solto em Em andamento'));
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('promise rejeitada devolve o cartão (onChange com as colunas de antes) e fala só a recusa', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <Quadro
+        onChange={onChange}
+        onBeforeChange={() => Promise.reject(new Error('Servidor recusou.'))}
+      />,
+    );
+    handle('Revisar contrato').focus();
+    await user.keyboard(' {ArrowRight} ');
+    await waitFor(() => expect(spoken()).toContain('Servidor recusou.'));
+    await waitFor(() => expect(ids(list('A fazer'))).toEqual(['c1', 'c2']));
+    expect(ids(list('Em andamento'))).toEqual(['c3']);
+    expect(spoken()).not.toContain('solto em');
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(document.querySelector('[data-id="c1"]')).not.toHaveAttribute('aria-busy');
+  });
+
+  it('recusa tardia devolve só o cartão recusado: movimentos de outros cartões ficam', async () => {
+    const user = userEvent.setup();
+    let reject: (e: Error) => void = () => undefined;
+    let first = true;
+    render(
+      <Quadro
+        onBeforeChange={() => {
+          if (!first) return undefined;
+          first = false;
+          return new Promise<boolean | void>((_, rej) => (reject = rej));
+        }}
+      />,
+    );
+    handle('Revisar contrato').focus();
+    await user.keyboard(' {ArrowRight} ');
+    await waitFor(() => expect(ids(list('Em andamento'))).toContain('c1'));
+    // Enquanto A espera, B vai para Feito.
+    handle('Enviar proposta').focus();
+    await user.keyboard(' {ArrowRight}{ArrowRight} ');
+    await waitFor(() => expect(ids(list('Feito'))).toEqual(['c2']));
+    reject(new Error('Recusado.'));
+    await waitFor(() => expect(ids(list('A fazer'))).toEqual(['c1']));
+    expect(ids(list('Feito'))).toEqual(['c2']);
+    expect(ids(list('Em andamento'))).toEqual(['c3']);
+  });
+
+  it('"Mover para…" não abre outro movimento com o cartão ocupado; espera longa anuncia "Salvando…"', async () => {
+    const before = vi.fn(() => new Promise<boolean | void>(() => undefined));
+    render(<Quadro onBeforeChange={before} />);
+    const card = () => document.querySelector('[data-id="c1"]') as HTMLElement;
+    fireEvent.click(within(card()).getByRole('button', { name: 'Feito', hidden: true }));
+    expect(before).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(card()).toHaveAttribute('aria-busy', 'true'));
+    fireEvent.click(within(card()).getByRole('button', { name: 'Em andamento', hidden: true }));
+    expect(before).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(spoken()).toContain('Salvando…'), { timeout: 1500 });
+  });
+
+  it('promise que resolve false também recusa, com a mensagem padrão', async () => {
+    const user = userEvent.setup();
+    render(<Quadro onBeforeChange={() => Promise.resolve(false)} />);
+    handle('Revisar contrato').focus();
+    await user.keyboard(' {ArrowRight} ');
+    await waitFor(() => expect(spoken()).toContain('Movimento recusado.'));
+    await waitFor(() => expect(ids(list('A fazer'))).toEqual(['c1', 'c2']));
   });
 
   it('onBeforeChange devolve o motivo e ele é falado', async () => {

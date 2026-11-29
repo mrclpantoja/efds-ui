@@ -144,6 +144,22 @@ export function checkIife(source: string, globalName = 'EDS'): string[] {
   return problems;
 }
 
+/**
+ * Pacotes cujo JS de React precisa da diretiva `"use client"` na primeira linha (Next.js, App
+ * Router): `react` inteiro; nos demais, só a entrada `dist/react/`. Devolve os arquivos sem ela.
+ */
+export function missingUseClient(
+  pkg: string,
+  files: readonly { path: string; source: string }[],
+): string[] {
+  if (!['react', 'editor', 'datagrid', 'charts'].includes(pkg)) return [];
+  const scoped = pkg === 'react' ? 'dist/' : 'dist/react/';
+  return files
+    .filter((f) => f.path.startsWith(scoped) && f.path.endsWith('.js'))
+    .filter((f) => !/^(["'])use client\1;?\s/.test(f.source))
+    .map((f) => `${f.path}: falta "use client" na primeira linha`);
+}
+
 export function formatSize(bytes: number): string {
   return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} kB`;
 }

@@ -36,6 +36,13 @@ export const pageMessageDefaults = {
   sessionMinuteOne: '{count} minuto',
   sessionMinuteMany: '{count} minutos',
   sessionAnd: ' e ',
+  /** Sessão expirada sem saída configurada, e indicador de tempo restante (`{count}`). */
+  sessionExpiredTitle: 'Sessão expirada',
+  sessionExpiredBody: 'Sua sessão foi encerrada. Entre novamente para continuar.',
+  sessionExpiredUnsaved: 'As alterações não salvas serão perdidas.',
+  sessionReload: 'Entrar novamente',
+  sessionRemainingMinutes: 'Sessão expira em {count} min',
+  sessionRemainingSeconds: 'Sessão expira em {count} s',
   /** Envio de formulário. */
   submitBusy: 'Enviando…',
   submitSuccess: 'Salvo',

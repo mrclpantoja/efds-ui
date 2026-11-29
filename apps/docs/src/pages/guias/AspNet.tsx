@@ -258,11 +258,15 @@ export default function GuiaAspNet() {
         </p>
         <CodeBlock code={formulario} label="Código Razor: formulário" />
         <CodeBlock code={pageModel} label="Código C#: salvar e avisar" />
-        <Alert tone="warning" title="Upload: use o modo formulário">
+        <Alert tone="info" title="Upload imediato e antiforgery">
           <p>
-            No modo imediato (<code>data-eds-upload-url</code>), cada arquivo sobe sozinho por XHR e
-            essa requisição ainda não leva o token antiforgery. No modo formulário, do exemplo, os
-            arquivos vão no próprio POST, com o token. Não desligue a verificação para contornar.
+            A partir da próxima versão, o modo imediato (<code>data-eds-upload-url</code>) aceita
+            cabeçalhos extras em <code>data-eds-upload-headers</code> (JSON) ou em{' '}
+            <code>{'configure({ upload: { headers } })'}</code>, enviados só para a mesma origem. No
+            ASP.NET, defina o nome do cabeçalho do antiforgery (por exemplo{' '}
+            <code>X-XSRF-TOKEN</code>) e entregue o token da página no atributo. Nas versões
+            anteriores, essa requisição não leva o token: use o modo formulário, do exemplo, em que
+            os arquivos vão no próprio POST, com o token. Não desligue a verificação para contornar.
           </p>
         </Alert>
       </Section>

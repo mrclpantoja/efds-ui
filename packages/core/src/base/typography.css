@@ -64,6 +64,43 @@
     --_text-line: var(--eds-line-height-small);
   }
 
+  /* Quebra de linha: títulos equilibrados e descrições sem órfã (sem efeito onde não há suporte).
+     Ponto central: qualquer título/descrição de componente entra nestas duas listas. */
+  :where(
+    .eds-text-display,
+    .eds-text-h1,
+    .eds-text-h2,
+    .eds-text-h3,
+    .eds-text-h4,
+    .eds-card-title,
+    .eds-page-title,
+    .eds-stat-label,
+    .eds-alert-title,
+    .eds-toast-title,
+    .eds-empty-title,
+    .eds-modal-title,
+    .eds-drawer-title,
+    .eds-page-loader-title
+  ) {
+    text-wrap: balance;
+  }
+
+  :where(
+    .eds-text-body-lg,
+    .eds-text-body,
+    .eds-page-description,
+    .eds-alert-content,
+    .eds-toast-content,
+    .eds-banner-text,
+    .eds-empty-text,
+    .eds-empty-detail,
+    .eds-page-loader-text,
+    .eds-modal-body,
+    .eds-drawer-body
+  ) {
+    text-wrap: pretty;
+  }
+
   /* Modificadores (combinam com qualquer .eds-text-*): código/identificadores e números em colunas. */
   .eds-text-mono {
     font-family: var(--eds-font-family-code);

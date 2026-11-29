@@ -4,6 +4,7 @@ import { createDataGrid } from '../grid';
 import type {
   DataGrid as DataGridInstance,
   DataGridColumn,
+  DataGridCopyDetail,
   DataGridEditDetail,
   DataGridRow,
   DataGridSource,
@@ -27,6 +28,12 @@ export interface DataGridProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onC
   /** Nome acessível da grade. */
   label?: string;
   selectable?: boolean;
+  /** Nome da caixa de seleção da linha ("Selecionar {rótulo}"); padrão: valor da primeira coluna. */
+  rowLabel?: (row: DataGridRow, index: number) => string;
+  /** Ctrl/Cmd+C copia como TSV (padrão `true`). */
+  copy?: boolean;
+  /** Mostra "Linha X de N" na barra (padrão `true`). */
+  position?: boolean;
   toolbar?: boolean;
   exportFormats?: ExportFormat[];
   exportOptions?: ExportOptions;
@@ -47,6 +54,8 @@ export interface DataGridProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onC
   onSelectedIdsChange?: (ids: string[]) => void;
   /** Edição confirmada; devolver `false` recusa a gravação (a linha volta ao valor anterior). */
   onCellEdit?: (detail: DataGridEditDetail) => void | boolean;
+  /** Antes de copiar; devolver `false` cancela. Reescrever `detail.text` altera o que vai à área de transferência. */
+  onBeforeCopy?: (detail: DataGridCopyDetail) => void | boolean;
   onColumnChange?: (detail: { action: string; key: string; [extra: string]: unknown }) => void;
   onBlockLoad?: (detail: { block: number; rows: number; total: number | null }) => void;
   onLoadError?: (error: unknown) => void;
@@ -67,6 +76,9 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     rowId,
     label,
     selectable,
+    rowLabel,
+    copy,
+    position,
     toolbar,
     exportFormats,
     exportOptions,
@@ -83,6 +95,7 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     selectedIds,
     onSelectedIdsChange,
     onCellEdit,
+    onBeforeCopy,
     onColumnChange,
     onBlockLoad,
     onLoadError,
@@ -103,11 +116,13 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     exportFormats,
     exportOptions,
     rowId,
+    rowLabel,
     handlers: {
       onSortChange,
       onFiltersChange,
       onSelectedIdsChange,
       onCellEdit,
+      onBeforeCopy,
       onColumnChange,
       onBlockLoad,
       onLoadError,
@@ -123,11 +138,13 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     exportFormats,
     exportOptions,
     rowId,
+    rowLabel,
     handlers: {
       onSortChange,
       onFiltersChange,
       onSelectedIdsChange,
       onCellEdit,
+      onBeforeCopy,
       onColumnChange,
       onBlockLoad,
       onLoadError,
@@ -147,6 +164,9 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
       source,
       pageSize,
       rowId: now.rowId,
+      rowLabel: now.rowLabel,
+      copy,
+      position,
       label,
       selectable,
       toolbar,
@@ -190,6 +210,13 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
         },
       ],
       [
+        'eds:datagrid-copy',
+        (e) => {
+          const result = latest.current.handlers.onBeforeCopy?.(detail<DataGridCopyDetail>(e));
+          if (result === false) e.preventDefault();
+        },
+      ],
+      [
         'eds:datagrid-column-change',
         (e) => latest.current.handlers.onColumnChange?.(detail<{ action: string; key: string }>(e)),
       ],
@@ -216,6 +243,8 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     pageSize,
     label,
     selectable,
+    copy,
+    position,
     toolbar,
     rowHeight,
     overscan,

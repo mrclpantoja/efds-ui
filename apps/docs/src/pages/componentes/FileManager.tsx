@@ -257,6 +257,11 @@ export default function FileManagerPage() {
               effect:
                 'Exclui a seleção ou o item em foco (com lixeira, vai para ela, com Desfazer por 8 s).',
             },
+            {
+              name: 'Ctrl+Z, Cmd+Z',
+              effect:
+                'Desfaz a última exclusão para a lixeira enquanto o aviso "Desfazer" (8 s) está na tela; sem lixeira ou sem restauração no adaptador, nada é oferecido.',
+            },
             { name: 'Backspace, Alt+↑', effect: 'Sobe para a pasta de cima.' },
             {
               name: 'Shift+F10, tecla Menu',

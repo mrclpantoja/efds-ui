@@ -1,7 +1,9 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDialogPolyfill } from '../../test-utils/dom-polyfills';
+import { useUnsavedChanges } from '../UnsavedChanges/useUnsavedChanges';
 import { SessionTimeout } from './SessionTimeout';
+import { useSessionTimeout } from './useSessionTimeout';
 
 let restore: () => void;
 beforeEach(() => {
@@ -108,5 +110,115 @@ describe('SessionTimeout', () => {
     await advance(25_000);
     expect(screen.getByRole('alertdialog', { name: 'Session ending' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Stay' })).toBeInTheDocument();
+  });
+
+  it('sem onExpire, mostra "Sessão expirada" e "Entrar novamente" recarrega', async () => {
+    const reload = vi.fn();
+    const original = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...original, reload },
+    });
+    render(<SessionTimeout timeout={60} warnBefore={10} />);
+    await advance(61_000);
+    const dialog = screen.getByRole('alertdialog', { name: 'Sessão expirada' });
+    expect(dialog).toBeInTheDocument();
+    const cancel = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(cancel);
+    expect(cancel.defaultPrevented).toBe(true);
+    act(() => {
+      screen.getByRole('button', { name: 'Entrar novamente' }).click();
+    });
+    expect(reload).toHaveBeenCalledTimes(1);
+    Object.defineProperty(window, 'location', { configurable: true, value: original });
+    document.documentElement.removeAttribute('data-eds-leaving');
+  });
+
+  it('expiredDialog=false e onExpire dispensam o diálogo; os textos são trocáveis', async () => {
+    const { unmount } = render(
+      <SessionTimeout timeout={60} warnBefore={10} expiredDialog={false} />,
+    );
+    await advance(61_000);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    unmount();
+    localStorage.clear();
+    render(
+      <SessionTimeout
+        timeout={60}
+        warnBefore={10}
+        texts={{ expiredTitle: 'Expired', reload: 'Sign in again' }}
+      />,
+    );
+    await advance(61_000);
+    expect(screen.getByRole('alertdialog', { name: 'Expired' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in again' })).toBeInTheDocument();
+    document.documentElement.removeAttribute('data-eds-leaving');
+  });
+
+  it('a expiração desliga o aviso de saída do useUnsavedChanges', async () => {
+    function Page() {
+      useUnsavedChanges(true);
+      return <SessionTimeout timeout={60} warnBefore={10} onExpire={() => undefined} />;
+    }
+    render(<Page />);
+    const unload = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(unload()).toBe(true);
+    await advance(61_000);
+    expect(unload()).toBe(false);
+    document.documentElement.removeAttribute('data-eds-leaving');
+  });
+
+  it('trackRemaining acompanha o tempo por minuto e, no último minuto, por segundo', async () => {
+    function Probe() {
+      const { secondsLeft } = useSessionTimeout({
+        timeout: 300,
+        warnBefore: 20,
+        trackRemaining: true,
+      });
+      return <p data-testid="left">{secondsLeft}</p>;
+    }
+    render(<Probe />);
+    expect(screen.getByTestId('left')).toHaveTextContent('300');
+    await advance(61_000);
+    expect(screen.getByTestId('left')).toHaveTextContent('240');
+    await advance(182_000);
+    expect(screen.getByTestId('left')).toHaveTextContent('58');
+  });
+
+  it('o aviso tem piso de 20 s mesmo pedindo menos', async () => {
+    render(<SessionTimeout timeout={120} warnBefore={5} />);
+    await advance(99_000);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await advance(1_500);
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+  });
+
+  it('o diálogo de expiração é neutro quanto ao motivo e avisa das alterações não salvas', async () => {
+    function Page() {
+      useUnsavedChanges(true);
+      return <SessionTimeout timeout={60} warnBefore={20} />;
+    }
+    const { unmount } = render(<SessionTimeout timeout={60} warnBefore={20} />);
+    await advance(41_000);
+    act(() => {
+      screen.getByRole('button', { name: 'Sair' }).click();
+    });
+    const plain = screen.getByRole('alertdialog', { name: 'Sessão expirada' });
+    expect(plain).toHaveTextContent('Sua sessão foi encerrada. Entre novamente para continuar.');
+    expect(plain.textContent).not.toContain('inatividade');
+    expect(plain.textContent).not.toContain('alterações não salvas');
+    unmount();
+    localStorage.clear();
+    document.documentElement.removeAttribute('data-eds-leaving');
+    render(<Page />);
+    await advance(61_000);
+    expect(screen.getByRole('alertdialog', { name: 'Sessão expirada' })).toHaveTextContent(
+      'As alterações não salvas serão perdidas.',
+    );
+    document.documentElement.removeAttribute('data-eds-leaving');
   });
 });

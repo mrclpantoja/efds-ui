@@ -16,6 +16,7 @@ import {
   resolveViewerOptions,
   stepZoom,
   viewerKeyAction,
+  sanitizeViewerItem,
   viewerKind,
   ViewerLoadError,
   type ViewerAction,
@@ -428,6 +429,7 @@ function openViewer(
   };
 
   const downloadHref = (item: ViewerItem) => item.downloadUrl ?? item.src;
+  const hasHref = (item: ViewerItem) => downloadHref(item) !== '';
 
   /** Aviso no palco com ícone, texto e as ações possíveis. */
   const message = (
@@ -456,14 +458,14 @@ function openViewer(
       retry.addEventListener('click', () => show(index, false), { signal });
       row.append(retry);
     }
-    if (options.download) {
+    if (options.download && hasHref(item)) {
       const a = el('a', 'eds-button eds-button-secondary');
       a.href = downloadHref(item);
       a.setAttribute('download', item.name);
       a.textContent = m.viewerDownload;
       row.append(a);
     }
-    if (options.openInNewTab) {
+    if (options.openInNewTab && item.src !== '') {
       const a = el('a', 'eds-button eds-button-secondary');
       a.href = item.src;
       a.target = '_blank';
@@ -491,8 +493,9 @@ function openViewer(
 
   // --- Mostra um arquivo ---
   function show(i: number, notify: boolean) {
-    const item = items[i];
-    if (!item) return;
+    const raw = items[i];
+    if (!raw) return;
+    const item = sanitizeViewerItem(raw);
     index = i;
     const token = ++load;
     clearStage();
@@ -515,11 +518,13 @@ function openViewer(
     if (focused === prev && prev.disabled) focusEl(next.disabled ? closeBtn : next);
     else if (focused === next && next.disabled) focusEl(prev.disabled ? closeBtn : prev);
 
-    t.download.hidden = !options.download;
-    t.download.href = downloadHref(item);
+    t.download.hidden = !options.download || !hasHref(item);
+    if (hasHref(item)) t.download.href = downloadHref(item);
+    else t.download.removeAttribute('href');
     t.download.setAttribute('download', item.name);
-    t.open.hidden = !options.openInNewTab;
-    t.open.href = item.src;
+    t.open.hidden = !options.openInNewTab || item.src === '';
+    if (item.src !== '') t.open.href = item.src;
+    else t.open.removeAttribute('href');
 
     say(
       total > 1
@@ -548,6 +553,12 @@ function openViewer(
     };
 
     updateTools();
+
+    if (item.src === '') {
+      unsupported(item, m.viewerUnsupportedText);
+      if (notify) emit(eventTarget(), 'viewer-change', { item, index: i });
+      return;
+    }
 
     if (kind === 'other' || (kind === 'pdf' && !canEmbedPdf(options.pdf))) {
       unsupported(item, kind === 'pdf' ? m.viewerPdfLinkText : m.viewerUnsupportedText);

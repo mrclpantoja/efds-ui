@@ -223,6 +223,35 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 }`;
 
+const nextUi = `// app/ui.tsx: ponte de reexportação, marcada como cliente (só nas versões anteriores).
+'use client';
+
+export {
+  Button,
+  Field,
+  Input,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from '@efds-ui/react';`;
+
+const nextPage = `// app/fornecedores/page.tsx (Server Component): importa pela ponte (versões anteriores);
+// a partir da próxima versão pode importar direto de '@efds-ui/react'.
+import { Button } from '../ui';
+
+export default async function Page() {
+  // Busque os dados aqui, no servidor. A esses componentes passe só dados serializáveis:
+  // funções (onClick) só podem nascer num Client Component.
+  return (
+    <Button variant="primary" type="submit">
+      Salvar
+    </Button>
+  );
+}`;
+
 export default function GuiaReact() {
   return (
     <>
@@ -286,13 +315,35 @@ export default function GuiaReact() {
 
       <Section title="6. Next.js (App Router)">
         <p>
-          Os componentes do <code>@efds-ui/react</code> usam estado e efeitos do React: use-os em
-          Client Components (arquivos com <code>&apos;use client&apos;</code>). O CSS e os eixos
-          ficam no layout raiz, que continua sendo Server Component; o HTML renderizado no servidor
-          já sai com o visual certo, sem piscar.
+          Os componentes do <code>@efds-ui/react</code> usam estado e efeitos do React e, por isso,
+          rodam no cliente: a partir da próxima versão o pacote já marca isso; nas anteriores,
+          use-os em Client Components (arquivos com <code>&apos;use client&apos;</code>). O CSS e os
+          eixos ficam no layout raiz, que continua sendo Server Component; o HTML renderizado no
+          servidor já sai com o visual certo, sem piscar.
         </p>
         <CodeBlock code={nextLayout} label="Código TypeScript: app/layout.tsx" />
         <CodeBlock code={nextProviders} label="Código TypeScript: app/providers.tsx" />
+        <Alert tone="info" title="Server Components e a diretiva use client">
+          <p>
+            A partir da próxima versão, os componentes do <code>@efds-ui/react</code> já trazem a
+            diretiva <code>&apos;use client&apos;</code> em cada módulo: dá para importá-los direto
+            do pacote, inclusive num Server Component (o que usa estado e efeitos roda no cliente;
+            as props que chegam a eles precisam ser serializáveis). Nas versões anteriores, o pacote
+            não traz a diretiva e os componentes com estado ou efeitos (a maioria) falham se
+            importados num Server Component: importe-os a partir de um arquivo seu que comece com{' '}
+            <code>&apos;use client&apos;</code> (o <code>providers.tsx</code> acima já é um) e, para
+            os demais, use o reexport abaixo.
+          </p>
+        </Alert>
+        <CodeBlock code={nextUi} label="Código TypeScript: app/ui.tsx (versões anteriores)" />
+        <CodeBlock code={nextPage} label="Código TypeScript: uso num Server Component" />
+        <p>
+          O comportamento também só roda no cliente. Em React ele já vem nos componentes e liga ao
+          montar. Se você usar o <code>@efds-ui/behavior</code> (HTML com <code>data-eds-*</code>)
+          em vez dos componentes, chame <code>init()</code> dentro de um <code>useEffect</code> de
+          um Client Component e use o <code>destroy()</code> que ele devolve na limpeza; no servidor
+          o markup sai pronto e sem comportamento até a hidratação.
+        </p>
         <Alert tone="info" title="Tema escolhido pelo usuário em SSR">
           <p>
             Se o tema vem da preferência salva, leia-a no servidor (cookie) e grave os atributos no{' '}

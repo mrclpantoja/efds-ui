@@ -1,7 +1,9 @@
 import { format, getMessages } from '../core/config';
 import { closeIcon, emit, focusEl } from '../core/dom';
 import { bindAll, type Behavior } from '../core/registry';
+import { sameOriginHeaders } from '../core/request-headers';
 import { createAnnouncer } from '../core/status';
+import { getUploadConfig } from '../core/upload-config';
 
 type UploadState = 'ready' | 'uploading' | 'done' | 'error';
 
@@ -287,6 +289,12 @@ export const uploadBehavior: Behavior = {
       // O PageLoader automático não deve bloquear a página por um envio que tem progresso próprio.
       xhr.setRequestHeader('X-EDS-Loader', 'off');
       xhr.setRequestHeader('Accept', 'application/json');
+      // CSRF e cabeçalhos do autor: só para a mesma origem (nunca para terceiros).
+      const extra = sameOriginHeaders(url, {
+        global: getUploadConfig().headers,
+        attribute: root.getAttribute('data-eds-upload-headers'),
+      });
+      for (const [name, value] of Object.entries(extra)) xhr.setRequestHeader(name, value);
       xhr.upload.addEventListener('progress', (event) => {
         if (!entries.includes(entry) || !event.lengthComputable || event.total === 0) return;
         entry.percent = Math.min(100, Math.round((event.loaded / event.total) * 100));

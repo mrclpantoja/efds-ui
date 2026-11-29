@@ -137,8 +137,11 @@ public function index(Request $request)
             ->orWhere('cnpj', 'like', "%{$q}%"));
     }
 
-    // Filtro de escolha múltipla repete a chave (filter[situacao]=a&filter[situacao]=b) e o PHP
-    // guarda só o último valor: leia a query bruta.
+    // Escolha múltipla. A partir da próxima versão, data-eds-table-array-format="brackets" manda
+    // filter[situacao][]=a&filter[situacao][]=b e o PHP já devolve a lista:
+    //   $situacoes = (array) ($request->query('filter')['situacao'] ?? []);
+    // Nas anteriores (e no formato padrão) a chave se repete e o PHP guarda só o último valor:
+    // este helper lê a query bruta e atende os dois formatos.
     $situacoes = valoresDaQuery($request, 'filter[situacao]');
     if ($situacoes) {
         $consulta->whereIn('situacao', $situacoes);
@@ -164,7 +167,7 @@ function valoresDaQuery(Request $request, string $chave): array
     $valores = [];
     foreach (explode('&', $request->server('QUERY_STRING', '')) as $par) {
         [$nome, $valor] = array_pad(explode('=', $par, 2), 2, '');
-        if (urldecode($nome) === $chave && $valor !== '') {
+        if (in_array(urldecode($nome), [$chave, $chave . '[]'], true) && $valor !== '') {
             $valores[] = urldecode($valor);
         }
     }
@@ -271,12 +274,15 @@ export default function GuiaLaravel() {
         </p>
         <CodeBlock code={formulario} label="Código Blade: formulário" />
         <CodeBlock code={controller} label="Código PHP: salvar e avisar" />
-        <Alert tone="warning" title="Upload: use o modo formulário">
+        <Alert tone="info" title="Upload imediato e CSRF">
           <p>
-            No modo imediato (<code>data-eds-upload-url</code>), cada arquivo sobe sozinho por XHR e
-            essa requisição ainda não leva o token CSRF: o Laravel a recusaria com 419. No modo
-            formulário, do exemplo, os arquivos vão no próprio POST, protegidos pelo{' '}
-            <code>@csrf</code>. Não tire a rota da verificação de CSRF para contornar.
+            A partir da próxima versão, o modo imediato (<code>data-eds-upload-url</code>) lê o{' '}
+            <code>&lt;meta name=&quot;csrf-token&quot;&gt;</code> da página (
+            <code>{'content="{{ csrf_token() }}"'}</code>) e envia o <code>X-CSRF-TOKEN</code> em
+            cada arquivo, só para a mesma origem. Nas versões anteriores, essa requisição não leva o
+            token e o Laravel a recusa com 419: use o modo formulário, do exemplo, em que os
+            arquivos vão no próprio POST, protegidos pelo <code>@csrf</code>. Não tire a rota da
+            verificação de CSRF para contornar.
           </p>
         </Alert>
       </Section>
@@ -285,7 +291,11 @@ export default function GuiaLaravel() {
         <p>
           A tabela remota usa a URL como contrato: o Laravel lê <code>page</code>, <code>size</code>
           , <code>sort</code>, <code>q</code> e <code>filter[campo]</code> e devolve a página
-          pronta. Sem JavaScript, os links e o formulário de busca bastam; com ele, o{' '}
+          pronta. A partir da próxima versão,{' '}
+          <code>data-eds-table-array-format=&quot;brackets&quot;</code> (ou{' '}
+          <code>{"configure({ table: { arrayFormat: 'brackets' } })"}</code>) faz o filtro de
+          escolha múltipla sair como <code>filter[campo][]</code>, que o PHP lê como lista. Sem
+          JavaScript, os links e o formulário de busca bastam; com ele, o{' '}
           <code>eds:table-query</code> permite carregar sem recarregar a página (ver{' '}
           <a href={toHref('/componentes/table-avancada')}>Table avançada</a>).
         </p>

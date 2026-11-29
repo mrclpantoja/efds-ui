@@ -128,6 +128,28 @@
     }
   }
 
+  /* Abrir/fechar animado (sem suporte, abre e fecha de uma vez). A altura anima por
+     interpolate-size; o conteúdo fica oculto por content-visibility até abrir. Só duration-base,
+     que o reduced-motion zera. */
+  @supports (interpolate-size: allow-keywords) and selector(::details-content) {
+    .eds-accordion-item {
+      interpolate-size: allow-keywords;
+
+      &::details-content {
+        block-size: 0;
+        overflow: clip;
+        transition:
+          block-size var(--eds-motion-duration-base) var(--eds-motion-easing-standard),
+          content-visibility var(--eds-motion-duration-base) var(--eds-motion-easing-standard)
+            allow-discrete;
+      }
+
+      &[open]::details-content {
+        block-size: auto;
+      }
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .eds-accordion-trigger,
     .eds-accordion-trigger::after {

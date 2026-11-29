@@ -1,5 +1,7 @@
 import { emit, focusEl } from '../core/dom';
 import { bindAll, refCounted, type Behavior } from '../core/registry';
+import { parseServerErrors, type ServerErrors } from '../core/server-errors';
+import { formControllerOf } from './form-validation';
 import { markClean } from './dirty-guard';
 import { pm } from './page-messages';
 import { announce } from './status-region';
@@ -45,7 +47,13 @@ interface Internal extends SubmitController {
     submitter: HTMLElement | null,
     hooks?: { onTimeout?: () => void; abort?: () => void },
   ) => void;
-  settle: (kind: 'success' | 'error', text: string | undefined, detail: object) => void;
+  settle: (
+    kind: 'success' | 'error',
+    text: string | undefined,
+    detail: object,
+    /** `false`: quem chamou já levou o foco a um campo ou ao resumo. */
+    moveFocus?: boolean,
+  ) => void;
   token: () => number;
 }
 
@@ -198,7 +206,7 @@ function createController(form: HTMLFormElement): Internal {
     }
   };
 
-  const settle: Internal['settle'] = (kind, text, detail) => {
+  const settle: Internal['settle'] = (kind, text, detail, moveFocus = true) => {
     const target = submitter ?? submitButtons(form)[0] ?? null;
     endBusy();
     clearFeedback();
@@ -212,7 +220,7 @@ function createController(form: HTMLFormElement): Internal {
     // O formulário enviado deixa de ter "alterações não salvas" (dirty-guard).
     if (kind === 'success') markClean(form);
     emit(form, kind === 'success' ? 'form-success' : 'form-error', { ...detail, text: label });
-    if (kind === 'error') {
+    if (kind === 'error' && moveFocus) {
       const summary = form.querySelector<HTMLElement>('[data-eds-error-summary]:not([hidden])');
       if (summary && !summary.hasAttribute('tabindex')) summary.tabIndex = -1;
       focusEl(summary ?? target);
@@ -290,6 +298,29 @@ function toSearch(data: FormData): URLSearchParams {
   return params;
 }
 
+/** Controladores de validação que o envio por fetch segurou para mostrar erros do servidor. */
+const retained = new WeakMap<HTMLFormElement, () => void>();
+
+/** HTTP 422/400 com JSON de validação (Laravel, ProblemDetails, Spring): lê sem consumir `response`. */
+async function readServerErrors(response: Response): Promise<ServerErrors | null> {
+  if (response.status !== 422 && response.status !== 400) return null;
+  const type = response.headers?.get?.('content-type');
+  if (type && !/json/i.test(type)) return null;
+  try {
+    const copy = typeof response.clone === 'function' ? response.clone() : response;
+    return parseServerErrors(await copy.json());
+  } catch {
+    return null;
+  }
+}
+
+function applyServerErrors(form: HTMLFormElement, errors: ServerErrors) {
+  const controller = formControllerOf(form);
+  // Segura o controlador até o formulário sair (o erro some ao editar o campo, não ao terminar o envio).
+  if (!retained.has(form)) retained.set(form, controller.retain());
+  return controller.applyServerErrors(errors);
+}
+
 async function sendFetch(
   ctl: Internal,
   form: HTMLFormElement,
@@ -326,8 +357,19 @@ async function sendFetch(
   try {
     const response = await fetch(url, init);
     if (mine !== ctl.token()) return;
-    if (response.ok) ctl.settle('success', undefined, { response, status: response.status });
-    else ctl.settle('error', undefined, { response, status: response.status });
+    if (response.ok) {
+      ctl.settle('success', undefined, { response, status: response.status });
+      return;
+    }
+    const server = await readServerErrors(response);
+    if (mine !== ctl.token()) return;
+    const applied = server ? applyServerErrors(form, server) : null;
+    ctl.settle(
+      'error',
+      undefined,
+      { response, status: response.status, ...(applied ? { serverErrors: applied } : {}) },
+      !applied,
+    );
   } catch (error) {
     if (mine !== ctl.token()) return;
     ctl.settle('error', undefined, { error });
@@ -409,6 +451,8 @@ export const formSubmitBehavior: Behavior = {
     if (setLoader) form.setAttribute('data-eds-loader', 'off');
     return () => {
       controllers.get(form)?.reset();
+      retained.get(form)?.();
+      retained.delete(form);
       bound.delete(form);
       if (setLoader && form.getAttribute('data-eds-loader') === 'off') {
         form.removeAttribute('data-eds-loader');

@@ -7,6 +7,7 @@ import {
   type FilterValue,
   type SortCriterion,
   type TableQuery,
+  type TableArrayFormat,
   type TableQueryParams,
 } from '@efds-ui/behavior/export';
 import type { TableSortState } from './tableContext';
@@ -21,6 +22,12 @@ export interface UseTableQueryOptions {
   syncUrl?: false | 'search';
   /** Nomes dos parâmetros da URL (os padrões do `data-eds-table-params`). */
   params?: Partial<TableQueryParams>;
+  /**
+   * Como o filtro de seleção múltipla vai para a URL: `repeat` (padrão, `filter[x]=a&filter[x]=b`)
+   * ou `brackets` (`filter[x][]=a&filter[x][]=b`, que o PHP e o Laravel leem como lista). A leitura
+   * aceita as duas formas.
+   */
+  arrayFormat?: TableArrayFormat;
 }
 
 export interface UseTableQueryResult {
@@ -61,7 +68,11 @@ const isEmpty = (value: FilterValue | null | undefined) =>
  * seu hook de dados e passa `loading` à `<Table>`.
  */
 export function useTableQuery(options: UseTableQueryOptions = {}): UseTableQueryResult {
-  const { initial, syncUrl = false, params } = options;
+  const { initial, syncUrl = false, params: paramsOption, arrayFormat } = options;
+  const params = useMemo<Partial<TableQueryParams> | undefined>(
+    () => (arrayFormat ? { ...paramsOption, arrayFormat } : paramsOption),
+    [paramsOption, arrayFormat],
+  );
   const [initialQuery] = useState<TableQuery>(() => ({
     ...emptyTableQuery(initial?.size ?? 0),
     ...initial,

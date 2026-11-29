@@ -36,7 +36,8 @@
     transition:
       background-color var(--eds-motion-duration-fast) var(--eds-motion-easing-standard),
       border-color var(--eds-motion-duration-fast) var(--eds-motion-easing-standard),
-      color var(--eds-motion-duration-fast) var(--eds-motion-easing-standard);
+      color var(--eds-motion-duration-fast) var(--eds-motion-easing-standard),
+      scale var(--eds-motion-duration-fast) var(--eds-motion-easing-standard);
 
     & > svg {
       flex: none;
@@ -52,6 +53,9 @@
     &:active:not(:disabled, [aria-disabled='true'], [aria-busy='true']) {
       --_button-bg: var(--_button-bg-active);
       --_button-border: var(--_button-border-hover);
+
+      /* Feedback de pressionar: só aparência, sem afetar o layout. */
+      scale: 0.98;
     }
 
     /* O anel de foco vem de base/root.css (:focus-visible); nada aqui o esconde. */

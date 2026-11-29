@@ -58,7 +58,10 @@ export interface DataGridTexts {
   columnsTitle: string;
   export: string;
   selectAll: string;
+  /** Padrão da caixa de seleção quando a linha não tem rótulo ({row} é a posição). */
   selectRow: string;
+  /** Caixa de seleção com o rótulo da linha ({label}). */
+  selectRowNamed: string;
   filter: string;
   filterActive: string;
   filterTitle: string;
@@ -76,6 +79,16 @@ export interface DataGridTexts {
   rowsOne: string;
   rowsMany: string;
   rowsNone: string;
+  /** Indicador visível da célula ativa ({row} de {total}). */
+  position: string;
+  /** Idem, quando o total é desconhecido (fonte remota sem `total`). */
+  positionOpen: string;
+  copiedOne: string;
+  copiedMany: string;
+  /** Remoto: marcadas em blocos não carregados ficam de fora ({count} copiadas, {missing} não). */
+  copiedPartial: string;
+  copyFailed: string;
+  copiedCell: string;
   selectedCount: string;
   /** Há linhas marcadas fora do filtro ou da busca ({count} visíveis, {total} no total). */
   selectedInView: string;
@@ -126,6 +139,12 @@ export interface DataGridOptions {
   rowHeight?: number;
   /** Linhas extras renderizadas acima e abaixo da janela (padrão 6). */
   overscan?: number;
+  /** Nome da caixa de seleção da linha ("Selecionar {rótulo}"); padrão: o valor da primeira coluna visível. */
+  rowLabel?: (row: DataGridRow, index: number) => string;
+  /** Ctrl/Cmd+C copia as linhas selecionadas ou a célula ativa como TSV (padrão `true`). */
+  copy?: boolean;
+  /** Mostra "Linha X de N" na barra (padrão `true`; some junto com `toolbar: false`). */
+  position?: boolean;
   /** Locale de datas e números (padrão o do behavior, `pt-BR`). */
   locale?: string;
   /** Moeda das colunas `currency` (padrão `BRL`). */
@@ -153,6 +172,16 @@ export interface DataGridEditDetail {
   value: unknown;
   previous: unknown;
   row: DataGridRow;
+}
+
+/** `eds:datagrid-copy` (cancelável): `text` pode ser reescrito pelo ouvinte antes da cópia (ex.: mascarar CPF). */
+export interface DataGridCopyDetail {
+  scope: 'selection' | 'cell';
+  /** Cópias das linhas que entram no texto. */
+  rows: DataGridRow[];
+  /** Chaves das colunas copiadas (as visíveis, na ordem atual). */
+  columns: string[];
+  text: string;
 }
 
 export interface DataGrid {

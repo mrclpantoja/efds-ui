@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkIife,
+  missingUseClient,
   checkTarball,
   formatSize,
   manifestTargets,
@@ -140,5 +141,40 @@ describe('formatSize', () => {
   it('formata bytes e kB', () => {
     expect(formatSize(512)).toBe('512 B');
     expect(formatSize(2048)).toBe('2.0 kB');
+  });
+});
+
+describe('missingUseClient', () => {
+  const ok = { source: '"use client";\nexport const a = 1;\n' };
+  it('react: todo .js do dist precisa da diretiva', () => {
+    expect(
+      missingUseClient('react', [
+        { path: 'dist/index.js', ...ok },
+        { path: 'dist/components/Button/Button.js', ...ok },
+        { path: 'dist/index.d.ts', source: 'export {}' },
+      ]),
+    ).toEqual([]);
+    expect(
+      missingUseClient('react', [{ path: 'dist/utils/cx.js', source: 'export const a = 1;' }]),
+    ).toEqual(['dist/utils/cx.js: falta "use client" na primeira linha']);
+  });
+
+  it('editor, datagrid e charts: só dist/react/ (o núcleo vanilla fica sem)', () => {
+    for (const pkg of ['editor', 'datagrid', 'charts']) {
+      expect(
+        missingUseClient(pkg, [
+          { path: 'dist/index.js', source: 'export const a = 1;' },
+          { path: 'dist/react/index.js', ...ok },
+        ]),
+      ).toEqual([]);
+      expect(
+        missingUseClient(pkg, [{ path: 'dist/react/index.js', source: 'export const a = 1;' }]),
+      ).toHaveLength(1);
+    }
+  });
+
+  it('behavior e vue não são conferidos', () => {
+    expect(missingUseClient('behavior', [{ path: 'dist/index.js', source: 'x' }])).toEqual([]);
+    expect(missingUseClient('vue', [{ path: 'dist/index.js', source: 'x' }])).toEqual([]);
   });
 });

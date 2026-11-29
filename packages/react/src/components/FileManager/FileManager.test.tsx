@@ -235,8 +235,45 @@ describe('FileManager', () => {
     within(rowOf('Leia-me.txt')).getByRole('link').focus();
     await user.keyboard('{Delete}');
     await waitFor(() => expect(rowNames()).not.toContain('Leia-me.txt'));
-    expect(status()).toBe('Item excluído: Leia-me.txt. Desfazer disponível.');
+    expect(status()).toBe('Movido para a lixeira: Leia-me.txt. Ctrl+Z desfaz.');
     await user.click(await screen.findByRole('button', { name: 'Desfazer' }));
+    await waitFor(() => expect(rowNames()).toContain('Leia-me.txt'));
+  });
+
+  it('Ctrl+Z logo depois de excluir restaura e fecha o aviso', async () => {
+    const user = userEvent.setup();
+    setup();
+    await ready();
+    within(rowOf('Leia-me.txt')).getByRole('link').focus();
+    await user.keyboard('{Delete}');
+    await waitFor(() => expect(rowNames()).not.toContain('Leia-me.txt'));
+    await screen.findByRole('button', { name: 'Desfazer' });
+    await user.keyboard('{Control>}z{/Control}');
+    await waitFor(() => expect(rowNames()).toContain('Leia-me.txt'));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull());
+  });
+
+  it('Ctrl+Z dentro de um editor de texto (contenteditable, role=textbox) não é sequestrado', async () => {
+    const user = userEvent.setup();
+    setup();
+    render(
+      <>
+        <div contentEditable suppressContentEditableWarning data-testid="ce" />
+        <div role="textbox" tabIndex={0} aria-label="Editor" />
+      </>,
+    );
+    await ready();
+    within(rowOf('Leia-me.txt')).getByRole('link').focus();
+    await user.keyboard('{Delete}');
+    await waitFor(() => expect(rowNames()).not.toContain('Leia-me.txt'));
+    await screen.findByRole('button', { name: 'Desfazer' });
+    screen.getByTestId('ce').focus();
+    await user.keyboard('{Control>}z{/Control}');
+    screen.getByRole('textbox', { name: 'Editor' }).focus();
+    await user.keyboard('{Control>}z{/Control}');
+    expect(rowNames()).not.toContain('Leia-me.txt');
+    (document.activeElement as HTMLElement).blur();
+    await user.keyboard('{Control>}z{/Control}');
     await waitFor(() => expect(rowNames()).toContain('Leia-me.txt'));
   });
 

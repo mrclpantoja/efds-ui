@@ -294,6 +294,11 @@ export default function TableAvancadaPage() {
                 'JSON que renomeia os parâmetros: {"page":"p","size":"limit"}. Padrões: page, size, sort, q, filter.',
             },
             {
+              name: 'table[data-eds-table-array-format]',
+              effect:
+                'repeat (padrão) ou brackets: como a seleção múltipla vai na URL (filter[x]=a&filter[x]=b ou filter[x][]=a&filter[x][]=b). A leitura aceita os dois. Próxima versão.',
+            },
+            {
               name: 'table[data-eds-table-anchor="id"]',
               effect: 'Acrescenta #id à URL (o foco volta ao título da tabela).',
             },
@@ -319,8 +324,13 @@ export default function TableAvancadaPage() {
             ?page=2&amp;size=25&amp;sort=cliente,-total&amp;q=ana&amp;filter[situacao]=pago&amp;filter[total][gte]=100
           </code>
           . <code>page</code> é base 1; <code>-</code> marca descendente; seleção múltipla repete a
-          chave (autores PHP configuram <code>filter[x][]</code> no servidor); datas em ISO e
-          números com ponto decimal (o formato pt-BR é só de exibição). As funções puras{' '}
+          chave (<code>filter[x]=a&amp;filter[x]=b</code>). Para PHP e Laravel, que guardam só o
+          último valor de uma chave repetida, a partir da próxima versão{' '}
+          <code>data-eds-table-array-format=&quot;brackets&quot;</code> (ou{' '}
+          <code>{"configure({ table: { arrayFormat: 'brackets' } })"}</code>, ou a opção{' '}
+          <code>arrayFormat</code> do <code>useTableQuery</code>) manda{' '}
+          <code>filter[x][]=a&amp;filter[x][]=b</code>; a leitura aceita as duas formas. Datas em
+          ISO e números com ponto decimal (o formato pt-BR é só de exibição). As funções puras{' '}
           <code>parseTableQuery</code> e <code>toTableSearchParams</code> estão em{' '}
           <code>@efds-ui/behavior/export</code>.
         </p>
@@ -355,6 +365,11 @@ export default function TableAvancadaPage() {
               name: 'td[data-eds-editable]',
               effect:
                 'Célula editável (data-eds-editable="false" desabilita). data-eds-edit-field, data-eds-edit-format (currency, number, date... ou os apelidos moeda e numero) e data-sort-value/data-value são atualizados ao salvar.',
+            },
+            {
+              name: 'table[data-eds-edit-advance="down"]',
+              effect:
+                'Modo planilha (React: <Table editAdvance="down">). Enter confirma e abre a mesma coluna na próxima linha visível (Shift+Enter, a anterior); Tab e Shift+Tab confirmam e vão à próxima/anterior célula editável, quebrando de linha. Só avança se a confirmação for aceita (inclusive pelo servidor, em respondWith); na última linha só confirma. Sem o atributo, Enter só confirma. Um erro que chega depois de o foco ter saído da célula não o rouba: fica visível na célula e é anunciado com a coluna ("Erro em Total: ...").',
             },
             {
               name: 'tr[data-eds-row-id] / [data-eds-row-label]',
@@ -448,7 +463,7 @@ export default function TableAvancadaPage() {
                 'onCommit(valor) devolve void ou uma promessa; rejeitar com Error(mensagem) mostra o erro na célula.',
             },
             {
-              name: 'useTableQuery({ initial, syncUrl })',
+              name: 'useTableQuery({ initial, syncUrl, params, arrayFormat })',
               type: '{ query, setSort, setPage, setSize, setFilter, setQ, clearFilters, reset, searchParams }',
               description:
                 'Mesmo formato de URL do HTML. O React não faz fetch: use query no seu hook de dados e passe loading e loadingOverlay à Table.',

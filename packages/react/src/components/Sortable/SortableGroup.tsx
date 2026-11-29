@@ -15,8 +15,14 @@ export interface SortableGroupProps<T extends SortableItemData = SortableItemDat
 > {
   /** Itens de cada lista, por chave (a `id` do `Sortable` filho). */
   lists: Record<string, T[]>;
-  /** Novas listas, quando o usuário solta (inclusive entre listas). */
-  onChange?: (lists: Record<string, T[]>, change: SortableChange) => void;
+  /**
+   * Novas listas, quando o usuário solta (inclusive entre listas). Devolver `false` (ou uma promise
+   * que resolve `false`) avisa que o movimento foi recusado: o "solto em" não é falado.
+   */
+  onChange?: (
+    lists: Record<string, T[]>,
+    change: SortableChange,
+  ) => void | boolean | Promise<boolean | void>;
   /** Nome do grupo (`data-eds-group`). Padrão: gerado. */
   group?: string;
   texts?: Partial<SortableTexts>;

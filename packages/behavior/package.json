@@ -84,6 +84,17 @@
       "types": "./dist/files-entry.d.ts",
       "default": "./dist/files-entry.js"
     },
+    "./debug": {
+      "development": "./src/debug-entry.ts",
+      "types": "./dist/debug-entry.d.ts",
+      "default": "./dist/debug-entry.js"
+    },
+    "./events": {
+      "development": "./src/events-entry.ts",
+      "types": "./dist/events-entry.d.ts",
+      "default": "./dist/events-entry.js"
+    },
+    "./ide/*": "./dist/ide/*",
     "./locale/pt-PT": {
       "development": "./src/locale-pt-PT-entry.ts",
       "types": "./dist/locale-pt-PT-entry.d.ts",
@@ -91,10 +102,11 @@
     },
     "./eds-behavior.js": "./dist/eds-behavior.js",
     "./eds-behavior-core.js": "./dist/eds-behavior-core.js",
+    "./eds-behavior-debug.js": "./dist/eds-behavior-debug.js",
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "vite build && vite build --config vite.iife.config.ts && vite build --config vite.iife-core.config.ts && tsc -p tsconfig.build.json",
+    "build": "vite build && vite build --config vite.iife.config.ts && vite build --config vite.iife-core.config.ts && vite build --config vite.iife-debug.config.ts && tsc -p tsconfig.build.json && node -e \"require('node:fs').cpSync('ide','dist/ide',{recursive:true})\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -156,12 +168,22 @@
         "types": "./dist/files-entry.d.ts",
         "default": "./dist/files-entry.js"
       },
+      "./debug": {
+        "types": "./dist/debug-entry.d.ts",
+        "default": "./dist/debug-entry.js"
+      },
+      "./events": {
+        "types": "./dist/events-entry.d.ts",
+        "default": "./dist/events-entry.js"
+      },
+      "./ide/*": "./dist/ide/*",
       "./locale/pt-PT": {
         "types": "./dist/locale-pt-PT-entry.d.ts",
         "default": "./dist/locale-pt-PT-entry.js"
       },
       "./eds-behavior.js": "./dist/eds-behavior.js",
       "./eds-behavior-core.js": "./dist/eds-behavior-core.js",
+      "./eds-behavior-debug.js": "./dist/eds-behavior-debug.js",
       "./package.json": "./package.json"
     }
   }

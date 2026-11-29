@@ -2,7 +2,37 @@
 
 Comportamento interativo do efDS.ui em JavaScript puro, **sem nenhuma dependência**, para quem usa só HTML: PHP, Java, .NET, Vue, Angular, htmx. O visual vem do `@efds-ui/core` (CSS); este pacote liga o que o CSS e a plataforma não entregam, por atributos `data-*` e sem escrever JavaScript.
 
-> **Versão 0.1.2.** Licença MIT. Documentação: https://efds-ui.com.br
+> **Versão 1.4.0.** Licença MIT. Documentação: https://efds-ui.com.br
+
+## Primeiro botão
+
+Com o CSS do core (**CSS único** `index.css`, ou o **CSS por componente**: veja o README do core) e o script, sem build:
+
+```html
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/@efds-ui/core@1.4.0/dist/index.css"
+  integrity="sha384-QZpvnm/66EzxMZzUw0clyrRiPQTpiE1BbAm6i8J9GRbmXJv81utJ0DqUSeF9Qtk0"
+  crossorigin="anonymous"
+/>
+<script
+  src="https://cdn.jsdelivr.net/npm/@efds-ui/behavior@1.4.0/dist/eds-behavior.js"
+  integrity="sha384-nq7rHO/sF9jnL+VWQitckuWpA4LAo0BivjwB3Mn8tJktho0DzOeKWblivyD5TEdo"
+  crossorigin="anonymous"
+  defer
+></script>
+
+<button type="button" class="eds-button eds-button-primary" data-eds-open="aviso">Abrir</button>
+<dialog class="eds-modal" id="aviso" aria-labelledby="aviso-t">
+  <header class="eds-modal-header"><h2 class="eds-modal-title" id="aviso-t">Aviso</h2></header>
+  <div class="eds-modal-body">Pronto: o modal abre e fecha pelo próprio markup.</div>
+  <footer class="eds-modal-footer">
+    <form method="dialog"><button class="eds-button eds-button-secondary">Fechar</button></form>
+  </footer>
+</dialog>
+```
+
+Por npm: `pnpm add @efds-ui/behavior` e `import { init } from '@efds-ui/behavior'; init();`.
 
 ## Como se encaixa no conjunto
 
@@ -37,9 +67,14 @@ npm install @efds-ui/behavior
 ## Uso por `<script>` (CDN, PHP, Java, .NET)
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/core@0.1.2/dist/index.css" />
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/@efds-ui/core@1.4.0/dist/index.css"
+  integrity="sha384-QZpvnm/66EzxMZzUw0clyrRiPQTpiE1BbAm6i8J9GRbmXJv81utJ0DqUSeF9Qtk0"
+  crossorigin="anonymous"
+/>
 <script
-  src="https://cdn.jsdelivr.net/npm/@efds-ui/behavior@0.1.2/dist/eds-behavior.js"
+  src="https://cdn.jsdelivr.net/npm/@efds-ui/behavior@1.4.0/dist/eds-behavior.js"
   defer
 ></script>
 ```

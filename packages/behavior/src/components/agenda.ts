@@ -1,4 +1,5 @@
 import { format, getLocale, getMessages } from '../core/config';
+import { safeUrl } from '../core/safe-url';
 import {
   addDays,
   addMonths,
@@ -248,10 +249,9 @@ export const agendaBehavior: Behavior = {
     // ---- Eventos -------------------------------------------------------------------------
     const itemFor = (event: AgendaEvent, day: string): HTMLLIElement => {
       const li = make('li');
-      const control = event.href
-        ? make('a', 'eds-agenda-event')
-        : make('button', 'eds-agenda-event');
-      if (control instanceof HTMLAnchorElement && event.href) control.href = event.href;
+      const href = safeUrl(event.href);
+      const control = href ? make('a', 'eds-agenda-event') : make('button', 'eds-agenda-event');
+      if (control instanceof HTMLAnchorElement && href) control.href = href;
       if (control instanceof HTMLButtonElement) control.type = 'button';
       if (event.tone && event.tone !== 'accent')
         control.classList.add(`eds-agenda-event-${event.tone}`);

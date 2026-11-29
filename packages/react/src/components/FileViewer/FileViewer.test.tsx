@@ -343,3 +343,41 @@ describe('useFileViewer', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Abrir segundo' }));
   });
 });
+
+describe('FileViewer: URL recusada (segurança)', () => {
+  const tricks = [
+    'javascript:alert(1)',
+    ' jAvAsCrIpT:alert(1)',
+    String.fromCharCode(9) + 'javascript:alert(1)',
+    'java' + String.fromCharCode(10) + 'script:alert(1)',
+    'vbscript:x',
+    'file:///etc/passwd',
+    'data:text/html,<b>x</b>',
+    'data:image/svg+xml;base64,PHN2Zz4=',
+  ];
+
+  it.each(tricks)('%j não vira src nem href', (src) => {
+    render(
+      <FileViewer
+        open
+        items={[{ src, name: 'Mal.png', type: 'image/png', downloadUrl: src }]}
+        onClose={() => undefined}
+      />,
+    );
+    const d = dialog() as HTMLDialogElement;
+    expect(d.querySelector('img, iframe, video, audio')).toBeNull();
+    expect(stage()).toHaveAttribute('data-state', 'unsupported');
+    for (const a of d.querySelectorAll('a')) expect(a.getAttribute('href')).toBeNull();
+  });
+
+  it('data:image raster entra na imagem', () => {
+    render(
+      <FileViewer
+        open
+        items={[{ src: 'data:image/png;base64,AAAA', name: 'Ok.png', type: 'image/png' }]}
+        onClose={() => undefined}
+      />,
+    );
+    expect(q('img')).toHaveAttribute('src', 'data:image/png;base64,AAAA');
+  });
+});

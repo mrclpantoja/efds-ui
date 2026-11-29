@@ -70,7 +70,9 @@ export default function FormSubmitPage() {
               <code>formmethod</code> e <code>formaction</code> do botão; urlencoded por padrão,
               multipart se o <code>enctype</code> pedir), com os cabeçalhos{' '}
               <code>X-Requested-With: XMLHttpRequest</code> e <code>Accept</code> de JSON ou HTML.
-              Resposta 2xx é sucesso; outra resposta ou falha de rede é erro.
+              Resposta 2xx é sucesso; outra resposta ou falha de rede é erro. A partir da próxima
+              versão, uma resposta <strong>422 ou 400 com JSON de validação</strong> também é
+              aplicada ao formulário (veja abaixo).
             </li>
           </ul>
           <p>
@@ -94,6 +96,29 @@ export default function FormSubmitPage() {
             <code>{'{ edsLoader: false }'}</code> (ou o cabeçalho <code>X-EDS-Loader: off</code>).
             No React, o mesmo vale para o <code>fetch</code>
             dentro do handler do <code>useSubmit</code> com <code>PageLoaderProvider auto</code>.
+          </p>
+        </Alert>
+        <Alert tone="info" title="Erros de validação do servidor (fetch)">
+          <p>
+            A partir da próxima versão, quando o modo <code>fetch</code> recebe HTTP{' '}
+            <strong>422 ou 400 com JSON</strong> de validação, cada erro vai ao campo de mesmo{' '}
+            <code>name</code> (sem diferenciar maiúsculas; <code>a.b</code> vale <code>a[b]</code>),
+            com o texto junto do campo e <code>aria-invalid</code>, no mesmo mecanismo da validação
+            do navegador. Formatos lidos: Laravel{' '}
+            <code>{'{ message, errors: { campo: ["msg"] } }'}</code>, ASP.NET ProblemDetails{' '}
+            <code>{'{ errors: { Campo: ["msg"] } }'}</code> e Spring{' '}
+            <code>{'{ errors: [{ field, defaultMessage }] }'}</code>.
+          </p>
+          <p>
+            Havendo <code>[data-eds-error-summary]</code>, o resumo lista os campos e recebe o foco;
+            senão o foco vai ao primeiro campo inválido. Erro sem campo correspondente entra no
+            resumo (sem link) ou, sem resumo, num <code>p.eds-error</code> com{' '}
+            <code>role=&quot;alert&quot;</code> no topo do formulário. O erro de um campo some
+            quando a pessoa o altera, e todos somem no próximo envio. O evento{' '}
+            <code>eds:form-error</code> continua saindo, com <code>detail.response</code> e, nesse
+            caso, <code>detail.serverErrors</code>. No React, use{' '}
+            <code>setServerErrors(corpoJson)</code> do <code>useFormValidation</code>: devolve os
+            campos aplicados e as mensagens sem campo (<code>general</code>), para você mostrar.
           </p>
         </Alert>
         <Alert tone="info" title="API de script">

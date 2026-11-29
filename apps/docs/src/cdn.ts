@@ -2,38 +2,38 @@
  * Endereços públicos da versão publicada (npm + jsDelivr), fonte única das páginas de instalação.
  * Ao publicar uma versão nova: trocar VERSION e recalcular os hashes SRI (sha384 do arquivo do CDN).
  */
-export const VERSION = '1.4.1';
+export const VERSION = '1.5.0';
 
 const base = (pkg: string) => `https://cdn.jsdelivr.net/npm/@efds-ui/${pkg}@${VERSION}/dist`;
 
 export const cdn = {
   coreCss: {
     url: `${base('core')}/index.css`,
-    sri: 'sha384-2Il+Xp6MDnqPh3QXArTpyZTjNFdBZ1EA+fZyx6BU7fbdZTkw5DlRA662booUvp+u',
+    sri: 'sha384-BUeLP9hnJa8f7Zr2Hpm3No4rBwqGhd2yNjArTU53YlVyI3JO0tMfGvzJe+Wi1nDU',
   },
   themesCss: {
     url: `${base('themes')}/index.css`,
-    sri: 'sha384-sc6RqlLp1P2nwN0+y2+Cqw/7a0X9Dp5D4n5f2pSHAHbVLRzN82e2sPnYdn+JzGHi',
+    sri: 'sha384-3r0cbPz9MxHGD+1+ffH3ZgaV+p/unjxUQi9qLEtX9qG5HcHRW8nfVp0fYodCDG9R',
   },
   behavior: {
     url: `${base('behavior')}/eds-behavior.js`,
-    sri: 'sha384-CmuHFGDH5YAfSRqscv1umpGu2ibne6Va8HgRyjCVxEHAmEBMh1ZBlc3mHaVMyYVM',
+    sri: 'sha384-tefQLmup7Z0JmlpmS5oCvgpdsZZ3bVHbaDH5euIqYGqyHrVtslKjwqFXWgHAplMo',
   },
   behaviorCore: {
     url: `${base('behavior')}/eds-behavior-core.js`,
-    sri: 'sha384-QAWfI56lC3l8NlWjcwtSmVKfsN42RpbSWpwF1CGLOhbfYqGr57LgA3QTtxodiRR2',
+    sri: 'sha384-VNXkuoZ5+aPoNXODQWuyiLcEM8SS+tYnLZeiqn4SnfBhuwUawd/GWFOV/Eq3/0rt',
   },
   editor: {
     url: `${base('editor')}/eds-editor.js`,
-    sri: 'sha384-vvVFJUYADDG558xYwpFs+8Y9ljVRpwt2bso8OeJYkRpoLS3PhtwjYRy9j7Edrt+o',
+    sri: 'sha384-JK8sUIoWOTNB2C0W+dONZYUFLdJ4uMK6eUeqV+kbW1mCAHmswpQEziY4iRBNfPsV',
   },
   charts: {
     url: `${base('charts')}/eds-charts.js`,
-    sri: 'sha384-R+BHhuaVVsoyHE1hhHVxLuX9EDsSE8vuZ+wNS3pInX7O1D5iPCwVfSMGQXx9ikft',
+    sri: 'sha384-Mo6Lnf6gvrDighpgPavtd7tjdbU30/nQAQZuS+18CMqirnqspmkuLI+WE4/8bVF0',
   },
   datagrid: {
     url: `${base('datagrid')}/eds-datagrid.js`,
-    sri: 'sha384-dLE84fFb79JbIqQCO6FsX8gpHVCmbS3HkcnOG3mi6O+jUWQNlqDf6SHEUQdt96+q',
+    sri: 'sha384-VqyD0pDXUIH8zDBN9ci7lse3dqio+/01pzeFDbF9cpb0D7g4p8Z3KXzO1XNJWGyz',
   },
 } as const;
 

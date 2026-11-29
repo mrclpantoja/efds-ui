@@ -409,7 +409,8 @@ export function createMemoryAdapter(
     let url: string;
     if (kind === 'pdf') url = toUrl(miniPdf(s.name), 'application/pdf');
     else if (kind === 'image') {
-      url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(placeholderSvg(s.name))}`;
+      // blob: e não data: — URL de dados em SVG é recusada pelo safeUrl do gerenciador.
+      url = toUrl(placeholderSvg(s.name), 'image/svg+xml');
     } else {
       url = toUrl(s.text ?? `Conteúdo fictício de ${s.name}.\n`, 'text/plain');
     }

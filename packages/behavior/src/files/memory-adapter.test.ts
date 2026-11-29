@@ -127,6 +127,6 @@ describe('adaptador em memória', () => {
   it('URLs de visualização e download existem para arquivos', () => {
     const a = adapter();
     expect(a.viewUrl('/Leia-me.txt')).toBeTruthy();
-    expect(a.downloadUrl('/Imagens/Planta baixa.png')).toMatch(/^data:image\/svg\+xml/);
+    expect(a.downloadUrl('/Imagens/Planta baixa.png')).toMatch(/^(blob:|data:image\/svg\+xml)/);
   });
 });

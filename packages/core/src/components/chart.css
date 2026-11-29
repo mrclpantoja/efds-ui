@@ -352,6 +352,11 @@
     display: none;
   }
 
+  /* Tabela só para leitor de tela (table: hidden): sem região rolável, que exigiria foco de teclado. */
+  .eds-chart-table.eds-visually-hidden .eds-table-wrap {
+    overflow: visible;
+  }
+
   .eds-chart-table .eds-table {
     --_table-min-inline-size: 0;
   }

@@ -2,7 +2,9 @@
 
 Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `@efds-ui/core`, `@efds-ui/themes`, `@efds-ui/react`, `@efds-ui/icons`, `@efds-ui/behavior` e `@efds-ui/editor`.
 
-## Não publicado
+## 1.3.0 (28/11/2026)
+
+Versão menor. O `eds-behavior-core.js` deixa de incluir três componentes experimentais (ver "Alterado").
 
 ### Novidades
 
@@ -16,6 +18,7 @@ Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `
 
 - Dependabot semanal (npm e Actions), `pnpm audit` e SBOM CycloneDX no CI e na publicação, teste de instalação limpa dos tarballs (`pnpm install:check`, só no CI) e verificação de links do site (`pnpm links:check`).
 - Documentação: selo "Depreciado" em páginas de componente e nas tabelas de API.
+- Templates gratuitos: o HTML do Painel e do Cadastro carrega a Inter local, como o Portal.
 
 ## 1.2.0 (28/11/2026)
 

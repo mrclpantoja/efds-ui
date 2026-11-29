@@ -13,11 +13,11 @@ import edicaoHtml from '../../examples/datagrid/edicao.html?raw';
 import edicaoSource from '../../examples/datagrid/edicao.tsx?raw';
 import Remoto from '../../examples/datagrid/remoto';
 import remotoSource from '../../examples/datagrid/remoto.tsx?raw';
-import { VERSION, cdn, cssTag, scriptTag as scriptTag_ } from '../../cdn';
+import { cdn, cssTag, scriptTag as scriptTag_ } from '../../cdn';
 
 const scriptTag = `${cssTag(cdn.coreCss)}
 ${scriptTag_(cdn.behavior)}
-<script src="https://cdn.jsdelivr.net/npm/@efds-ui/datagrid@${VERSION}/dist/eds-datagrid.js" defer></script>`;
+${scriptTag_(cdn.datagrid)}`;
 
 const scriptApi = `const grid = EDS.datagrid.createDataGrid(document.getElementById('pedidos'), {
   columns: [

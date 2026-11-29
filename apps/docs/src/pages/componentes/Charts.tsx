@@ -20,12 +20,13 @@ import roscaSource from '../../examples/charts/rosca.tsx?raw';
 import SparklineExemplo from '../../examples/charts/sparkline';
 import sparklineHtml from '../../examples/charts/sparkline.html?raw';
 import sparklineSource from '../../examples/charts/sparkline.tsx?raw';
+import { cdn as assets, cssTag, scriptTag } from '../../cdn';
 import DeTabela from '../../examples/charts/tabela';
 import tabelaHtml from '../../examples/charts/tabela.html?raw';
 import tabelaSource from '../../examples/charts/tabela.tsx?raw';
 
-const cdn = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/core/dist/index.css" />
-<script src="https://cdn.jsdelivr.net/npm/@efds-ui/charts/dist/eds-charts.js" defer></script>`;
+const cdn = `${cssTag(assets.coreCss)}
+${scriptTag(assets.charts)}`;
 
 const jsApi = `import { createChart } from '@efds-ui/charts';
 

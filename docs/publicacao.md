@@ -4,7 +4,7 @@ Os pacotes `@efds-ui/*` são publicados pelo GitHub Actions (`.github/workflows/
 
 ## Configuração única no npm
 
-Para cada um dos 6 pacotes (`core`, `themes`, `icons`, `react`, `behavior`, `editor`), em npmjs.com > pacote > **Settings** > **Trusted Publisher** > **GitHub Actions**:
+Para cada um dos 9 pacotes (`core`, `themes`, `icons`, `react`, `behavior`, `editor`, `charts`, `datagrid`, `vue`), em npmjs.com > pacote > **Settings** > **Trusted Publisher** > **GitHub Actions**:
 
 | Campo             | Valor         |
 | ----------------- | ------------- |
@@ -16,6 +16,18 @@ Para cada um dos 6 pacotes (`core`, `themes`, `icons`, `react`, `behavior`, `edi
 Em **Allowed actions**, marcar **Allow npm publish** (o fluxo publica direto com `npm publish`, sem 2FA no npm) e deixar **Allow npm dist-tag** desmarcado. A trava humana é a aprovação do environment `npm` no GitHub. Até 28/11/2026 (1.1.0) o fluxo enviava em etapas (`npm stage publish`) e cada versão esperava aprovação com 2FA em Staged Packages; a troca foi decisão do mantenedor.
 
 Depois, na mesma página, em **Publishing access**, escolher "Require two-factor authentication and disallow bypass 2fa tokens" e salvar (Update Package Settings). A publicação confiável não usa token, então continua funcionando; a regra barra publicação manual ou por token.
+
+## Pacote novo
+
+O npm só aceita configurar o Trusted Publisher num pacote que já existe. A **primeira versão** de um pacote novo sai da máquina do mantenedor, com 2FA, antes da tag (o fluxo do Actions pula versões que já existem):
+
+```powershell
+pnpm --filter @efds-ui/<pacote> build
+cd packages/<pacote>
+pnpm publish --access public --no-git-checks
+```
+
+Use `pnpm publish` (não `npm publish`): ele troca `workspace:*` e `catalog:` pelas versões reais e aplica o `publishConfig.exports`. Depois, configure o Trusted Publisher e o "Require two-factor authentication" do pacote como acima; dali em diante ele sai pelo Actions. Essa primeira versão não tem selo de proveniência.
 
 ## Proteções no GitHub
 

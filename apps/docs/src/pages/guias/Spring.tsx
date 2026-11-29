@@ -11,9 +11,9 @@ const pacote = `{
     "efds": "node -e \\"const fs=require('fs');const d='src/main/resources/static/efds/';for(const p of ['core','themes','behavior'])fs.cpSync('node_modules/@efds-ui/'+p+'/dist',d+p,{recursive:true});fs.cpSync('node_modules/@fontsource-variable/inter',d+'inter',{recursive:true})\\""
   },
   "dependencies": {
-    "@efds-ui/behavior": "^1.3.0",
-    "@efds-ui/core": "^1.3.0",
-    "@efds-ui/themes": "^1.3.0",
+    "@efds-ui/behavior": "^1.4.0",
+    "@efds-ui/core": "^1.4.0",
+    "@efds-ui/themes": "^1.4.0",
     "@fontsource-variable/inter": "^5.3.0"
   }
 }`;

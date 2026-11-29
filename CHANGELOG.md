@@ -1,6 +1,26 @@
 # Changelog
 
-Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `@efds-ui/core`, `@efds-ui/themes`, `@efds-ui/react`, `@efds-ui/icons`, `@efds-ui/behavior` e `@efds-ui/editor`.
+Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `@efds-ui/core`, `@efds-ui/themes`, `@efds-ui/react`, `@efds-ui/icons`, `@efds-ui/behavior`, `@efds-ui/editor`, `@efds-ui/charts`, `@efds-ui/datagrid` e `@efds-ui/vue`.
+
+## 1.4.0 (28/11/2026)
+
+Versão menor, sem quebra de API pública. Três pacotes novos e dois recursos novos, todos **experimentais** (a API pode mudar numa versão menor; ver a página Políticas).
+
+### Novidades
+
+- **`@efds-ui/charts`** (pacote novo, MIT, sem dependência): gráficos em SVG próprio — barras (verticais ou horizontais, agrupadas ou empilhadas), linhas, áreas, rosca e sparkline. Cores pelos tokens novos `--eds-chart-1` a `--eds-chart-8` (contraste mínimo de 3:1 no claro e no escuro), legenda com forma, marcadores por série e texturas opcionais; tabela de dados alternativa, teclado entre os pontos e formatação por `Intl`. HTML por `figure[data-eds-chart]` (uma `<table>` dentro vira gráfico e continua visível sem JavaScript), JS `createChart` e React `BarChart`, `LineChart`, `AreaChart`, `DonutChart`, `Sparkline`. Script `eds-charts.js`.
+- **`@efds-ui/datagrid`** (pacote novo, MIT, motor próprio): grade de dados com virtualização de linhas, padrão APG Grid, cabeçalho e colunas fixos, ordenação múltipla, filtro por coluna e busca, redimensionar/reordenar/ocultar colunas com preferências opcionais, seleção, edição na célula, exportação e fonte remota no contrato de URL da Table avançada. HTML `[data-eds-datagrid]`, JS `createDataGrid` e React `DataGrid`. Script `eds-datagrid.js`.
+- **`@efds-ui/vue`** (pacote novo, MIT): componentes Vue 3 que geram o markup do core e ligam o behavior — formulários, superfícies, navegação, Table, Combobox, DatePicker, FileUpload, `useToast` e `useDialog`, com `v-model` e eventos. Página "Uso com Vue".
+- **Kanban** (core, behavior e React): quadro sobre o Sortable, com limite por coluna, menu "Mover para…" e eventos `eds:kanban-beforechange` (cancelável) e `eds:kanban-change`. Só no `eds-behavior.js` completo. Sortable (React) ganhou `itemClassName`.
+- **Português europeu (pt-PT)**, com revisão nativa pendente: `@efds-ui/behavior/locale/pt-PT` (`messagesPtPT`, `LOCALE_PT_PT`) e, no React, `textsPtPT` pelo `LocaleProvider` (por ora em Sortable, Kanban e Gerenciador de arquivos). A moeda padrão segue o locale (euro em pt-PT); o pt-BR não muda.
+
+### Corrigido
+
+- **Alert**: links no texto usam a cor do alerta, sublinhados (no modo escuro, a cor de ação não passava AA sobre o fundo de aviso).
+
+### Documentação
+
+- Guias por stack: React e Next.js, Laravel, Spring Boot e ASP.NET Core.
 
 ## 1.3.0 (28/11/2026)
 

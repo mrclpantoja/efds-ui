@@ -1,8 +1,18 @@
 /*
  * Painel administrativo — só composição de página. Todo o visual vem das classes .eds-* do
  * efDS.ui; aqui ficam ajustes de layout com tokens semânticos (zero cor literal).
- * O mesmo arquivo existe na versão React (src/painel.css).
+ * O mesmo arquivo existe na versão React (src/painel.css), menos a @font-face.
  */
+
+/* Inter servida pelo próprio site (licença em fonts/OFL.txt). A versão React usa o pacote
+   @fontsource-variable/inter, que declara a mesma família. */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+}
 
 /* Respiro vertical da área de conteúdo (o container cuida do lateral). */
 .pn-main {

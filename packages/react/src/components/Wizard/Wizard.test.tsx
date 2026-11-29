@@ -39,6 +39,15 @@ describe('Wizard', () => {
     expect(items()[0]).toHaveAttribute('aria-current', 'step');
   });
 
+  it('título do painel em h3 por padrão e no nível de headingLevel', () => {
+    const { unmount } = render(<Wizard aria-label="Etapas" steps={steps} />);
+    expect(screen.getByRole('heading', { level: 3, name: 'Dados' })).toHaveClass('eds-text-h4');
+    unmount();
+    render(<Wizard aria-label="Etapas" steps={steps} headingLevel={2} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Dados' })).toHaveClass('eds-text-h4');
+    expect(screen.getByRole('region', { name: 'Dados' })).toBeInTheDocument();
+  });
+
   it('não avança com campo inválido', async () => {
     const user = userEvent.setup();
     const onStepChange = vi.fn();

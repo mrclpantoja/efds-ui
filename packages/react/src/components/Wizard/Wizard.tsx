@@ -1,4 +1,5 @@
 import {
+  createElement,
   forwardRef,
   useEffect,
   useId,
@@ -74,6 +75,8 @@ export interface WizardProps extends Omit<
    * Sem isto, o foco segue ao primeiro campo inválido, como sempre.
    */
   errorSummary?: boolean | WizardErrorSummary;
+  /** Nível do título de cada painel (padrão 3). O visual é sempre o de `h4`. */
+  headingLevel?: 2 | 3 | 4 | 5 | 6;
   texts?: Partial<WizardTexts>;
 }
 
@@ -94,6 +97,7 @@ export const Wizard = forwardRef<HTMLFormElement, WizardProps>(function Wizard(
     onStepChange,
     onComplete,
     errorSummary,
+    headingLevel = 3,
     texts,
     className,
     ...rest
@@ -263,16 +267,18 @@ export const Wizard = forwardRef<HTMLFormElement, WizardProps>(function Wizard(
           aria-labelledby={`${baseId}-t${i}`}
           hidden={i !== current}
         >
-          <h3
-            className="eds-text-h4"
-            id={`${baseId}-t${i}`}
-            tabIndex={-1}
-            ref={(el) => {
-              headings.current[i] = el;
-            }}
-          >
-            {step.title}
-          </h3>
+          {createElement(
+            `h${headingLevel}`,
+            {
+              className: 'eds-text-h4',
+              id: `${baseId}-t${i}`,
+              tabIndex: -1,
+              ref: (el: HTMLElement | null) => {
+                headings.current[i] = el;
+              },
+            },
+            step.title,
+          )}
           {step.content}
         </section>
       ))}

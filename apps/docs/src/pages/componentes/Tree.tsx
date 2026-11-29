@@ -268,6 +268,10 @@ export default function TreePage() {
       </Section>
 
       <Section title="Atributos e eventos HTML">
+        <p>
+          Por script, use o <code>eds-behavior.js</code> completo: o{' '}
+          <code>eds-behavior-core.js</code> não inclui os componentes experimentais.
+        </p>
         <ClassTable
           caption="Atributos e eventos da Tree"
           headers={['Atributo ou evento', 'Efeito']}

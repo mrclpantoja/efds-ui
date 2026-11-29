@@ -21,8 +21,6 @@ import { tableFilterBehavior } from './components/table-filter';
 import { tabsBehavior } from './components/tabs';
 import { initToast } from './components/toast';
 import { uploadBehavior } from './components/upload';
-import { sortableBehavior } from './components/sortable';
-import { treeBehavior } from './components/tree';
 import { accordionBehavior } from './components/accordion';
 import { filterBarBehavior } from './components/filter-bar';
 import { popoverBehavior } from './components/popover';
@@ -31,8 +29,7 @@ import { wizardBehavior } from './components/wizard';
 import { stepperSectionsBehavior } from './components/stepper-sections';
 // Estado de envio de formulário
 import { formSubmitBehavior } from './components/form-submit';
-// Campos (senha, OTP, número, lookup) e comportamentos de página
-import { lookupBehavior } from './components/lookup';
+// Campos (senha, OTP, número) e comportamentos de página
 import { numberBehavior } from './components/number';
 import { otpBehavior } from './components/otp';
 import { passwordBehavior } from './components/password';
@@ -80,9 +77,6 @@ export function initWith(
       datepickerBehavior,
       daterangeBehavior,
       uploadBehavior,
-      // Sortable e Tree
-      sortableBehavior,
-      treeBehavior,
       // Accordion, balões, wizard e filtros
       accordionBehavior,
       tooltipBehavior,
@@ -96,7 +90,6 @@ export function initWith(
       passwordBehavior,
       otpBehavior,
       numberBehavior,
-      lookupBehavior,
       copyBehavior,
       notificationsBehavior,
       dirtyGuardBehavior,

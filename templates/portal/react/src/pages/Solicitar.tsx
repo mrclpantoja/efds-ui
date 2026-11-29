@@ -240,6 +240,7 @@ export function Solicitar({ params }: { params: URLSearchParams }) {
                 <Wizard
                   ref={formRef}
                   aria-label="Etapas da solicitação"
+                  headingLevel={2}
                   aria-busy={sending || undefined}
                   errorSummary
                   texts={{ finish: sending ? 'Enviando…' : 'Enviar solicitação' }}

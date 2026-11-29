@@ -3,6 +3,16 @@
  * aqui ficam ajustes de espaçamento e de texto, sempre com tokens semânticos.
  */
 
+/* Inter servida pelo próprio site (licença em fonts/OFL.txt). A versão React usa o pacote
+   @fontsource-variable/inter, que declara a mesma família. */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+}
+
 /* Respiro vertical da página: o container só cuida do lateral. */
 .cad-main {
   padding-block: var(--eds-space-5) var(--eds-space-8);

@@ -2,6 +2,21 @@
 
 Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `@efds-ui/core`, `@efds-ui/themes`, `@efds-ui/react`, `@efds-ui/icons`, `@efds-ui/behavior` e `@efds-ui/editor`.
 
+## Não publicado
+
+### Novidades
+
+- **Wizard (React): `headingLevel`** escolhe o nível do título de cada painel (padrão 3, o de antes).
+
+### Alterado
+
+- **`eds-behavior-core.js` sem os componentes experimentais Tree, Sortable e Lookup** (de 74,5 kB para 61,6 kB com gzip). Eles seguem no `eds-behavior.js` completo, como agenda, paleta de comandos e galeria. Quem usa Tree, Sortable ou Lookup com o script core passa a carregar o completo. Componentes experimentais podem mudar numa versão menor (página Políticas). O módulo ESM (`import … from '@efds-ui/behavior'`) e o React não mudam.
+
+### Interno
+
+- Dependabot semanal (npm e Actions), `pnpm audit` e SBOM CycloneDX no CI e na publicação, teste de instalação limpa dos tarballs (`pnpm install:check`, só no CI) e verificação de links do site (`pnpm links:check`).
+- Documentação: selo "Depreciado" em páginas de componente e nas tabelas de API.
+
 ## 1.2.0 (28/11/2026)
 
 Versão menor, sem quebra de API pública. Duas mudanças de comportamento padrão estão em "Alterado".

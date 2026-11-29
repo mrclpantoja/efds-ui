@@ -1,4 +1,8 @@
 import { initWith } from './init-with';
+// Componentes experimentais (só na compilação completa): Sortable, Tree e Lookup
+import { initSortable, sortableBehavior } from './components/sortable';
+import { initTree, treeBehavior } from './components/tree';
+import { initLookup, lookupBehavior, lookupController } from './components/lookup';
 // Validação de formulários e validadores brasileiros (só na compilação completa)
 import { errorSummaryBehavior } from './components/error-summary';
 import { validateBehavior, validateFormBehavior } from './components/form-validation';
@@ -17,6 +21,12 @@ import {
   tableColumnsBehavior,
 } from './components/table-columns';
 import { initTableEdit, tableEditBehavior } from './components/table-edit';
+// Sortable, Tree e Lookup
+export { initSortable, initTree, initLookup };
+export type { TreeChangeAction, TreeNodeData } from './components/tree';
+// Lookup: controle programático (`EDS.lookup(el).setValue(...)`)
+export { lookupController as lookup };
+export type { LookupController } from './components/lookup';
 // Exportação
 import { initTableExport, tableExportBehavior } from './components/table-export';
 // Máscara de entrada
@@ -46,6 +56,9 @@ export * from './setup';
  */
 export function init(root: ParentNode = document, options?: BehaviorOptions): () => void {
   return initWith(root, options, [
+    sortableBehavior,
+    treeBehavior,
+    lookupBehavior,
     tableExportBehavior,
     columnFilterBehavior,
     tableChipsBehavior,

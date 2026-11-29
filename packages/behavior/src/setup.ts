@@ -40,9 +40,6 @@ import { initTableFilter } from './components/table-filter';
 import { initTabs } from './components/tabs';
 import { initToast, toast } from './components/toast';
 import { initUpload } from './components/upload';
-// Sortable e Tree
-import { initSortable } from './components/sortable';
-import { initTree } from './components/tree';
 // Accordion, filtros, popover, tooltip, wizard e stepper
 import { initAccordion } from './components/accordion';
 import { initConditional } from './components/conditional';
@@ -54,7 +51,6 @@ import { initPopover } from './components/popover';
 import { initTooltip } from './components/tooltip';
 import { initWizard } from './components/wizard';
 import { initStepperSections } from './components/stepper-sections';
-import { lookupController } from './components/lookup';
 // Estado de envio de formulário
 import {
   initFormSubmit,
@@ -65,7 +61,6 @@ import {
 } from './components/form-submit';
 // Campos
 import { initNumber } from './components/number';
-import { initLookup } from './components/lookup';
 import { initOtp } from './components/otp';
 import { initPassword } from './components/password';
 // Avatar, imagem, banner e hora
@@ -154,9 +149,6 @@ export { avatarInitials, avatarTone } from './components/avatar';
 export type { SortCriterion, SortDirection } from './components/table';
 // Table avançada: controlador (`EDS.table(el)`) e consulta
 export { tableController as table };
-// Lookup: controle programático (`EDS.lookup(el).setValue(...)`)
-export { lookupController as lookup };
-export type { LookupController } from './components/lookup';
 export type {
   TableController,
   TableState,
@@ -166,7 +158,6 @@ export type {
 export type { TableQueryDetail } from './components/table-remote';
 export type { FilterValue } from './core/data';
 export type { TableQuery } from './core/table-query';
-export type { TreeChangeAction, TreeNodeData } from './components/tree';
 export type { FilterChange } from './components/filter-bar';
 export type { Placement } from './core/position';
 export {
@@ -189,9 +180,6 @@ export {
   initTabs,
   initToast,
   initUpload,
-  // Sortable e Tree
-  initSortable,
-  initTree,
   // Accordion, filtros, popover, tooltip, wizard e stepper
   initAccordion,
   initFilterBar,
@@ -205,7 +193,6 @@ export {
   initConditional,
   initDirtyGuard,
   initNotifications,
-  initLookup,
   initNumber,
   initOtp,
   initPassword,

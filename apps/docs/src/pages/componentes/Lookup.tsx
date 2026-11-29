@@ -64,6 +64,10 @@ export default function LookupPage() {
 
       <Section title="HTML puro">
         <p>
+          Por script, use o <code>eds-behavior.js</code> completo: o{' '}
+          <code>eds-behavior-core.js</code> não inclui os componentes experimentais.
+        </p>
+        <p>
           O <code>@efds-ui/behavior</code> liga <code>[data-eds-lookup]</code>. Nenhuma consulta é
           feita sem a fonte que você configurar; o diálogo de busca é criado sozinho (ou use o seu,
           com <code>[data-eds-lookup-search]</code> e <code>tbody[data-eds-lookup-results]</code>).

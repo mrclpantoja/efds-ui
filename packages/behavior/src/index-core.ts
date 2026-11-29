@@ -5,7 +5,7 @@
  * `data-eds-export`, `data-eds-mask`, `data-eds-cep`, `data-eds-format`, `data-eds-command` (paleta de
  * comandos), `data-eds-agenda`, `data-eds-gallery` (visualizador) e `data-eds-cropper` (corte de foto)
  * não fazem nada aqui; o estado de carregamento de `.eds-image` entra.
- * Senha, OTP, NumberInput e Lookup entram.
+ * Senha, OTP e NumberInput entram; os experimentais Sortable, Tree e Lookup ficam de fora.
  */
 import { initWith } from './init-with';
 import type { BehaviorOptions } from './setup';

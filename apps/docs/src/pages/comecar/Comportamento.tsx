@@ -173,24 +173,30 @@ export default function Comportamento() {
         </p>
         <CodeBlock code={manual} label="Código HTML: modo manual" />
         <p>
-          Quem não usa a exportação de tabelas, a máscara de entrada, o CEP, os formatadores nem o
-          tema por cor pode carregar <code>eds-behavior-core.js</code>: é o mesmo script (mesmo{' '}
-          <code>window.EDS</code>, mesmos atributos e a mesma configuração pela tag) sem esses cinco
-          recursos: cerca de 60 kB com gzip, contra 88 kB do completo. Nele,{' '}
-          <code>data-eds-export</code>, <code>data-eds-mask</code>, <code>data-eds-cep</code>,{' '}
-          <code>data-eds-format</code> e <code>data-eds-theme-color</code> não fazem nada, e{' '}
-          <code>EDS.exportData</code> e <code>EDS.createMask</code> não existem. O NumberInput
-          continua formatando os decimais (usa o núcleo da máscara por dentro), mas um
-          <code>data-eds-mask</code> dele só edita o texto durante a digitação no completo. Senha,
-          OTP, NumberInput, Lookup, copiar, notificações, alterações não salvas, sessão por
-          inatividade, campos condicionais e o estado de carregamento da imagem (
-          <code>.eds-image</code>) estão nos dois; a galeria (<code>data-eds-gallery</code>) e o
-          corte de foto (<code>data-eds-cropper</code>), o visualizador de arquivos (
-          <code>data-eds-viewer</code>, <code>EDS.viewer</code>) e o filtro por coluna da Table (
-          <code>data-eds-column-filter</code>, com os chips) só existem no completo. O{' '}
-          <code>eds-behavior.js</code> segue completo. As funções puras de imagem (carregar,
-          reduzir, cortar, <code>srcset</code>) ficam no subcaminho{' '}
-          <code>@efds-ui/behavior/image</code>.
+          Para páginas que só usam os componentes comuns, existe o <code>eds-behavior-core.js</code>
+          : o mesmo script (mesmo <code>window.EDS</code>, mesmos atributos e a mesma configuração
+          pela tag), com cerca de 62 kB com gzip contra 138 kB do completo. Ficam só no{' '}
+          <code>eds-behavior.js</code> completo:
+        </p>
+        <ul className="docs-list">
+          <li>
+            exportação de tabela, filtro por coluna, colunas, preferências e edição na célula da
+            Table avançada;
+          </li>
+          <li>máscara de entrada, CEP, formatadores, validação de formulário e tema por cor;</li>
+          <li>
+            os componentes experimentais: Tree, Sortable, Lookup, paleta de comandos, agenda,
+            galeria, corte de foto, visualizador e gerenciador de arquivos;
+          </li>
+          <li>o modo menu do Dropdown.</li>
+        </ul>
+        <p>
+          No core, os atributos desses recursos (<code>data-eds-export</code>,{' '}
+          <code>data-eds-mask</code>, <code>data-eds-tree</code>, <code>data-eds-lookup</code> e os
+          demais) não fazem nada, e as funções correspondentes (<code>EDS.exportData</code>,{' '}
+          <code>EDS.createMask</code>, <code>EDS.lookup</code>) não existem. O NumberInput continua
+          formatando os decimais. As funções puras de imagem (carregar, reduzir, cortar,{' '}
+          <code>srcset</code>) ficam no subcaminho <code>@efds-ui/behavior/image</code>.
         </p>
       </Section>
 

@@ -239,6 +239,13 @@ export default function StepperPage() {
                 'Mostra um ErrorSummary com os campos inválidos do painel quando o avanço é recusado (recebe o foco no lugar do primeiro campo, perde itens ao corrigir e some ao mudar de etapa). Um objeto ajusta o resumo (headingLevel, title, texts).',
             },
             {
+              name: 'headingLevel',
+              type: '2 | 3 | 4 | 5 | 6',
+              default: '3',
+              description:
+                'Nível do título de cada painel, para encaixar na hierarquia da página. O visual é sempre o de h4.',
+            },
+            {
               name: 'texts',
               type: 'Partial<WizardTexts>',
               description: 'back, next, finish, step(current, total, title) e stepper.',

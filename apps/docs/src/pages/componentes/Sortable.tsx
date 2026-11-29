@@ -298,6 +298,10 @@ export default function SortablePage() {
 
       <Section title="Atributos e eventos HTML">
         <p>
+          Por script, use o <code>eds-behavior.js</code> completo: o{' '}
+          <code>eds-behavior-core.js</code> não inclui os componentes experimentais.
+        </p>
+        <p>
           Com o <a href={toHref('/comecar/comportamento')}>@efds-ui/behavior</a>, o contêiner leva{' '}
           <code>data-eds-sortable</code> e os itens, <code>.eds-sortable-item</code> com{' '}
           <code>data-id</code>. A instrução de teclado (&quot;Espaço pega o item…&quot;), a região

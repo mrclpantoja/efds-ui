@@ -44,6 +44,14 @@ const descriptions: Record<string, string> = {
     'Acessibilidade no efDS.ui: WCAG 2.2 AA, teclado, foco visível, leitores de tela, contraste e o que cabe a quem usa os componentes.',
   '/comecar/politicas':
     'Políticas do efDS.ui: versionamento semântico, depreciação, navegadores e versões de React suportados, suporte, segurança e selo de estabilidade dos componentes.',
+  '/guias/react':
+    'Guia do efDS.ui com Vite, React e Next.js: provedores, AppShell, formulário validado e listagem com consulta no servidor.',
+  '/guias/laravel':
+    'Guia do efDS.ui com Laravel e Blade: Vite, layout, formulário com CSRF e validação, aviso, listagem paginada e autocompletar.',
+  '/guias/spring-boot':
+    'Guia do efDS.ui com Spring Boot e Thymeleaf: arquivos estáticos, formulário com Bean Validation, listagem paginada e autocompletar.',
+  '/guias/aspnet-core':
+    'Guia do efDS.ui com ASP.NET Core Razor Pages: wwwroot, layout, formulário com antiforgery, listagem paginada e autocompletar.',
   '/comecar/quem-usa': 'Sistemas e organizações que usam o efDS.ui em produção.',
   '/fundamentos/tokens':
     'Design tokens do efDS.ui em CSS custom properties: cores, espaçamento, raio, tipografia e sombras em três níveis.',

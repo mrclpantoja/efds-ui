@@ -84,6 +84,10 @@ import FormSubmitPage from './pages/componentes/FormSubmit';
 import ValidacaoPage from './pages/comecar/Validacao';
 import ReceitasPage from './pages/comecar/Receitas';
 import ServidorArquivosPage from './pages/comecar/ServidorArquivos';
+import GuiaReactPage from './pages/guias/React';
+import GuiaLaravelPage from './pages/guias/Laravel';
+import GuiaSpringPage from './pages/guias/Spring';
+import GuiaAspNetPage from './pages/guias/AspNet';
 import CopyPage from './pages/componentes/Copy';
 import TimelinePage from './pages/componentes/Timeline';
 import NotificationsPage from './pages/componentes/Notifications';
@@ -117,6 +121,7 @@ import ImageCropperPage from './pages/componentes/ImageCropper';
 
 export type SectionId =
   | 'comecar'
+  | 'guias'
   | 'fundamentos'
   | 'templates'
   | 'acoes'
@@ -150,6 +155,7 @@ export interface DocRoute {
 
 export const sections: readonly { id: SectionId; title: string }[] = [
   { id: 'comecar', title: 'Começar' },
+  { id: 'guias', title: 'Guias por stack' },
   { id: 'fundamentos', title: 'Fundamentos' },
   { id: 'templates', title: 'Templates' },
   { id: 'acoes', title: 'Ações' },
@@ -335,6 +341,12 @@ const allRoutes: readonly DocRoute[] = [
   },
   { path: '/comecar/politicas', title: 'Políticas', section: 'comecar', page: PoliticasPage },
   { path: '/comecar/quem-usa', title: 'Quem usa', section: 'comecar', page: QuemUsaPage },
+
+  // Guias por stack
+  { path: '/guias/react', title: 'React e Next.js', section: 'guias', page: GuiaReactPage },
+  { path: '/guias/laravel', title: 'Laravel', section: 'guias', page: GuiaLaravelPage },
+  { path: '/guias/spring-boot', title: 'Spring Boot', section: 'guias', page: GuiaSpringPage },
+  { path: '/guias/aspnet-core', title: 'ASP.NET Core', section: 'guias', page: GuiaAspNetPage },
 
   // Fundamentos
   { path: '/fundamentos/tokens', title: 'Tokens', section: 'fundamentos', page: Tokens },
@@ -677,7 +689,10 @@ export const routes: readonly DocRoute[] = allRoutes
     const sa = sections.findIndex((s) => s.id === a.section);
     const sb = sections.findIndex((s) => s.id === b.section);
     if (sa !== sb) return sa - sb;
-    return a.section === 'comecar' || a.section === 'fundamentos' || a.section === 'templates'
+    return a.section === 'comecar' ||
+      a.section === 'guias' ||
+      a.section === 'fundamentos' ||
+      a.section === 'templates'
       ? 0
       : collator.compare(a.title, b.title);
   });

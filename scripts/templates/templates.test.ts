@@ -50,13 +50,13 @@ describe('vendor', () => {
     }
   };
 
-  it('gratuito: copia só core, themes e behavior, sem a verificação de licença', () => {
+  it('gratuito: copia core, themes, behavior, charts e datagrid, sem a verificação de licença', () => {
     const base = mkdtempSync(join(tmpdir(), 'efds-vendor-'));
     try {
       expect(() => vendorTemplate('painel', base)).toThrow(/pnpm build/);
       seed(base, VENDOR_FILES);
       const copied = vendorTemplate('painel', base);
-      expect(copied).toHaveLength(3);
+      expect(copied).toHaveLength(VENDOR_FILES.length);
       expect(
         existsSync(join(base, 'templates/painel/html/vendor/efds-ui/license/efds-license-gate.js')),
       ).toBe(false);
@@ -73,7 +73,7 @@ describe('vendor', () => {
       mkdirSync(html, { recursive: true });
       expect(() => vendorTemplate('erp', base, html)).toThrow(/efds-license-gate/);
       seed(base, [LICENSE_VENDOR_FILE]);
-      expect(vendorTemplate('erp', base, html)).toHaveLength(4);
+      expect(vendorTemplate('erp', base, html)).toHaveLength(VENDOR_FILES.length + 1);
       expect(readFileSync(join(html, 'vendor/efds-ui/license/efds-license-gate.js'), 'utf8')).toBe(
         'x',
       );

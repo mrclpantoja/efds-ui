@@ -193,7 +193,7 @@ describe('ordenação e filtro', () => {
     const pop = host.querySelector<HTMLElement>('.eds-datagrid-pop') as HTMLElement;
     expect(pop.hidden).toBe(false);
     const input = pop.querySelector('input') as HTMLInputElement;
-    expect(document.activeElement).toBe(input);
+    expect(document.activeElement).toBe(pop.querySelector('select'));
     input.value = 'bage';
     pop
       .querySelector('form')
@@ -201,7 +201,7 @@ describe('ordenação e filtro', () => {
     expect(pop.hidden).toBe(true);
     expect(grid?.getState().total).toBe(2500);
     expect(host.querySelector('[role="grid"]')).toHaveAttribute('aria-rowcount', '2501');
-    expect(document.activeElement).toBe(header(1));
+    expect(document.activeElement).toBe(header(1).querySelector('.eds-datagrid-filter-btn'));
     expect(header(1).querySelector('.eds-datagrid-filter-btn')).toHaveAttribute('data-active');
   });
 
@@ -209,7 +209,9 @@ describe('ordenação e filtro', () => {
     mount();
     press(header(2), 'F4');
     const inputs = host.querySelectorAll<HTMLInputElement>('.eds-datagrid-pop input');
-    expect(inputs).toHaveLength(2);
+    // Operador padrão do número é "igual a": um campo de valor; De/Até existem, escondidos.
+    expect(host.querySelector<HTMLSelectElement>('.eds-datagrid-pop select')?.value).toBe('eq');
+    expect(Array.from(inputs).filter((i) => !i.closest('[hidden]'))).toHaveLength(1);
     press(inputs[0] as HTMLElement, 'Escape');
     expect(host.querySelector<HTMLElement>('.eds-datagrid-pop')?.hidden).toBe(true);
     expect(document.activeElement).toBe(header(2));
@@ -304,7 +306,11 @@ describe('colunas', () => {
 
   it('o painel Colunas oculta e mostra', () => {
     mount({}, makeRows(3));
-    (host.querySelector('.eds-datagrid-actions button') as HTMLButtonElement).click();
+    (
+      host.querySelector(
+        '.eds-datagrid-actions button:not(.eds-datagrid-group-btn)',
+      ) as HTMLButtonElement
+    ).click();
     const boxes = host.querySelectorAll<HTMLInputElement>('.eds-datagrid-pop-list input');
     expect(boxes).toHaveLength(3);
     boxes[1]?.click();

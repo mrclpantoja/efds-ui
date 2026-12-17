@@ -16,7 +16,11 @@ export { datedFileName } from './export/model';
 export { format as formatMessage, getLocale, getMessages } from './core/config';
 // Regras de dados da Table sem DOM (ordenação e busca), as mesmas do behavior.
 export {
+  FILTER_OPERATORS,
+  asFilterRange,
   isEmptyFilter,
+  isFilterCondition,
+  isFilterConditions,
   matchColumnFilter,
   normalizeText,
   parseDate,
@@ -26,7 +30,15 @@ export {
 } from './core/data';
 export { describeColumnFilter } from './core/filter-text';
 export type { DescribeFilterOptions, FilterTextType } from './core/filter-text';
-export type { FilterValue, SortCriterion, SortDirection } from './core/data';
+export type {
+  FilterCondition,
+  FilterConditions,
+  FilterOperator,
+  FilterRange,
+  FilterValue,
+  SortCriterion,
+  SortDirection,
+} from './core/data';
 // Consulta da Table (página, ordenação, busca, filtros) e o formato dela na URL.
 export {
   applyQueryToUrl,

@@ -4,8 +4,14 @@
  *
  * `?page=2&size=25&sort=cliente,-total&q=ana&filter[situacao]=pago&filter[total][gte]=100`
  */
-import type { FilterValue, SortCriterion } from './data';
-import { isEmptyFilter } from './data';
+import type { FilterCondition, FilterOperator, FilterValue, SortCriterion } from './data';
+import {
+  FILTER_OPERATORS,
+  isEmptyFilter,
+  isFilterCondition,
+  isFilterConditions,
+  parseNumber,
+} from './data';
 import { getTableConfig } from './table-config';
 
 export interface TableQuery {
@@ -52,6 +58,72 @@ const positive = (text: string | null, fallback: number): number => {
   return text !== null && Number.isInteger(n) && n > 0 ? n : fallback;
 };
 
+interface GroupDraft {
+  logic: 'and' | 'or';
+  items: Map<number, FilterCondition>;
+}
+
+const draft = (map: Map<string, GroupDraft>, key: string): GroupDraft => {
+  let item = map.get(key);
+  if (!item) {
+    item = { logic: 'and', items: new Map() };
+    map.set(key, item);
+  }
+  return item;
+};
+
+const isOperator = (text: string | undefined): text is FilterOperator =>
+  FILTER_OPERATORS.includes(text as FilterOperator);
+
+/**
+ * Lista na URL: vírgula separa; no próprio valor, `%` vira `%25` e vírgula vira `%2C` antes de
+ * juntar (o `%` também, para um "%2C" literal do dado voltar igual).
+ */
+const joinList = (items: readonly string[]): string =>
+  items.map((item) => item.replaceAll('%', '%25').replaceAll(',', '%2C')).join(',');
+const splitList = (text: string): string[] =>
+  text.split(',').map((item) => item.replace(/%2C|%25/g, (m) => (m === '%2C' ? ',' : '%')));
+
+/** Limite numérico com vírgula decimal ("1,5") sai com ponto, para não colidir com o separador. */
+const plain = (text: string): string => {
+  const n = text.includes(',') ? parseNumber(text) : null;
+  return n === null ? text : String(n);
+};
+
+function readCondition(op: FilterOperator, raw: string): FilterCondition | null {
+  switch (op) {
+    case 'empty':
+    case 'notEmpty':
+      return { op };
+    case 'between': {
+      const [low = '', high = ''] = splitList(raw);
+      return low === '' && high === '' ? null : { op, value: low, value2: high };
+    }
+    case 'in':
+    case 'notIn': {
+      const values = splitList(raw).filter((v) => v !== '');
+      return values.length > 0 ? { op, values } : null;
+    }
+    default:
+      return raw === '' ? null : { op, value: raw };
+  }
+}
+
+function writeCondition(condition: FilterCondition): string {
+  switch (condition.op) {
+    case 'empty':
+    case 'notEmpty':
+      return '1';
+    case 'between':
+      return joinList([plain(condition.value ?? ''), plain(condition.value2 ?? '')]);
+    case 'in':
+    case 'notIn':
+      return joinList(condition.values ?? []);
+    default:
+      return (condition.value ?? '').trim();
+  }
+}
+
 /** Lê a consulta de uma query string (`?a=1`, `a=1` ou `URLSearchParams`). */
 export function parseTableQuery(
   search: string | URLSearchParams,
@@ -76,28 +148,53 @@ export function parseTableQuery(
       }
     }
   }
-  const pattern = new RegExp(`^${escapeRe(names.filter)}\\[([^\\]]+)\\](?:\\[(gte|lte|)\\])?$`);
+  const pattern = new RegExp(`^${escapeRe(names.filter)}\\[([^\\]]+)\\]((?:\\[[^\\]]*\\])*)$`);
   const texts = new Map<string, string[]>();
+  const single = new Map<string, FilterCondition>();
+  const grouped = new Map<string, GroupDraft>();
   for (const [name, value] of source.entries()) {
     const match = pattern.exec(name);
     if (!match) continue;
     const key = match[1] as string;
-    const bound = match[2];
-    if (bound === 'gte' || bound === 'lte') {
+    const segments = Array.from((match[2] as string).matchAll(/\[([^\]]*)\]/g), (m) => m[1] ?? '');
+    const first = segments[0];
+    const bound = first === 'gte' || first === 'lte' ? first : null;
+    if (segments.length === 0 || (segments.length === 1 && first === '')) {
+      if (value === '') continue;
+      const list = texts.get(key) ?? [];
+      list.push(value);
+      texts.set(key, list);
+      continue;
+    }
+    if (segments.length === 1 && bound) {
       const current = query.filters[key];
       const range =
         current && typeof current === 'object' && !Array.isArray(current) ? current : {};
-      if (value !== '') range[bound] = value;
+      if (value !== '') (range as Record<string, string>)[bound] = value;
       if (!isEmptyFilter(range)) query.filters[key] = range;
       continue;
     }
-    if (value === '') continue;
-    const list = texts.get(key) ?? [];
-    list.push(value);
-    texts.set(key, list);
+    if (segments.length === 1 && first === 'logic') {
+      draft(grouped, key).logic = value === 'or' ? 'or' : 'and';
+      continue;
+    }
+    if (segments.length === 1 && isOperator(first)) {
+      const condition = readCondition(first, value);
+      if (condition && !single.has(key)) single.set(key, condition);
+      continue;
+    }
+    if (segments.length === 2 && /^\d+$/.test(first ?? '') && isOperator(segments[1])) {
+      const condition = readCondition(segments[1], value);
+      if (condition) draft(grouped, key).items.set(Number(first), condition);
+    }
   }
   for (const [key, list] of texts) {
     query.filters[key] = list.length === 1 ? (list[0] as string) : list;
+  }
+  for (const [key, condition] of single) query.filters[key] = condition;
+  for (const [key, group] of grouped) {
+    const conditions = [...group.items.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+    if (conditions.length > 0) query.filters[key] = { logic: group.logic, conditions };
   }
   return query;
 }
@@ -129,6 +226,13 @@ export function toTableSearchParams(
     if (typeof value === 'string') out.append(base, value.trim());
     else if (Array.isArray(value)) {
       for (const item of value) out.append(brackets ? `${base}[]` : base, item);
+    } else if (isFilterConditions(value)) {
+      out.append(`${base}[logic]`, value.logic);
+      value.conditions
+        .filter((c) => !isEmptyFilter(c))
+        .forEach((c, i) => out.append(`${base}[${i}][${c.op}]`, writeCondition(c)));
+    } else if (isFilterCondition(value)) {
+      out.append(`${base}[${value.op}]`, writeCondition(value));
     } else {
       if (value.gte) out.append(`${base}[gte]`, value.gte);
       if (value.lte) out.append(`${base}[lte]`, value.lte);

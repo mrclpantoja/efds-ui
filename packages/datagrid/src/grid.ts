@@ -3,28 +3,53 @@
  * O JS só monta elementos com as classes `.eds-datagrid*` do core e grava geometria em custom
  * properties (`--_dg-*`); nenhuma cor, espaço ou raio passa por aqui.
  */
-import { emptyTableQuery, getLocale, toTableSearchParams } from '@efds-ui/behavior/export';
+import {
+  emptyTableQuery,
+  getLocale,
+  isEmptyFilter,
+  parseDate,
+  parseNumber,
+  toTableSearchParams,
+} from '@efds-ui/behavior/export';
 import type { ExportData, ExportFormat, ExportOptions } from '@efds-ui/behavior/export';
 import {
+  aggregateAll,
+  aggregateName,
+  allGroupPaths,
+  buildGroupedView,
   buildView,
   cycleSort,
+  defaultOperator,
+  describeFilter,
   editText,
   formatCell,
+  formatTotal,
   isNumeric,
+  GROUP_SEP,
+  groupKey,
+  MAX_GROUP_LEVELS,
+  needsValue,
+  operatorsFor,
   parseEdited,
   scrollForRow,
+  toConditions,
   windowRange,
 } from './model';
+import type { GroupOptions, ViewItem } from './model';
 import { defaultTexts, fill } from './texts';
 import type {
   DataGrid,
   DataGridColumn,
   DataGridCopyDetail,
   DataGridEditDetail,
+  DataGridGroupDetail,
+  DataGridGroupToggleDetail,
   DataGridOptions,
   DataGridRow,
   DataGridState,
   DataGridTexts,
+  FilterCondition,
+  FilterOperator,
   FilterValue,
   SortCriterion,
   TableQuery,
@@ -76,6 +101,9 @@ function svg(className: string, paths: string[]): SVGSVGElement {
   return node;
 }
 
+const CHEVRON = 'M6 3.5 10.5 8 6 12.5';
+const CLOSE_X = 'M4 4l8 8M12 4l-8 8';
+
 let counter = 0;
 
 export function createDataGrid(root: HTMLElement, options: DataGridOptions): DataGrid {
@@ -101,6 +129,15 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
   let sort: SortCriterion[] = [];
   let filters: Record<string, FilterValue> = {};
   let search = '';
+  const groupsOpen = options.groupsExpanded !== false;
+  let groupBy: string[] = [];
+  const collapsed = new Set<string>();
+  /** Lista plana (grupos e linhas) quando agrupado; `null` sem agrupamento. */
+  let items: ViewItem[] | null = null;
+  let localTotals: Record<string, unknown> | null = null;
+  let remoteTotals: Record<string, unknown> | null = null;
+  /** Anúncio que substitui a contagem quando o primeiro bloco remoto chegar. */
+  let pendingSay: (() => string) | null = null;
   const selection = new Set<string>();
   let rows: DataGridRow[] = [];
   let view: DataGridRow[] = [];
@@ -156,7 +193,14 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     'aria-expanded': 'false',
   });
   colsButton.textContent = texts.columns;
-  actions.append(colsButton);
+  const groupButton = el(
+    'button',
+    'eds-button eds-button-secondary eds-button-sm eds-datagrid-group-btn',
+    { type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' },
+  );
+  groupButton.textContent = texts.group;
+  groupButton.hidden = true;
+  actions.append(groupButton, colsButton);
   const exportButtons: HTMLButtonElement[] = [];
   for (const format of options.exportFormats ?? []) {
     const button = el('button', 'eds-button eds-button-ghost eds-button-sm', { type: 'button' });
@@ -171,6 +215,10 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
   if (showPosition) toolbar.append(positionText);
   toolbar.append(actions);
   if (options.toolbar !== false) root.append(toolbar);
+  const filtersBar = el('div', 'eds-datagrid-filters', {
+    role: 'group',
+    'aria-label': texts.activeFilters,
+  });
 
   const viewport = el('div', 'eds-datagrid-viewport');
   const grid = el('div', 'eds-datagrid-grid', {
@@ -184,6 +232,9 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
   });
   head.append(headRow);
   const body = el('div', 'eds-datagrid-body', { role: 'rowgroup' });
+  const foot = el('div', 'eds-datagrid-foot', { role: 'rowgroup' });
+  const footRow = el('div', 'eds-datagrid-row eds-datagrid-total', { role: 'row' });
+  foot.append(footRow);
   grid.append(head, body);
   const overlay = el('div', 'eds-datagrid-overlay');
   overlay.hidden = true;
@@ -261,15 +312,49 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
       : fill(texts.selectRow, { row: index + 1 });
   }
 
+  /** Linhas de dados da vista filtrada (sem as linhas de grupo). */
+  const dataCount = (): number => (remote ? count() : view.length);
+
+  /** Itens da vista: linhas de dados e, com agrupamento, as linhas de grupo. */
   function count(): number {
-    return remote ? (remoteTotal ?? 0) : view.length;
+    return remote ? (remoteTotal ?? 0) : items ? items.length : view.length;
   }
 
   function rowAt(i: number): DataGridRow | undefined {
     if (i < 0) return undefined;
+    if (items) {
+      const item = items[i];
+      return item?.kind === 'row' ? item.row : undefined;
+    }
     if (!remote) return view[i];
     return blocks.get(Math.floor(i / pageSize))?.[i % pageSize];
   }
+
+  function groupAt(i: number): Extract<ViewItem, { kind: 'group' }> | undefined {
+    const item = i >= 0 ? items?.[i] : undefined;
+    return item?.kind === 'group' ? item : undefined;
+  }
+
+  /** Posição da linha entre as linhas de dados (sem grupos). */
+  function dataIndex(i: number): number {
+    const item = items?.[i];
+    return item?.kind === 'row' ? item.index : i;
+  }
+
+  /** Ordem da linha entre as linhas de dados na ordem exibida (grupos não contam). */
+  function rowOrdinal(i: number): number {
+    if (!items) return i;
+    let n = 0;
+    for (let k = 0; k < i; k++) if (items[k]?.kind === 'row') n++;
+    return n;
+  }
+
+  const totalsOn = (): boolean => options.totals !== false && defs.some((c) => !!c.aggregate);
+  const hasFoot = (): boolean =>
+    totalsOn() && count() > 0 && (remote ? remoteTotals !== null : true);
+  /** Última linha navegável: a de total, quando existe, é a última. */
+  const lastIndex = (): number => count() - 1 + (hasFoot() ? 1 : 0);
+  const groupable = (c: DataGridColumn): boolean => c.groupable !== false;
 
   function loadedRows(): DataGridRow[] {
     if (!remote) return view;
@@ -293,7 +378,8 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
   }
 
   const viewportHeight = (): number => viewport.clientHeight || rowH * FALLBACK_ROWS;
-  const bodyHeight = (): number => Math.max(0, viewportHeight() - rowH);
+  const bodyHeight = (): number =>
+    Math.max(0, viewportHeight() - rowH - (foot.isConnected ? rowH : 0));
 
   // ---------- layout das colunas ----------
   function applyLayout(): void {
@@ -345,6 +431,39 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
         delete cell.dataset.pin;
         cell.style.removeProperty('--_dg-pin');
         cell.removeAttribute('data-pin-edge');
+      }
+    }
+    applyGroupSpans(list, disabled);
+  }
+
+  /**
+   * O rótulo do grupo cobre as células vazias seguintes (`--_dg-span`) até a primeira com subtotal
+   * ou com outro estado de fixação; as cobertas ficam no DOM e na navegação por setas.
+   */
+  function applyGroupSpans(list: Display[], reflow: boolean): void {
+    const pinOf = (d: Display) => (reflow ? undefined : d.kind === 'select' ? 'start' : d.def.pin);
+    const at = list.findIndex((d) => d.kind === 'data');
+    for (const node of rowEls.values()) {
+      if (!node.classList.contains('eds-datagrid-group')) continue;
+      for (const cell of Array.from(node.children) as HTMLElement[]) {
+        cell.removeAttribute('data-covered');
+        cell.style.removeProperty('--_dg-col');
+        cell.style.removeProperty('--_dg-span');
+      }
+      const label = node.children[at] as HTMLElement | undefined;
+      if (at < 0 || !label) continue;
+      let span = 1;
+      for (; at + span < list.length; span++) {
+        const next = list[at + span] as Display;
+        if (next.kind !== 'data' || next.def.aggregate) break;
+        if (pinOf(next) !== pinOf(list[at] as Display)) break;
+      }
+      label.style.setProperty('--_dg-col', String(at + 1));
+      label.style.setProperty('--_dg-span', String(span));
+      for (let k = 1; k < span; k++) {
+        const covered = node.children[at + k] as HTMLElement | undefined;
+        covered?.setAttribute('data-covered', '');
+        covered?.style.setProperty('--_dg-col', String(at + k + 1));
       }
     }
   }
@@ -415,13 +534,18 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
         }
       }
       if (def.filterable !== false) {
-        const filtered = filters[def.key] !== undefined && !isBlank(filters[def.key]);
+        const filtered = !isEmptyFilter(filters[def.key]);
         const button = el('button', 'eds-datagrid-filter-btn', {
           type: 'button',
           tabindex: '-1',
           'aria-haspopup': 'dialog',
           'aria-expanded': 'false',
-          'aria-label': fill(filtered ? texts.filterActive : texts.filter, { column: def.label }),
+          'aria-label': filtered
+            ? fill(texts.filterActive, {
+                column: def.label,
+                description: describeFilter(def, filters[def.key] as FilterValue, texts, locale),
+              })
+            : fill(texts.filter, { column: def.label }),
         });
         if (filtered) button.dataset.active = '';
         button.append(svg('eds-datagrid-filter-icon', ['M2.5 3h11L9.3 8v4.5l-2.6 1.2V8z']));
@@ -439,21 +563,90 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     syncSelection();
   }
 
-  const isBlank = (f: FilterValue | undefined): boolean => {
-    if (f === undefined) return true;
-    if (typeof f === 'string') return f.trim() === '';
-    if (Array.isArray(f)) return f.length === 0;
-    return !f.gte && !f.lte;
-  };
-
   // ---------- linhas ----------
+  function makeGroupRow(i: number, g: Extract<ViewItem, { kind: 'group' }>): HTMLElement {
+    const node = el('div', 'eds-datagrid-row eds-datagrid-group', {
+      role: 'row',
+      'aria-rowindex': String(i + 2),
+      'aria-level': String(g.level),
+      'aria-expanded': String(g.expanded),
+      'aria-posinset': String(g.posinset),
+      'aria-setsize': String(g.setsize),
+      'data-index': String(i),
+      'data-level': String(g.level),
+    });
+    node.style.setProperty('--_dg-row', String(i));
+    node.style.setProperty('--_dg-level', String(g.level - 1));
+    const gridEditable = defs.some((c) => c.editable);
+    let labelDone = false;
+    displays().forEach((d, index) => {
+      const cell = el('div', 'eds-datagrid-cell', { role: 'gridcell', 'data-col': String(index) });
+      if (d.kind === 'select') {
+        cell.classList.add('eds-datagrid-select');
+        cell.setAttribute('aria-colindex', '1');
+      } else {
+        cell.setAttribute('aria-colindex', String(d.all));
+        if (gridEditable) cell.setAttribute('aria-readonly', 'true');
+        if (!labelDone) {
+          labelDone = true;
+          cell.classList.add('eds-datagrid-group-label');
+          const icon = el('span', 'eds-datagrid-group-icon');
+          icon.append(svg('eds-datagrid-group-chevron', [CHEVRON]));
+          const name = el('span', 'eds-datagrid-group-name');
+          name.textContent = g.label;
+          const total = el('span', 'eds-datagrid-group-count');
+          total.textContent = `(${g.count.toLocaleString(locale)})`;
+          cell.append(icon, name, total);
+        } else {
+          if (isNumeric(d.def.type)) cell.classList.add('eds-datagrid-num');
+          if (d.def.aggregate) fillTotal(cell, d.def, g.totals[d.def.key], false);
+        }
+      }
+      node.append(cell);
+    });
+    return node;
+  }
+
+  /** Total na célula: prefixo oculto com o nome da agregação, para não soar como valor de linha. */
+  function fillTotal(
+    cell: HTMLElement,
+    def: DataGridColumn,
+    value: unknown,
+    general: boolean,
+  ): void {
+    const text = formatTotal(def, value, locale, currency);
+    const name = aggregateName(def, texts);
+    const prefix = general
+      ? name
+        ? fill(texts.totalAggregate, { aggregate: name.toLowerCase() })
+        : `${texts.total}:`
+      : name;
+    if (general || name) {
+      const hidden = el('span', 'eds-visually-hidden');
+      hidden.textContent = general ? `${prefix} ` : `${prefix}: `;
+      cell.append(hidden);
+    }
+    const span = el('span', 'eds-datagrid-text');
+    span.textContent = text;
+    cell.append(span);
+  }
+
   function makeRow(i: number): HTMLElement {
+    const g = groupAt(i);
+    if (g) return makeGroupRow(i, g);
     const row = rowAt(i);
+    const item = items?.[i];
     const node = el('div', 'eds-datagrid-row', {
       role: 'row',
       'aria-rowindex': String(i + 2),
       'data-index': String(i),
     });
+    if (item?.kind === 'row') {
+      node.setAttribute('aria-level', String(item.level));
+      node.setAttribute('aria-posinset', String(item.posinset));
+      node.setAttribute('aria-setsize', String(item.setsize));
+      node.style.setProperty('--_dg-level', String(item.level - 1));
+    }
     node.style.setProperty('--_dg-row', String(i));
     if (!row) {
       node.dataset.loading = '';
@@ -475,7 +668,7 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
           const box = el('input', 'eds-checkbox', {
             type: 'checkbox',
             tabindex: '-1',
-            'aria-label': rowName(row, i),
+            'aria-label': rowName(row, dataIndex(i)),
           });
           box.checked = selection.has(idOf(row, i));
           label.append(box);
@@ -497,6 +690,44 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     return node;
   }
 
+  /** Linha de total geral: fixa no fim, navegável, só leitura. */
+  function syncFoot(): void {
+    if (!hasFoot()) {
+      if (foot.isConnected) foot.remove();
+      return;
+    }
+    const had = foot.contains(document.activeElement);
+    if (!foot.isConnected) grid.append(foot);
+    footRow.dataset.index = String(count());
+    footRow.setAttribute('aria-rowindex', String(count() + 2));
+    footRow.replaceChildren();
+    const totals = remote ? remoteTotals : localTotals;
+    const gridEditable = defs.some((c) => c.editable);
+    let first = true;
+    displays().forEach((d, index) => {
+      const cell = el('div', 'eds-datagrid-cell', { role: 'gridcell', 'data-col': String(index) });
+      if (d.kind === 'select') {
+        cell.classList.add('eds-datagrid-select');
+        cell.setAttribute('aria-colindex', '1');
+      } else {
+        cell.setAttribute('aria-colindex', String(d.all));
+        if (isNumeric(d.def.type)) cell.classList.add('eds-datagrid-num');
+        if (gridEditable) cell.setAttribute('aria-readonly', 'true');
+        if (d.def.aggregate) fillTotal(cell, d.def, totals?.[d.def.key], true);
+        else if (first) {
+          const span = el('span', 'eds-datagrid-text');
+          span.textContent = texts.total;
+          cell.append(span);
+        }
+        first = false;
+      }
+      footRow.append(cell);
+    });
+    applyLayout();
+    updateTabStops();
+    if (had) focusActive();
+  }
+
   function updateTabStops(): void {
     const stop = (cell: Element | null | undefined, on: boolean) => {
       if (cell instanceof HTMLElement) cell.tabIndex = on ? 0 : -1;
@@ -504,11 +735,13 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     for (const cell of headCells) stop(cell, false);
     for (const node of rowEls.values())
       for (const cell of Array.from(node.children)) stop(cell, false);
+    for (const cell of Array.from(footRow.children)) stop(cell, false);
     stop(cellAt(active.row, active.col), true);
   }
 
   function cellAt(row: number, col: number): HTMLElement | null {
-    const holder = row < 0 ? headRow : rowEls.get(row);
+    const holder =
+      row < 0 ? headRow : foot.isConnected && row === count() ? footRow : rowEls.get(row);
     const cell = holder?.children[col];
     return cell instanceof HTMLElement ? cell : null;
   }
@@ -518,7 +751,15 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     const n = count();
     body.style.setProperty('--_dg-count', String(n));
     body.toggleAttribute('data-empty', n === 0);
-    grid.setAttribute('aria-rowcount', remote && !totalKnown ? '-1' : String(n + 1));
+    grid.setAttribute(
+      'aria-rowcount',
+      remote && !totalKnown ? '-1' : String(n + 1 + (hasFoot() ? 1 : 0)),
+    );
+    if (hasFoot() !== foot.isConnected) syncFoot();
+    else if (foot.isConnected) {
+      footRow.dataset.index = String(n);
+      footRow.setAttribute('aria-rowindex', String(n + 2));
+    }
     const w = windowRange(viewport.scrollTop, bodyHeight(), rowH, n, overscan);
     const needed = new Set<number>();
     for (let i = w.first; i <= w.last; i++) needed.add(i);
@@ -544,7 +785,7 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     updateTabStops();
     paintOverlay(n);
     if (remote) requestBlocks(w.first, w.last);
-    countText.textContent = countMessage(n);
+    countText.textContent = countMessage(dataCount());
     updatePosition();
     for (const button of exportButtons) button.disabled = n === 0;
   }
@@ -557,18 +798,28 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
       positionText.textContent = '';
       return;
     }
+    if (active.row >= n) {
+      positionText.textContent = texts.total;
+      return;
+    }
+    const group = groupAt(active.row);
+    if (group) {
+      positionText.textContent = fill(texts.groupPosition, { label: group.label });
+      return;
+    }
     positionText.textContent = fill(totalKnown ? texts.position : texts.positionOpen, {
-      row: (active.row + 1).toLocaleString(locale),
-      total: n.toLocaleString(locale),
+      row: (rowOrdinal(active.row) + 1).toLocaleString(locale),
+      total: (items ? view.length : n).toLocaleString(locale),
     });
   }
 
   function rebuildRows(): void {
-    const had = root.contains(document.activeElement) && !editing;
+    const had = grid.contains(document.activeElement) && !editing;
     for (const node of rowEls.values()) node.remove();
     rowEls.clear();
     clampActive();
     render();
+    syncFoot();
     if (had) focusActive();
   }
 
@@ -636,11 +887,11 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
 
   // ---------- dados ----------
   function clampActive(): void {
-    const n = count();
+    const last = lastIndex();
     const cols = displays().length;
     active.col = Math.max(0, Math.min(active.col, cols - 1));
-    active.row = Math.max(-1, Math.min(active.row, n - 1));
-    if (n === 0) active.row = -1;
+    active.row = Math.max(-1, Math.min(active.row, last));
+    if (count() === 0) active.row = -1;
   }
 
   function currentQuery(page = 1): TableQuery {
@@ -657,11 +908,114 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
       reloadRemote();
       return;
     }
-    view = buildView(rows, shownColumns(), { sort, filters, search }, locale);
-    for (const [i, row] of view.entries()) idOf(row, i);
+    const keep = items || groupBy.length > 0 ? captureActive() : null;
+    computeLocal();
+    if (keep) restoreActive(keep);
     rebuildRows();
     syncSelection();
     if (announceCount) announce(countMessage(view.length));
+  }
+
+  function groupOptions(): GroupOptions {
+    return { locale, currency, sort, texts };
+  }
+
+  function buildItems(): void {
+    items =
+      groupBy.length > 0 && !remote
+        ? buildGroupedView(view, defs, groupBy, collapsed, groupOptions())
+        : null;
+    grid.setAttribute('role', items ? 'treegrid' : 'grid');
+  }
+
+  /** Filtro, busca, ordenação, agrupamento e totais (modo local). */
+  function computeLocal(): void {
+    view = buildView(rows, shownColumns(), { sort, filters, search }, locale);
+    for (const [i, row] of view.entries()) idOf(row, i);
+    localTotals = totalsOn() ? aggregateAll(defs, view) : null;
+    buildItems();
+  }
+
+  interface ActiveMark {
+    id?: string;
+    path?: string;
+    /** Grupos ancestrais, do mais próximo ao topo. */
+    chain: string[];
+    foot: boolean;
+  }
+
+  const ancestorsOf = (path: string): string[] => {
+    const parts = path.split(GROUP_SEP);
+    const out: string[] = [];
+    for (let n = parts.length - 1; n >= 1; n--) out.push(parts.slice(0, n).join(GROUP_SEP));
+    return out;
+  };
+
+  /**
+   * Linha que foi parar num grupo fechado (ex.: edição da coluna agrupada): a linha do grupo mais
+   * fundo que estiver visível no caminho dela; `-1` se nenhum.
+   */
+  function groupIndexOf(row: DataGridRow): number {
+    if (!items) return -1;
+    const parts: string[] = [];
+    for (const key of groupBy) {
+      const def = column(key);
+      if (!def) break;
+      const id = groupKey(def, row[key]);
+      parts.push(id === '' ? '\u0000' : id);
+    }
+    for (let n = parts.length; n >= 1; n--) {
+      const path = parts.slice(0, n).join(GROUP_SEP);
+      const at = items.findIndex((it) => it.kind === 'group' && it.path === path);
+      if (at >= 0) return at;
+    }
+    return -1;
+  }
+
+  function captureActive(): ActiveMark | null {
+    const r = active.row;
+    if (r < 0 || count() === 0) return null;
+    if (r >= count()) return { chain: [], foot: true };
+    const group = groupAt(r);
+    if (group) return { path: group.path, chain: ancestorsOf(group.path), foot: false };
+    const row = rowAt(r);
+    if (!row) return null;
+    const item = items?.[r];
+    let chain: string[] = [];
+    if (item?.kind === 'row') {
+      for (let k = r - 1; k >= 0; k--) {
+        const candidate = items?.[k];
+        if (candidate?.kind === 'group' && candidate.level === item.level - 1) {
+          chain = [candidate.path, ...ancestorsOf(candidate.path)];
+          break;
+        }
+      }
+    }
+    return { id: idOf(row), chain, foot: false };
+  }
+
+  /** A célula ativa acompanha a mesma linha ou grupo; se sumiu, vai ao grupo pai ou à linha mais próxima. */
+  function restoreActive(mark: ActiveMark): void {
+    if (mark.foot) {
+      active.row = Number.MAX_SAFE_INTEGER;
+      return;
+    }
+    const at = (test: (item: ViewItem) => boolean): number => (items ? items.findIndex(test) : -1);
+    let found = -1;
+    if (mark.id !== undefined) {
+      const id = mark.id;
+      found = items
+        ? at((it) => it.kind === 'row' && idOf(it.row) === id)
+        : view.findIndex((r) => idOf(r) === id);
+    } else if (mark.path !== undefined) {
+      const path = mark.path;
+      found = at((it) => it.kind === 'group' && it.path === path);
+    }
+    for (const path of mark.chain) {
+      if (found >= 0) break;
+      found = at((it) => it.kind === 'group' && it.path === path);
+    }
+    if (found >= 0) active.row = found;
   }
 
   async function requestJson(url: string, query: TableQuery, signal: AbortSignal) {
@@ -677,9 +1031,14 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
         (json as Record<string, unknown>).items ??
         []);
     const total = Array.isArray(json) ? undefined : (json as Record<string, unknown>).total;
+    const totals = Array.isArray(json) ? undefined : (json as Record<string, unknown>).totals;
     return {
       rows: list as DataGridRow[],
       total: typeof total === 'number' ? total : undefined,
+      totals:
+        totals && typeof totals === 'object' && !Array.isArray(totals)
+          ? (totals as Record<string, unknown>)
+          : undefined,
     };
   }
 
@@ -691,6 +1050,7 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     blocks = new Map();
     pending.clear();
     remoteTotal = null;
+    remoteTotals = null;
     totalKnown = true;
     failed = false;
     viewport.scrollTop = 0;
@@ -734,6 +1094,7 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
           ? base + result.rows.length
           : Math.max(base + result.rows.length + pageSize, remoteTotal ?? 0));
       result.rows.forEach((row, i) => idOf(row, base + i));
+      if (result.totals) remoteTotals = result.totals;
       // A linha de espera trocada pela real não pode levar o foco junto.
       let lostFocus = false;
       for (const [i, node] of [...rowEls]) {
@@ -745,6 +1106,7 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
       }
       clampActive();
       render();
+      syncFoot();
       if (lostFocus) focusActive();
       syncSelection();
       if (block === 0 && restoreRow >= 0) {
@@ -752,7 +1114,11 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
         restoreRow = -1;
         if (target < count()) moveTo(target, active.col, root.contains(document.activeElement));
       }
-      if (block === 0) announce(countMessage(count()));
+      if (block === 0) {
+        const say = pendingSay;
+        pendingSay = null;
+        announce(say ? say() : countMessage(count()));
+      }
       emit('load', { block, rows: result.rows.length, total: remoteTotal });
     } catch (error) {
       if (mine !== generation || destroyed) return;
@@ -786,7 +1152,7 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
       all.checked = loaded.length > 0 && picked === loaded.length;
       all.indeterminate = picked > 0 && picked < loaded.length;
     }
-    countText.textContent = countMessage(count());
+    countText.textContent = countMessage(dataCount());
   }
 
   function toggleRow(i: number): void {
@@ -815,7 +1181,7 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     emit('select-change', {
       selected: [...selection],
       count: visibleSelected(),
-      total: count(),
+      total: dataCount(),
     });
   }
 
@@ -840,11 +1206,302 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
       .join(' ');
   }
 
-  function applyFilters(next: Record<string, FilterValue>): void {
+  function applyFilters(next: Record<string, FilterValue>, say?: () => string): void {
     filters = next;
     buildHead();
+    syncChips();
     emit('filter', { filters: { ...filters }, search });
-    recompute();
+    if (!say) {
+      recompute();
+      return;
+    }
+    recompute(false);
+    if (remote) pendingSay = say;
+    else announce(say());
+  }
+
+  // ---------- chips dos filtros ativos ----------
+  function activeFilterKeys(): string[] {
+    return order.filter((key) => !isEmptyFilter(filters[key]) && !!column(key));
+  }
+
+  function syncChips(): void {
+    if (options.toolbar === false || options.filterChips === false) return;
+    const keys = activeFilterKeys();
+    if (keys.length === 0) {
+      filtersBar.remove();
+      return;
+    }
+    const list = el('ul');
+    for (const key of keys) {
+      const def = column(key) as DataGridColumn;
+      const item = el('li');
+      const chip = el('span', 'eds-chip');
+      chip.append(
+        document.createTextNode(
+          fill(texts.filterChip, {
+            column: def.label,
+            description: describeFilter(def, filters[key] as FilterValue, texts, locale),
+          }),
+        ),
+      );
+      const remove = el('button', 'eds-datagrid-chip-remove', {
+        type: 'button',
+        'data-key': key,
+        'aria-label': fill(texts.removeFilter, { column: def.label }),
+      });
+      remove.append(svg('eds-datagrid-chip-icon', [CLOSE_X]));
+      remove.addEventListener('click', () => removeChip(key));
+      chip.append(remove);
+      item.append(chip);
+      list.append(item);
+    }
+    const clearAll = el('button', 'eds-button eds-button-ghost eds-button-sm', { type: 'button' });
+    clearAll.textContent = texts.clearFilters;
+    clearAll.addEventListener('click', clearAllFilters);
+    filtersBar.replaceChildren(list, clearAll);
+    if (!filtersBar.isConnected) root.insertBefore(filtersBar, viewport);
+  }
+
+  function focusAfterChip(candidates: (string | null)[]): void {
+    for (const key of candidates) {
+      if (key === null) continue;
+      const target = filterButtonOf(key);
+      if (target) {
+        target.focus({ preventScroll: true });
+        return;
+      }
+    }
+    focusActive();
+  }
+
+  function removeChip(key: string): void {
+    const keys = activeFilterKeys();
+    const at = keys.indexOf(key);
+    const next = { ...filters };
+    delete next[key];
+    const def = column(key);
+    applyFilters(next, () =>
+      fill(texts.filterRemoved, { column: def?.label ?? key, rows: rowsText(dataCount()) }),
+    );
+    const neighbour = keys[at + 1] ?? keys[at - 1];
+    // Pela propriedade, não por seletor: a chave da coluna pode ter aspas ou barra invertida.
+    const button = neighbour
+      ? (Array.from(filtersBar.querySelectorAll<HTMLElement>('.eds-datagrid-chip-remove')).find(
+          (b) => b.dataset.key === neighbour,
+        ) ?? null)
+      : null;
+    if (button) button.focus({ preventScroll: true });
+    else focusAfterChip([key]);
+  }
+
+  function clearAllFilters(): void {
+    const keys = activeFilterKeys();
+    applyFilters({}, () => fill(texts.filtersCleared, { rows: rowsText(dataCount()) }));
+    focusAfterChip(keys);
+  }
+
+  // ---------- agrupamento ----------
+  const groupableColumns = (): DataGridColumn[] =>
+    order.map(column).filter((c): c is DataGridColumn => !!c && groupable(c));
+
+  function sanitizeGroupBy(keys: readonly string[]): string[] {
+    const out: string[] = [];
+    for (const key of keys) {
+      const def = column(key);
+      if (def && groupable(def) && !out.includes(key)) out.push(key);
+    }
+    if (out.length > MAX_GROUP_LEVELS) {
+      console.warn(`[efDS.ui] DataGrid: agrupamento limitado a ${MAX_GROUP_LEVELS} níveis.`);
+      out.length = MAX_GROUP_LEVELS;
+    }
+    return out;
+  }
+
+  function syncGroupButton(): void {
+    groupButton.hidden = remote || options.groupable === false || groupableColumns().length === 0;
+  }
+
+  const groupsText = (n: number): string =>
+    n === 0
+      ? texts.groupsCountNone
+      : n === 1
+        ? texts.groupsCountOne
+        : fill(texts.groupsCountMany, { count: n.toLocaleString(locale) });
+
+  function groupedMessage(): string {
+    if (groupBy.length === 0) return texts.ungrouped;
+    const names = groupBy.map((key) => column(key)?.label ?? key);
+    const joined =
+      typeof Intl.ListFormat === 'function'
+        ? new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(names)
+        : names.join(', ');
+    const top = items?.filter((it) => it.kind === 'group' && it.level === 1).length ?? 0;
+    return fill(texts.groupedBy, { columns: joined, groups: groupsText(top) });
+  }
+
+  /** Recalcula a lista plana mantendo a célula ativa; `say` anuncia depois. */
+  function regroup(say?: string): void {
+    const keep = items || groupBy.length > 0 ? captureActive() : null;
+    buildItems();
+    if (keep) restoreActive(keep);
+    rebuildRows();
+    if (say) announce(say);
+  }
+
+  function closeAllGroups(): void {
+    collapsed.clear();
+    for (const path of allGroupPaths(view, defs, groupBy, groupOptions())) collapsed.add(path);
+  }
+
+  /** `user`: veio do popover (anuncia e emite o evento); pela API fica quieto, como `setSort`. */
+  function setGroupByInternal(keys: readonly string[], user: boolean): void {
+    if (remote) {
+      if (keys.length > 0) {
+        console.warn('[efDS.ui] DataGrid: agrupamento só funciona no modo local.');
+      }
+      return;
+    }
+    const next = sanitizeGroupBy(keys);
+    if (next.join() === groupBy.join()) return;
+    const keep = captureActive();
+    groupBy = next;
+    collapsed.clear();
+    buildItems();
+    if (!groupsOpen && next.length > 0) {
+      closeAllGroups();
+      buildItems();
+    }
+    if (keep) restoreActive(keep);
+    rebuildRows();
+    if (user) {
+      announce(groupedMessage());
+      emit<DataGridGroupDetail>('group', { groupBy: [...groupBy] });
+    }
+  }
+
+  function toggleGroup(path: string): void {
+    const open = collapsed.has(path);
+    if (open) collapsed.delete(path);
+    else collapsed.add(path);
+    regroup();
+    const group = items?.find((it) => it.kind === 'group' && it.path === path);
+    if (group?.kind === 'group') {
+      announce(
+        open
+          ? fill(texts.groupOpened, { label: group.label, rows: rowsText(group.count) })
+          : fill(texts.groupClosed, { label: group.label }),
+      );
+    }
+    emit<DataGridGroupToggleDetail>('group-toggle', { path, expanded: open });
+  }
+
+  function setAllGroups(open: boolean): void {
+    if (groupBy.length === 0) return;
+    if (open) collapsed.clear();
+    else closeAllGroups();
+    regroup(open ? texts.allOpened : texts.allClosed);
+  }
+
+  function openGroupPop(): void {
+    if (!pop.hidden && popOwner === groupButton) {
+      closePop();
+      return;
+    }
+    openPop(groupButton, groupButton, texts.groupTitle, groupButton);
+    const form = el('form', 'eds-datagrid-pop-form', { novalidate: '' });
+    const title = el('p', 'eds-datagrid-pop-title');
+    title.textContent = texts.groupTitle;
+    form.append(title);
+    const selects: HTMLSelectElement[] = [];
+    const shapes: string[] = [];
+    for (let level = 0; level < MAX_GROUP_LEVELS; level++) {
+      const wrap = el('div', 'eds-datagrid-pop-field');
+      const id = `${uid}-group-${level + 1}`;
+      const label = el('label', 'eds-label', { for: id });
+      label.textContent = fill(texts.groupLevel, { level: level + 1 });
+      const select = el('select', 'eds-select eds-select-sm', { id });
+      wrap.append(label, select);
+      form.append(wrap);
+      selects.push(select);
+      shapes.push('');
+    }
+    const refresh = (): void => {
+      const chosen: string[] = [];
+      selects.forEach((select, i) => {
+        const blocked = i > 0 && !(selects[i - 1] as HTMLSelectElement).value;
+        const current = blocked ? '' : select.value;
+        const available = groupableColumns().filter((c) => !chosen.includes(c.key));
+        const shape = available.map((c) => c.key).join('|');
+        if (shape !== shapes[i]) {
+          shapes[i] = shape;
+          select.replaceChildren();
+          const none = el('option');
+          none.value = '';
+          none.textContent = texts.groupNone;
+          select.append(none);
+          for (const c of available) {
+            const option = el('option');
+            option.value = c.key;
+            option.textContent = c.label;
+            select.append(option);
+          }
+        }
+        select.value = available.some((c) => c.key === current) ? current : '';
+        select.disabled = blocked;
+        if (select.value) chosen.push(select.value);
+      });
+    };
+    groupBy.forEach((key, i) => {
+      const select = selects[i];
+      if (!select) return;
+      refresh();
+      select.value = key;
+    });
+    refresh();
+    for (const select of selects) select.addEventListener('change', refresh);
+    const bulk = el('div', 'eds-datagrid-pop-actions');
+    const expand = el('button', 'eds-button eds-button-ghost eds-button-sm', { type: 'button' });
+    expand.textContent = texts.expandAll;
+    const collapse = el('button', 'eds-button eds-button-ghost eds-button-sm', { type: 'button' });
+    collapse.textContent = texts.collapseAll;
+    const syncBulk = (): void => {
+      for (const b of [expand, collapse]) {
+        if (groupBy.length === 0) b.setAttribute('aria-disabled', 'true');
+        else b.removeAttribute('aria-disabled');
+      }
+    };
+    syncBulk();
+    expand.addEventListener('click', () => {
+      if (groupBy.length > 0) setAllGroups(true);
+    });
+    collapse.addEventListener('click', () => {
+      if (groupBy.length > 0) setAllGroups(false);
+    });
+    bulk.append(expand, collapse);
+    const buttons = el('div', 'eds-datagrid-pop-actions');
+    const apply = el('button', 'eds-button eds-button-primary eds-button-sm', { type: 'submit' });
+    apply.textContent = texts.apply;
+    const remove = el('button', 'eds-button eds-button-ghost eds-button-sm', { type: 'button' });
+    remove.textContent = texts.groupRemove;
+    buttons.append(apply, remove);
+    form.append(bulk, buttons);
+    const finish = (keys: string[]): void => {
+      closePop(false);
+      setGroupByInternal(keys, true);
+      groupButton.focus({ preventScroll: true });
+    };
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      finish(selects.map((s) => s.value).filter((v) => v !== ''));
+    });
+    remove.addEventListener('click', () => finish([]));
+    form.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target instanceof HTMLSelectElement) e.preventDefault();
+    });
+    pop.replaceChildren(form);
+    placePop(groupButton);
+    selects[0]?.focus();
   }
 
   // ---------- foco e teclado ----------
@@ -853,6 +1510,7 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
   }
 
   function ensureVisible(row: number): void {
+    if (row >= count()) row = count() - 1;
     if (row < 0) {
       viewport.scrollTop = 0;
       return;
@@ -861,14 +1519,14 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
   }
 
   function moveTo(row: number, col: number, focus = true): void {
-    const n = count();
+    const last = lastIndex();
     const cols = displays().length;
     if (cols === 0) return;
     active = {
-      row: Math.max(-1, Math.min(row, n - 1)),
+      row: Math.max(-1, Math.min(row, last)),
       col: Math.max(0, Math.min(col, cols - 1)),
     };
-    if (n === 0) active.row = -1;
+    if (count() === 0) active.row = -1;
     ensureVisible(active.row);
     render();
     if (focus) focusActive();
@@ -900,9 +1558,10 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     const rtl = rootDir() === 'rtl';
     const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
     const back = rtl ? 'ArrowRight' : 'ArrowLeft';
-    const n = count();
+    const n = lastIndex() + 1;
     const cols = displays().length;
     const d = displays()[col];
+    const groupRow = row >= 0 ? groupAt(row) : undefined;
     const mod = event.ctrlKey || event.metaKey;
     let handled = true;
 
@@ -938,6 +1597,7 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     else if (key === 'PageUp') moveTo(row - pageRows(), col);
     else if (key === 'a' && mod && selectable) toggleAllOn();
     else if (key === 'F2' && row >= 0) startEdit(row, col);
+    else if (groupRow && (key === 'Enter' || key === ' ')) toggleGroup(groupRow.path);
     else if (key === 'Enter' || key === ' ') {
       if (row === -1) {
         if (d?.kind === 'select') toggleAll();
@@ -1071,9 +1731,15 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     const col = Number(cell.dataset.col);
     const d = displays()[col];
     if (target.closest('.eds-datagrid-resizer')) return;
+    const clicked = row >= 0 ? groupAt(row) : undefined;
+    if (clicked) {
+      toggleGroup(clicked.path);
+      return;
+    }
     if (target instanceof HTMLInputElement && target.type === 'checkbox') return;
-    if (target.closest('.eds-datagrid-filter-btn') && d?.kind === 'data') {
-      openFilter(d.def, cell);
+    const filterButton = target.closest<HTMLElement>('.eds-datagrid-filter-btn');
+    if (filterButton && d?.kind === 'data') {
+      openFilter(d.def, cell, filterButton);
       return;
     }
     if (row === -1 && d?.kind === 'data' && d.def.sortable !== false) {
@@ -1251,69 +1917,413 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     placePop(anchor);
   }
 
-  function openFilter(def: DataGridColumn, cell: HTMLElement): void {
+  // ---------- filtro da coluna (operadores e E/OU) ----------
+  const rowsText = (n: number): string =>
+    n === 0
+      ? texts.rowsCountNone
+      : n === 1
+        ? texts.rowsCountOne
+        : fill(texts.rowsCountMany, { count: n.toLocaleString(locale) });
+
+  function filterButtonOf(key: string): HTMLElement | null {
+    const head = headCells.find((c) => c.dataset.key === key);
+    return head?.querySelector<HTMLElement>('.eds-datagrid-filter-btn') ?? null;
+  }
+
+  /** Um campo só com `value` vira o formato antigo do filtro (servidores que só o conhecem seguem valendo). */
+  function simplify(c: FilterCondition): FilterValue {
+    switch (c.op) {
+      case 'contains':
+        return c.value ?? '';
+      case 'in':
+        return c.values ?? [];
+      case 'gte':
+        return { gte: c.value ?? '' };
+      case 'lte':
+        return { lte: c.value ?? '' };
+      case 'between': {
+        const range: { gte?: string; lte?: string } = {};
+        if (c.value) range.gte = c.value;
+        if (c.value2) range.lte = c.value2;
+        return range;
+      }
+      default:
+        return c;
+    }
+  }
+
+  interface CondField {
+    wrap: HTMLElement;
+    input: HTMLInputElement;
+    label: HTMLElement;
+  }
+  interface CondUI {
+    node: HTMLElement;
+    op: HTMLSelectElement;
+    opLabel: HTMLElement;
+    opHint: HTMLElement;
+    opWrap: HTMLElement;
+    one: CondField;
+    from: CondField;
+    to: CondField;
+    list: HTMLFieldSetElement | null;
+    remove: HTMLButtonElement;
+  }
+
+  let condSerial = 0;
+
+  function openFilter(def: DataGridColumn, cell: HTMLElement, returnTo: HTMLElement = cell): void {
     if (def.filterable === false) return;
     active = { row: -1, col: Number(cell.dataset.col) };
     const ownerButton = cell.querySelector<HTMLElement>('.eds-datagrid-filter-btn') ?? cell;
-    openPop(cell, ownerButton, fill(texts.filterTitle, { column: def.label }), cell);
-    const current = filters[def.key];
-    const ranged = isNumeric(def.type) || def.type === 'date';
+    openPop(cell, ownerButton, fill(texts.filterTitle, { column: def.label }), returnTo);
+    const ops = operatorsFor(def);
+    const hasOptions = (def.options?.length ?? 0) > 0;
+    const numeric = isNumeric(def.type);
+    const isDate = def.type === 'date';
+    const isList = (op: string): boolean => op === 'in' || op === 'notIn';
+    const current = toConditions(filters[def.key]);
+    const initial = current.conditions.slice(0, 2);
+    // A interface mostra até 2; as demais (vindas de setFilters ou da URL) continuam valendo.
+    const extras = current.conditions.slice(2);
+    const initialLogic = current.logic;
     const form = el('form', 'eds-datagrid-pop-form', { novalidate: '' });
     const title = el('p', 'eds-datagrid-pop-title');
     title.textContent = fill(texts.filterTitle, { column: def.label });
     form.append(title);
-    const inputs: Record<string, HTMLInputElement> = {};
-    const field = (name: string, label: string, value: string): HTMLInputElement => {
-      const wrap = el('label', 'eds-datagrid-pop-field');
-      const text = el('span', 'eds-label');
-      text.textContent = label;
+    const conds: CondUI[] = [];
+
+    const field = (id: string, labelText: string): CondField => {
+      const wrap = el('div', 'eds-datagrid-pop-field');
+      const label = el('label', 'eds-label', { for: id });
+      label.textContent = labelText;
       const input = el('input', 'eds-input eds-input-sm', {
-        type: def.type === 'date' ? 'date' : 'text',
-        id: `${uid}-${name}`,
+        type: isDate ? 'date' : 'text',
+        id,
         autocomplete: 'off',
       });
-      if (isNumeric(def.type)) input.inputMode = 'decimal';
-      input.value = value;
-      wrap.append(text, input);
-      form.append(wrap);
-      inputs[name] = input;
-      return input;
+      if (numeric) input.inputMode = 'decimal';
+      wrap.append(label, input);
+      return { wrap, input, label };
     };
-    let first: HTMLInputElement;
-    if (ranged) {
-      const range =
-        current && typeof current === 'object' && !Array.isArray(current) ? current : {};
-      first = field('gte', texts.from, range.gte ?? '');
-      field('lte', texts.to, range.lte ?? '');
-    } else {
-      first = field('text', texts.contains, typeof current === 'string' ? current : '');
+
+    const makeCond = (seed: FilterCondition | null): CondUI => {
+      const n = ++condSerial;
+      const base = `${uid}-c${n}`;
+      const node = el('div', 'eds-datagrid-pop-condition', { role: 'group' });
+      const opWrap = el('div', 'eds-datagrid-pop-field');
+      const opLabel = el('label', 'eds-label', { for: `${base}-op` });
+      opLabel.append(document.createTextNode(texts.operator));
+      const opHint = el('span', 'eds-visually-hidden');
+      opLabel.append(opHint);
+      const op = el('select', 'eds-select eds-select-sm', { id: `${base}-op` });
+      const list = seed && !ops.includes(seed.op) ? [...ops, seed.op] : ops;
+      for (const name of list) {
+        const option = el('option');
+        option.value = name;
+        option.textContent = texts[`op_${name}` as keyof DataGridTexts];
+        op.append(option);
+      }
+      op.value = seed?.op ?? defaultOperator(def);
+      opWrap.append(opLabel, op);
+      const one = field(`${base}-v`, texts.value);
+      const from = field(`${base}-from`, texts.valueFrom);
+      const to = field(`${base}-to`, texts.valueTo);
+      let box: HTMLFieldSetElement | null = null;
+      if (hasOptions) {
+        box = el('fieldset', 'eds-datagrid-pop-field');
+        const legend = el('legend', 'eds-label');
+        legend.textContent = def.label;
+        box.append(legend);
+        for (const option of def.options ?? []) {
+          const label = el('label', 'eds-check');
+          const check = el('input', 'eds-checkbox', { type: 'checkbox' });
+          check.value = option.value;
+          check.checked = seed?.values?.includes(option.value) ?? false;
+          const text = el('span');
+          text.textContent = option.label;
+          label.append(check, text);
+          box.append(label);
+        }
+      }
+      const remove = el('button', 'eds-button eds-button-ghost eds-button-sm', { type: 'button' });
+      if (seed) {
+        one.input.value = seed.value ?? (!hasOptions ? (seed.values ?? []).join(', ') : '');
+        from.input.value = seed.value ?? '';
+        to.input.value = seed.value2 ?? '';
+      }
+      node.append(opWrap, one.wrap, from.wrap, to.wrap);
+      if (box) node.append(box);
+      const ui: CondUI = { node, op, opLabel, opHint, opWrap, one, from, to, list: box, remove };
+      showFor(ui);
+      let previous = op.value;
+      op.addEventListener('change', () => {
+        // O valor digitado acompanha o operador quando o tipo de campo continua o mesmo.
+        if (previous !== 'between' && op.value === 'between' && from.input.value === '') {
+          from.input.value = one.input.value;
+        } else if (previous === 'between' && op.value !== 'between' && one.input.value === '') {
+          one.input.value = from.input.value;
+        }
+        previous = op.value;
+        showFor(ui);
+      });
+      remove.addEventListener('click', () => removeCond(ui));
+      return ui;
+    };
+
+    function showFor(ui: CondUI): void {
+      const op = ui.op.value;
+      const listField = isList(op) && !hasOptions;
+      ui.one.wrap.hidden = !(needsValue(op as FilterOperator) || listField);
+      ui.from.wrap.hidden = op !== 'between';
+      ui.to.wrap.hidden = op !== 'between';
+      if (ui.list) ui.list.hidden = !isList(op);
     }
+
+    const logicSet = el('fieldset', 'eds-datagrid-pop-logic');
+    const legend = el('legend', 'eds-visually-hidden');
+    legend.textContent = texts.logic;
+    logicSet.append(legend);
+    const radios: Record<'and' | 'or', HTMLInputElement> = {
+      and: el('input', 'eds-radio', { type: 'radio', name: `${uid}-logic`, value: 'and' }),
+      or: el('input', 'eds-radio', { type: 'radio', name: `${uid}-logic`, value: 'or' }),
+    };
+    for (const kind of ['and', 'or'] as const) {
+      const label = el('label', 'eds-check');
+      const text = el('span');
+      text.textContent = texts[kind];
+      label.append(radios[kind], text);
+      logicSet.append(label);
+    }
+    radios[initialLogic].checked = true;
+
+    const addButton = el(
+      'button',
+      'eds-button eds-button-ghost eds-button-sm eds-datagrid-pop-add',
+      {
+        type: 'button',
+      },
+    );
+    addButton.textContent = texts.addCondition;
     const buttons = el('div', 'eds-datagrid-pop-actions');
     const apply = el('button', 'eds-button eds-button-primary eds-button-sm', { type: 'submit' });
     apply.textContent = texts.apply;
     const clear = el('button', 'eds-button eds-button-ghost eds-button-sm', { type: 'button' });
     clear.textContent = texts.clear;
     buttons.append(apply, clear);
-    form.append(buttons);
-    pop.replaceChildren(form);
-    const commit = (cleared: boolean) => {
+
+    function relabel(): void {
+      const two = conds.length === 2;
+      conds.forEach((ui, i) => {
+        ui.node.setAttribute('aria-label', fill(texts.condition, { n: i + 1 }));
+        ui.opHint.textContent = two && i === 1 ? `, ${fill(texts.condition, { n: 2 })}` : '';
+        ui.remove.textContent = fill(texts.removeCondition, { n: i + 1 });
+        if (two) ui.node.append(ui.remove);
+        else ui.remove.remove();
+      });
+    }
+
+    function addCond(): void {
+      if (conds.length >= 2) return;
+      const ui = makeCond(null);
+      conds.push(ui);
+      conds[0]?.node.after(logicSet);
+      logicSet.after(ui.node);
+      addButton.remove();
+      relabel();
+      announce(fill(texts.conditionAdded, { n: 2 }));
+      ui.op.focus();
+    }
+
+    function removeCond(ui: CondUI): void {
+      const at = conds.indexOf(ui);
+      if (at < 0 || conds.length < 2) return;
+      conds.splice(at, 1);
+      ui.node.remove();
+      logicSet.remove();
+      buttons.before(addButton);
+      relabel();
+      announce(texts.conditionRemoved);
+      clearErrors();
+      if (at === 1) addButton.focus();
+      else conds[0]?.op.focus();
+    }
+
+    function clearErrors(): void {
+      for (const error of form.querySelectorAll('p.eds-error')) error.remove();
+      for (const node of form.querySelectorAll('[aria-invalid]')) {
+        node.removeAttribute('aria-invalid');
+        node.removeAttribute('aria-describedby');
+      }
+    }
+
+    let errorSerial = 0;
+    function fail(target: HTMLElement, host: HTMLElement, message: string, n: number): void {
+      const error = el('p', 'eds-error', { id: `${uid}-err${++errorSerial}` });
+      error.textContent = conds.length > 1 ? fill(texts.conditionError, { n, message }) : message;
+      host.append(error);
+      target.setAttribute('aria-invalid', 'true');
+      target.setAttribute('aria-describedby', error.id);
+    }
+
+    const stamp = (text: string): number | null => parseNumber(text) ?? parseDate(text);
+
+    /** Lê e valida uma condição; `blank` = sem valor; `bad` = primeiro campo com erro. */
+    function readCond(
+      ui: CondUI,
+      n: number,
+    ): { cond: FilterCondition | null; bad: HTMLElement | null } {
+      const op = ui.op.value as FilterOperator;
+      if (op === 'empty' || op === 'notEmpty') return { cond: { op }, bad: null };
+      let bad: HTMLElement | null = null;
+      const typed = (f: CondField, optional: boolean): string | null => {
+        const raw = f.input.value.trim();
+        if (raw === '') {
+          if (isDate && f.input.validity.badInput) {
+            fail(f.input, f.wrap, texts.invalidDate, n);
+            bad ??= f.input;
+          }
+          return optional ? '' : null;
+        }
+        if (numeric) {
+          const value = parseNumber(raw);
+          if (value === null) {
+            fail(f.input, f.wrap, texts.invalidNumber, n);
+            bad ??= f.input;
+            return null;
+          }
+          return String(value);
+        }
+        return raw;
+      };
+      if (op === 'between') {
+        const low = typed(ui.from, true);
+        const high = typed(ui.to, true);
+        if (bad) return { cond: null, bad };
+        if (!low && !high) return conds.length > 1 ? needValue(ui, n) : { cond: null, bad: null };
+        if (!low || !high) {
+          const missing = !low ? ui.from : ui.to;
+          fail(missing.input, missing.wrap, texts.needBothLimits, n);
+          return { cond: null, bad: missing.input };
+        }
+        const a = stamp(low);
+        const b = stamp(high);
+        if (a !== null && b !== null && a > b) {
+          fail(ui.to.input, ui.to.wrap, texts.limitsInverted, n);
+          return { cond: null, bad: ui.to.input };
+        }
+        return { cond: { op, value: low, value2: high }, bad: null };
+      }
+      if (isList(op)) {
+        const values = hasOptions
+          ? Array.from(
+              ui.list?.querySelectorAll<HTMLInputElement>('input:checked') ?? [],
+              (c) => c.value,
+            )
+          : ui.one.input.value
+              .split(',')
+              .map((v) => v.trim())
+              .filter((v) => v !== '');
+        if (values.length === 0)
+          return conds.length > 1 ? needValue(ui, n) : { cond: null, bad: null };
+        return { cond: { op, values }, bad: null };
+      }
+      const value = typed(ui.one, true);
+      if (bad) return { cond: null, bad };
+      if (!value) return conds.length > 1 ? needValue(ui, n) : { cond: null, bad: null };
+      return { cond: { op, value }, bad: null };
+    }
+
+    function needValue(
+      ui: CondUI,
+      n: number,
+    ): { cond: FilterCondition | null; bad: HTMLElement | null } {
+      const op = ui.op.value;
+      const target = op === 'between' ? ui.from : isList(op) && hasOptions ? null : ui.one;
+      const input = target?.input ?? ui.list?.querySelector<HTMLInputElement>('input') ?? ui.op;
+      fail(input, target?.wrap ?? ui.list ?? ui.opWrap, texts.needValue, n);
+      return { cond: null, bad: input };
+    }
+
+    const commit = (cleared: boolean): void => {
+      clearErrors();
+      const had = !isEmptyFilter(filters[def.key]);
       const next = { ...filters };
-      const value: FilterValue = ranged
-        ? { gte: inputs.gte?.value ?? '', lte: inputs.lte?.value ?? '' }
-        : (inputs.text?.value ?? '');
-      if (cleared || isBlank(value)) delete next[def.key];
+      let value: FilterValue | null = null;
+      if (!cleared) {
+        const results = conds.map((ui, i) => readCond(ui, i + 1));
+        const bad = results.find((r) => r.bad)?.bad;
+        if (bad) {
+          const already = document.activeElement === bad;
+          bad.focus();
+          // Foco já no campo: o leitor não relê a descrição nova, então a fala leva o erro.
+          const message = form.querySelector(`#${bad.getAttribute('aria-describedby') ?? ''}`);
+          if (already && message?.textContent) announce(message.textContent);
+          return;
+        }
+        const list = results.map((r) => r.cond).filter((c): c is FilterCondition => c !== null);
+        if (list.length > 0) list.push(...extras);
+        if (list.length === 1 && conds.length === 1) value = simplify(list[0] as FilterCondition);
+        else if (list.length > 1) {
+          value = { logic: radios.or.checked ? 'or' : 'and', conditions: list };
+        }
+      }
+      if (value === null || isEmptyFilter(value)) delete next[def.key];
       else next[def.key] = value;
       closePop(false);
-      applyFilters(next);
-      focusActive();
+      const final = next[def.key];
+      const say =
+        final !== undefined
+          ? () =>
+              fill(texts.filterApplied, {
+                column: def.label,
+                description: describeFilter(def, final, texts, locale),
+                rows: rowsText(dataCount()),
+              })
+          : had
+            ? () => fill(texts.filterRemoved, { column: def.label, rows: rowsText(dataCount()) })
+            : undefined;
+      applyFilters(next, say);
+      (filterButtonOf(def.key) ?? cellAt(active.row, active.col))?.focus({ preventScroll: true });
     };
+
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       commit(false);
     });
+    form.addEventListener('keydown', (e) => {
+      const target = e.target;
+      if (
+        e.key === 'Enter' &&
+        (target instanceof HTMLSelectElement ||
+          (target instanceof HTMLInputElement &&
+            (target.type === 'checkbox' || target.type === 'radio')))
+      ) {
+        e.preventDefault();
+      }
+    });
     clear.addEventListener('click', () => commit(true));
+    addButton.addEventListener('click', addCond);
+
+    const seeds: (FilterCondition | null)[] = initial.length > 0 ? initial : [null];
+    for (const seed of seeds) conds.push(makeCond(seed));
+    form.append(conds[0]?.node as HTMLElement);
+    if (conds.length === 2) {
+      form.append(logicSet, (conds[1] as CondUI).node);
+    } else form.append(addButton);
+    if (extras.length > 0) {
+      const note = el('p', 'eds-datagrid-pop-note');
+      note.textContent =
+        extras.length === 1
+          ? texts.hiddenConditionsOne
+          : fill(texts.hiddenConditionsMany, { count: extras.length });
+      form.append(note);
+    }
+    form.append(buttons);
+    relabel();
+    pop.replaceChildren(form);
     placePop(cell);
-    first.focus();
+    conds[0]?.op.focus();
   }
 
   function openColumns(): void {
@@ -1365,6 +2375,7 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     closePop(false);
   };
   colsButton.addEventListener('click', openColumns);
+  groupButton.addEventListener('click', openGroupPop);
   searchInput.addEventListener('input', () => {
     clearTimeout(searchTimer);
     searchTimer = window.setTimeout(
@@ -1492,8 +2503,11 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     }
     const at = rows.indexOf(row);
     if (at >= 0) rows[at] = copy;
-    view = buildView(rows, shownColumns(), { sort, filters, search }, locale);
-    const moved = view.indexOf(copy);
+    computeLocal();
+    let moved = items
+      ? items.findIndex((it) => it.kind === 'row' && it.row === copy)
+      : view.indexOf(copy);
+    if (moved < 0 && items) moved = groupIndexOf(copy);
     if (moved >= 0) active.row = moved;
     rebuildRows();
   }
@@ -1504,14 +2518,34 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     // inteiro entra estático só pelas regras de dados, então o carregamento sob demanda vale no ESM.
     const { exportFile } = await FORMAT_LOADERS[format]();
     const cols = shownColumns();
+    const totals = remote ? remoteTotals : localTotals;
+    const loaded = loadedRows();
+    // Remoto: o total do servidor é de toda a consulta; só entra se o arquivo tiver todas as linhas.
+    const complete = !remote || (totalKnown && loaded.length === remoteTotal);
+    const totalRow: Record<string, unknown> | null =
+      format !== 'json' && options.exportTotals !== false && totals && hasFoot() && complete
+        ? (() => {
+            const out: Record<string, unknown> = {};
+            let first = true;
+            for (const c of cols) {
+              const value = totals[c.key] ?? null;
+              if (c.aggregate) out[c.key] = c.aggregateFormat ? c.aggregateFormat(value) : value;
+              else if (first) out[c.key] = texts.total;
+              first = false;
+            }
+            return out;
+          })()
+        : null;
     const name = exportFile(
       {
         columns: cols.map((c) => ({ key: c.key, label: c.label, type: c.type })),
-        rows: loadedRows().map((r) => {
-          const out: Record<string, unknown> = {};
-          for (const c of cols) out[c.key] = c.format ? c.format(r[c.key], r) : r[c.key];
-          return out;
-        }),
+        rows: loaded
+          .map((r) => {
+            const out: Record<string, unknown> = {};
+            for (const c of cols) out[c.key] = c.format ? c.format(r[c.key], r) : r[c.key];
+            return out;
+          })
+          .concat(totalRow ? [totalRow] : []),
       },
       { ...options.exportOptions, ...extra },
     );
@@ -1554,10 +2588,22 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
 
   setDefs(options.columns);
   if (options.data) setRows(options.data);
+  if (remote && (options.groupBy?.length ?? 0) > 0) {
+    console.warn('[efDS.ui] DataGrid: agrupamento só funciona no modo local.');
+  }
+  if (!remote) groupBy = sanitizeGroupBy(options.groupBy ?? []);
+  syncGroupButton();
   measure();
   buildHead();
+  syncChips();
   if (remote) reloadRemote();
-  else recompute(false);
+  else {
+    recompute(false);
+    if (!groupsOpen && groupBy.length > 0) {
+      closeAllGroups();
+      regroup();
+    }
+  }
   clampActive();
   updateTabStops();
 
@@ -1570,7 +2616,10 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     setColumns(next) {
       setDefs(next);
       sort = sort.filter((c) => !!column(c.key));
+      groupBy = sanitizeGroupBy(groupBy);
+      syncGroupButton();
       buildHead();
+      syncChips();
       recompute(false);
     },
     refresh,
@@ -1582,7 +2631,17 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
     setFilters(next) {
       filters = { ...next };
       buildHead();
+      syncChips();
       recompute(false);
+    },
+    setGroupBy(keys) {
+      setGroupByInternal(keys, false);
+    },
+    expandAll() {
+      setAllGroups(true);
+    },
+    collapseAll() {
+      setAllGroups(false);
     },
     setSearch(text) {
       search = text;
@@ -1601,9 +2660,11 @@ export function createDataGrid(root: HTMLElement, options: DataGridOptions): Dat
         filters: { ...filters },
         search,
         selection: [...selection],
-        total: count(),
+        total: dataCount(),
         columns: shownColumns().map((c) => c.key),
         widths: Object.fromEntries(shownColumns().map((c) => [c.key, widthOf(c)])),
+        groupBy: [...groupBy],
+        collapsed: [...collapsed],
       };
     },
     scrollToRow(index) {

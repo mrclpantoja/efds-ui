@@ -3,7 +3,8 @@
  * dentro do elemento (`{ "columns": [...], "rows": [...] }`) ou, no modo remoto, `data-eds-source`
  * traz a URL e o JSON só as colunas. Atributos: `data-eds-label`, `-selectable`, `-row-id`,
  * `-page-size`, `-export` (formatos separados por vírgula), `-preferences` (chave do localStorage),
- * `-toolbar="false"`.
+ * `-toolbar="false"`, `-group-by` (colunas separadas por vírgula), `-groups-collapsed`, `-groupable`,
+ * `-totals`, `-export-totals`, `-filter-chips`.
  */
 import { createDataGrid } from './grid';
 import type { DataGrid, DataGridColumn, DataGridOptions, DataGridRow } from './types';
@@ -45,6 +46,10 @@ export function initDataGrid(el: HTMLElement, overrides: Partial<DataGridOptions
     .filter((f): f is 'csv' | 'json' | 'xlsx' | 'pdf' =>
       ['csv', 'json', 'xlsx', 'pdf'].includes(f),
     );
+  const groupBy = (el.getAttribute('data-eds-group-by') ?? '')
+    .split(',')
+    .map((k) => k.trim())
+    .filter((k) => k !== '');
   const options: DataGridOptions = {
     columns: payload.columns ?? [],
     data: source ? undefined : (payload.rows ?? []),
@@ -56,6 +61,12 @@ export function initDataGrid(el: HTMLElement, overrides: Partial<DataGridOptions
     toolbar: flag(el, 'data-eds-toolbar', true),
     exportFormats: formats.length > 0 ? formats : undefined,
     preferencesKey: el.getAttribute('data-eds-preferences') ?? undefined,
+    groupBy: groupBy.length > 0 ? groupBy : undefined,
+    groupsExpanded: !flag(el, 'data-eds-groups-collapsed', false),
+    groupable: flag(el, 'data-eds-groupable', true),
+    totals: flag(el, 'data-eds-totals', true),
+    exportTotals: flag(el, 'data-eds-export-totals', true),
+    filterChips: flag(el, 'data-eds-filter-chips', true),
     ...overrides,
   };
   const grid = createDataGrid(el, options);

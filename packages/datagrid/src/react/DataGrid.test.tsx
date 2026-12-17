@@ -162,3 +162,77 @@ describe('<DataGrid> copiar, posição e rótulo', () => {
     expect(container.querySelector('.eds-datagrid-position')).toBeNull();
   });
 });
+
+describe('<DataGrid> agrupamento, totais e filtros', () => {
+  const grouped: DataGridColumn[] = [
+    { key: 'faixa', label: 'Faixa' },
+    { key: 'valor', label: 'Valor', type: 'number', aggregate: 'sum' },
+  ];
+  const data = Array.from({ length: 6 }, (_, i) => ({
+    id: i + 1,
+    faixa: i % 2 === 0 ? 'A' : 'B',
+    valor: i + 1,
+  }));
+
+  it('groupBy controlado: aplica, reage ao popover e avisa onGroupByChange', () => {
+    const seen: string[][] = [];
+    function Host() {
+      const [groupBy, setGroupBy] = useState<string[]>(['faixa']);
+      return (
+        <>
+          <button onClick={() => setGroupBy([])}>limpar</button>
+          <DataGrid
+            columns={grouped}
+            rows={data}
+            groupBy={groupBy}
+            onGroupByChange={(g) => {
+              seen.push(g);
+              setGroupBy(g);
+            }}
+          />
+        </>
+      );
+    }
+    const { container, getByText } = render(<Host />);
+    expect(container.querySelector('[role="treegrid"]')).not.toBeNull();
+    expect(container.querySelectorAll('.eds-datagrid-group')).toHaveLength(2);
+    act(() => getByText('limpar').click());
+    expect(container.querySelector('[role="grid"]')).not.toBeNull();
+    expect(container.querySelector('.eds-datagrid-group')).toBeNull();
+    act(() => {
+      (container.querySelector('.eds-datagrid-group-btn') as HTMLButtonElement).click();
+    });
+    const select = container.querySelector('.eds-datagrid-pop select') as HTMLSelectElement;
+    act(() => {
+      select.value = 'faixa';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      container
+        .querySelector('.eds-datagrid-pop form')
+        ?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    });
+    expect(seen).toEqual([['faixa']]);
+    expect(container.querySelector('[role="treegrid"]')).not.toBeNull();
+  });
+
+  it('groupsExpanded, totals e filterChips chegam ao núcleo', () => {
+    const { container } = render(
+      <DataGrid
+        columns={grouped}
+        rows={data}
+        groupBy={['faixa']}
+        groupsExpanded={false}
+        totals={false}
+        filterChips={false}
+        filters={{ valor: { op: 'gt', value: '2' } }}
+      />,
+    );
+    expect(container.querySelectorAll('.eds-datagrid-body [role="row"]')).toHaveLength(2);
+    expect(container.querySelector('.eds-datagrid-foot')).toBeNull();
+    expect(container.querySelector('.eds-datagrid-filters')).toBeNull();
+  });
+
+  it('mostra a linha de total por padrão', () => {
+    const { container } = render(<DataGrid columns={grouped} rows={data} />);
+    expect(container.querySelector('.eds-datagrid-foot')?.textContent).toContain('21');
+  });
+});

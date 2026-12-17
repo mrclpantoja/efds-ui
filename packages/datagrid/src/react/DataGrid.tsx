@@ -43,6 +43,19 @@ export interface DataGridProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onC
   currency?: string;
   preferencesKey?: string;
   texts?: Partial<DataGridTexts>;
+  /** Agrupamento (até 3 colunas, só no modo local); controlado quando vem com `onGroupByChange`. */
+  groupBy?: string[];
+  onGroupByChange?: (groupBy: string[]) => void;
+  /** Estado inicial dos grupos (padrão `true`). */
+  groupsExpanded?: boolean;
+  /** Botão "Agrupar" na barra (padrão: aparece se alguma coluna for agrupável). */
+  groupable?: boolean;
+  /** Linha de total geral (padrão: aparece se alguma coluna tiver `aggregate`). */
+  totals?: boolean;
+  /** Acrescenta a linha de total ao CSV, XLSX e PDF (padrão `true`). */
+  exportTotals?: boolean;
+  /** Chips dos filtros ativos (padrão `true`). */
+  filterChips?: boolean;
   /** Ordenação controlada. */
   sort?: SortCriterion[];
   onSortChange?: (sort: SortCriterion[]) => void;
@@ -88,6 +101,13 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     currency,
     preferencesKey,
     texts,
+    groupBy,
+    onGroupByChange,
+    groupsExpanded,
+    groupable,
+    totals,
+    exportTotals,
+    filterChips,
     sort,
     onSortChange,
     filters,
@@ -111,6 +131,7 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     rows,
     sort,
     filters,
+    groupBy,
     selectedIds,
     texts,
     exportFormats,
@@ -120,6 +141,7 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     handlers: {
       onSortChange,
       onFiltersChange,
+      onGroupByChange,
       onSelectedIdsChange,
       onCellEdit,
       onBeforeCopy,
@@ -133,6 +155,7 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     rows,
     sort,
     filters,
+    groupBy,
     selectedIds,
     texts,
     exportFormats,
@@ -142,6 +165,7 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     handlers: {
       onSortChange,
       onFiltersChange,
+      onGroupByChange,
       onSelectedIdsChange,
       onCellEdit,
       onBeforeCopy,
@@ -178,6 +202,12 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
       currency,
       preferencesKey,
       texts: now.texts,
+      groupBy: now.groupBy,
+      groupsExpanded,
+      groupable,
+      totals,
+      exportTotals,
+      filterChips,
     });
     grid.current = instance;
     if (now.sort) instance.setSort(now.sort);
@@ -196,6 +226,10 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
           const d = detail<{ filters: Record<string, FilterValue>; search: string }>(e);
           latest.current.handlers.onFiltersChange?.(d.filters, d.search);
         },
+      ],
+      [
+        'eds:datagrid-group',
+        (e) => latest.current.handlers.onGroupByChange?.(detail<{ groupBy: string[] }>(e).groupBy),
       ],
       [
         'eds:datagrid-select-change',
@@ -251,6 +285,11 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     locale,
     currency,
     preferencesKey,
+    groupsExpanded,
+    groupable,
+    totals,
+    exportTotals,
+    filterChips,
   ]);
 
   // Sincronização das props de dados, na ordem: colunas, linhas, estado controlado.
@@ -283,6 +322,13 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
       current.setFilters(filters);
     }
   }, [filters]);
+
+  useEffect(() => {
+    const current = grid.current;
+    if (current && groupBy && !sameJson(current.getState().groupBy, groupBy)) {
+      current.setGroupBy(groupBy);
+    }
+  }, [groupBy]);
 
   useEffect(() => {
     const current = grid.current;

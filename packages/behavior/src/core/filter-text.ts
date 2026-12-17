@@ -1,5 +1,11 @@
-import { defaultCurrency, format, getLocale, getMessages } from './config';
-import { parseDate, parseNumber, type FilterValue } from './data';
+import { defaultCurrency, format, getLocale, getMessages, type Messages } from './config';
+import {
+  isFilterCondition,
+  isFilterConditions,
+  parseDate,
+  parseNumber,
+  type FilterValue,
+} from './data';
 
 /** Tipo da coluna para exibir o valor do filtro (os mesmos de `th[data-type]` do exportador). */
 export type FilterTextType = 'text' | 'select' | 'number' | 'currency' | 'percent' | 'date';
@@ -25,6 +31,11 @@ export function describeColumnFilter(
   const m = getMessages();
   if (typeof filter === 'string') return filter;
   if (Array.isArray(filter)) return filter.join(', ');
+  // Operadores e E/OU (filtro do DataGrid ou vindo da URL): a Table só descreve, não edita.
+  if (isFilterConditions(filter))
+    return filter.conditions
+      .map((c) => describeColumnFilter(c, options))
+      .join(` ${filter.logic === 'or' ? m.filterJoinOr : m.filterJoinAnd} `);
   const { type } = options;
   const locale = options.locale ?? getLocale();
   const currency = options.currency ?? defaultCurrency(locale);
@@ -50,6 +61,18 @@ export function describeColumnFilter(
     ).format(n);
     return type === 'percent' ? `${text}%` : text;
   };
+  if (isFilterCondition(filter)) {
+    const { op } = filter;
+    const name = m[`filterOp${op.charAt(0).toUpperCase()}${op.slice(1)}` as keyof Messages] as
+      string | undefined;
+    if (op === 'between') {
+      return format(m.filterChipRange, { min: show(filter.value), max: show(filter.value2) });
+    }
+    if (op === 'empty' || op === 'notEmpty') return name ?? op;
+    const shown =
+      op === 'in' || op === 'notIn' ? (filter.values ?? []).join(', ') : show(filter.value);
+    return `${name ?? op} ${shown}`;
+  }
   if (filter.gte && filter.lte)
     return format(m.filterChipRange, { min: show(filter.gte), max: show(filter.lte) });
   if (filter.gte) return format(m.filterChipGte, { min: show(filter.gte) });

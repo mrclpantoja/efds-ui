@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `@efds-ui/core`, `@efds-ui/themes`, `@efds-ui/react`, `@efds-ui/icons`, `@efds-ui/behavior`, `@efds-ui/editor`, `@efds-ui/charts`, `@efds-ui/datagrid` e `@efds-ui/vue`.
 
+## Não publicado
+
+### Novidades
+
+- **DataGrid: filtros com operadores**. Cada coluna oferece os operadores do seu tipo: texto (contém, não contém, é igual a, é diferente de, começa com, termina com), número e data (igual, diferente, maior, maior ou igual, menor, menor ou igual, entre), lista (é um de, não é nenhum de) e, em todos, está vazio e não está vazio. O popover aceita até duas condições por coluna, ligadas por "Todas (E)" ou "Qualquer (OU)", e mostra o erro no próprio campo. Os filtros ativos aparecem como etiquetas abaixo da barra, com "Limpar filtros" (`filterChips`). A restrição de operadores por coluna é `filterOperators`.
+- **Behavior: modelo de filtro ampliado**. `FilterValue` ganhou `FilterCondition` e `FilterConditions`, válidos em `matchColumnFilter`, `parseTableQuery` e `toTableSearchParams` (`filter[x][gt]=`, `[between]=a,b`, `[in]=a,b`, `[empty]=1`, `[logic]=or` com `[0][op]`). As formas antigas não mudam e serializam como antes. Também ganhou `describeFilter`. O chip de filtro da Table descreve esses operadores em português ("maior que 100", "começa com Jo ou contém ana"), com textos novos `filterOp*` e `filterJoinAnd`/`filterJoinOr` em `configure({ messages })`. Na lista da URL, `%` e vírgula do próprio valor saem escapados (`%25`, `%2C`).
+- **DataGrid: agrupamento** até 3 níveis, só no modo local. Configura-se por `groupBy`, pelo botão "Agrupar" ou por `data-eds-group-by`, com `groupsExpanded`. Com grupos, a grade vira `treegrid`; Enter e Espaço abrem e fecham o grupo. API: `setGroupBy`, `expandAll`, `collapseAll`. Eventos: `eds:datagrid-group` e `eds:datagrid-group-toggle`.
+- **DataGrid: totais**. A coluna ganhou `aggregate`: `sum`, `avg`, `min`, `max`, `count` ou uma função própria. Os subtotais aparecem na linha de cada grupo e o total geral numa linha fixa no rodapé (`totals`), calculados sobre a vista filtrada. No modo remoto, o total vem do servidor em `totals`. O CSV, o XLSX e o PDF exportados levam a linha de total (`exportTotals`; no remoto, só quando todas as linhas estão carregadas). O texto do total vem de `aggregateFormat` ou do `type` da coluna, nunca do `format` (que recebe a linha inteira).
+
 ## 1.5.1 (17/12/2026)
 
 Correções, sem quebra de API.

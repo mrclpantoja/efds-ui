@@ -35,4 +35,36 @@ describe('data-eds-datagrid', () => {
     getDataGrid(el)?.destroy();
     expect(el.querySelector('script[type="application/json"]')).not.toBeNull();
   });
+
+  it('liga agrupamento, totais e chips por atributos; colunas trazem aggregate e filterOperators', () => {
+    document.body.innerHTML = `
+<div data-eds-datagrid data-eds-group-by="faixa, nada" data-eds-groups-collapsed data-eds-filter-chips="false">
+  <script type="application/json">
+    {"columns":[{"key":"faixa","label":"Faixa"},
+      {"key":"valor","label":"Valor","type":"number","aggregate":"sum","filterOperators":["gt","lt"]}],
+     "rows":[{"faixa":"A","valor":1},{"faixa":"B","valor":2},{"faixa":"A","valor":4}]}
+  </script>
+</div>`;
+    const [grid] = initDataGrids();
+    const el = document.querySelector('[data-eds-datagrid]') as HTMLElement;
+    expect(grid?.getState().groupBy).toEqual(['faixa']);
+    expect(el.querySelector('[role="treegrid"]')).not.toBeNull();
+    expect(el.querySelectorAll('.eds-datagrid-body [role="row"]')).toHaveLength(2);
+    expect(el.querySelector('.eds-datagrid-foot')?.textContent).toContain('7');
+    grid?.setFilters({ valor: { op: 'gt', value: '1' } });
+    expect(el.querySelector('.eds-datagrid-filters')).toBeNull();
+  });
+
+  it('flags desligam com "false": totais, exportação de totais e botão Agrupar', () => {
+    document.body.innerHTML = `
+<div data-eds-datagrid data-eds-totals="false" data-eds-groupable="false" data-eds-export-totals="false">
+  <script type="application/json">
+    {"columns":[{"key":"a","label":"A","aggregate":"count"}],"rows":[{"a":"x"}]}
+  </script>
+</div>`;
+    initDataGrids();
+    const el = document.querySelector('[data-eds-datagrid]') as HTMLElement;
+    expect(el.querySelector('.eds-datagrid-foot')).toBeNull();
+    expect(el.querySelector<HTMLElement>('.eds-datagrid-group-btn')?.hidden).toBe(true);
+  });
 });

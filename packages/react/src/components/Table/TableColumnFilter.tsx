@@ -8,10 +8,12 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  asFilterRange,
   formatMessage as format,
   getMessages,
   isEmptyFilter,
   parseNumber,
+  type FilterRange,
   type FilterValue,
 } from '@efds-ui/behavior/export';
 import { Glyph } from '../../internal/Glyph';
@@ -26,6 +28,9 @@ export interface TableColumnFilterOption {
 }
 
 export type { FilterValue };
+
+/** Valores que o filtro da coluna da Table edita (operadores e E/OU são do DataGrid). */
+export type TableColumnFilterValue = string | string[] | FilterRange;
 
 export interface TableColumnFilterTexts {
   /** Nome do botão (oculto): "Filtrar {coluna}". */
@@ -66,7 +71,7 @@ export interface TableColumnFilterProps {
   /** Filtro aplicado (`null`/vazio = sem filtro). `select` usa `string[]`. */
   value: FilterValue | null | undefined;
   /** Chamado ao aplicar (valor) ou limpar (`null`). Não filtra a cada tecla. */
-  onValueChange: (value: FilterValue | null) => void;
+  onValueChange: (value: TableColumnFilterValue | null) => void;
   /** Opções do `select`. */
   options?: readonly TableColumnFilterOption[];
   /** `select` com várias opções (caixas de seleção). */
@@ -108,8 +113,8 @@ export const TableColumnFilter = forwardRef<HTMLDivElement, TableColumnFilterPro
     const fromValue = () => ({
       text: typeof value === 'string' ? value : '',
       list: Array.isArray(value) ? value : [],
-      min: value && typeof value === 'object' && !Array.isArray(value) ? (value.gte ?? '') : '',
-      max: value && typeof value === 'object' && !Array.isArray(value) ? (value.lte ?? '') : '',
+      min: asFilterRange(value)?.gte ?? '',
+      max: asFilterRange(value)?.lte ?? '',
     });
     const [draft, setDraft] = useState(fromValue);
     const sync = useRef(() => undefined as void);
@@ -136,7 +141,7 @@ export const TableColumnFilter = forwardRef<HTMLDivElement, TableColumnFilterPro
 
     const submit = (event: FormEvent) => {
       event.preventDefault();
-      let next: FilterValue | null = null;
+      let next: TableColumnFilterValue | null = null;
       if (type === 'text') next = draft.text.trim() === '' ? null : draft.text.trim();
       else if (type === 'select') next = draft.list.length === 0 ? null : draft.list;
       else {

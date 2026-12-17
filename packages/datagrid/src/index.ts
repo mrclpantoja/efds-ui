@@ -1,9 +1,26 @@
 export { createDataGrid } from './grid';
 export { initDataGrid, initDataGrids, getDataGrid } from './auto';
 export { defaultTexts as defaultDataGridTexts } from './texts';
-export { windowRange, scrollForRow, buildView, cycleSort, formatCell } from './model';
+export {
+  windowRange,
+  scrollForRow,
+  buildView,
+  buildGroupedView,
+  cycleSort,
+  formatCell,
+  describeFilter,
+  aggregate,
+  operatorsFor,
+} from './model';
+export type { ViewItem } from './model';
 export type {
   DataGrid,
+  DataGridAggregate,
+  DataGridGroupDetail,
+  DataGridGroupToggleDetail,
+  FilterCondition,
+  FilterConditions,
+  FilterOperator,
   DataGridColumn,
   DataGridColumnType,
   DataGridCopyDetail,

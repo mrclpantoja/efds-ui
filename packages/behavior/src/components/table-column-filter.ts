@@ -2,6 +2,7 @@ import { emit, describeBy, hidePopover, uid } from '../core/dom';
 import { format, getMessages } from '../core/config';
 import { bindAll, type Behavior } from '../core/registry';
 import {
+  asFilterRange,
   isEmptyFilter,
   matchColumnFilter,
   parseDate,
@@ -160,7 +161,7 @@ export const columnFilterBehavior: Behavior = {
       for (const f of fields()) {
         if (type === 'number' || type === 'date') {
           const b = bound(f.name);
-          const range = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+          const range = asFilterRange(value) ?? {};
           (f as HTMLInputElement).value = b ? (range[b] ?? '') : '';
         } else if (type === 'select') {
           const list = Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
@@ -198,9 +199,10 @@ export const columnFilterBehavior: Behavior = {
     };
 
     const validate = (value: FilterValue | null): boolean => {
-      if (!value || typeof value !== 'object' || Array.isArray(value)) return true;
-      const lo = value.gte !== undefined ? (parseNumber(value.gte) ?? parseDate(value.gte)) : null;
-      const hi = value.lte !== undefined ? (parseNumber(value.lte) ?? parseDate(value.lte)) : null;
+      const range = asFilterRange(value);
+      if (!range) return true;
+      const lo = range.gte !== undefined ? (parseNumber(range.gte) ?? parseDate(range.gte)) : null;
+      const hi = range.lte !== undefined ? (parseNumber(range.lte) ?? parseDate(range.lte)) : null;
       if (lo !== null && hi !== null && lo > hi) {
         showError(getMessages().tableColumnFilterRangeInvalid);
         fields()

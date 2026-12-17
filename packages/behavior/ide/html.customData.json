@@ -578,6 +578,10 @@
       "description": "Título do arquivo exportado.\n\nefDS.ui (table)"
     },
     {
+      "name": "data-eds-export-totals",
+      "description": "Linha de total nas exportações (ligada por padrão).\n\nefDS.ui (datagrid) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
       "name": "data-eds-files",
       "description": "Gerenciador de arquivos.\n\nefDS.ui (files)"
     },
@@ -612,6 +616,10 @@
     {
       "name": "data-eds-filter-bar",
       "description": "Barra de filtros (formulário GET) com chips do aplicado.\n\nefDS.ui (filter-bar)"
+    },
+    {
+      "name": "data-eds-filter-chips",
+      "description": "Chips dos filtros ativos (ligados por padrão).\n\nefDS.ui (datagrid) · Booleano: presente liga; =\"false\" desliga."
     },
     {
       "name": "data-eds-filter-clear",
@@ -714,6 +722,18 @@
     {
       "name": "data-eds-group",
       "description": "Listas do mesmo grupo trocam itens entre si.\n\nefDS.ui (sortable)"
+    },
+    {
+      "name": "data-eds-group-by",
+      "description": "Colunas de agrupamento (até 3), separadas por vírgula.\n\nefDS.ui (datagrid)"
+    },
+    {
+      "name": "data-eds-groupable",
+      "description": "Botão \"Agrupar\" na barra (ligado por padrão).\n\nefDS.ui (datagrid) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-groups-collapsed",
+      "description": "Começa com os grupos fechados.\n\nefDS.ui (datagrid) · Booleano: presente liga; =\"false\" desliga."
     },
     {
       "name": "data-eds-help",
@@ -1318,6 +1338,10 @@
     {
       "name": "data-eds-tooltip",
       "description": "Gatilho do tooltip; o valor é o lado preferido ou o id do balão.\n\nefDS.ui (tooltip)"
+    },
+    {
+      "name": "data-eds-totals",
+      "description": "Linha de total geral (ligada se houver coluna com aggregate).\n\nefDS.ui (datagrid) · Booleano: presente liga; =\"false\" desliga."
     },
     {
       "name": "data-eds-tree",

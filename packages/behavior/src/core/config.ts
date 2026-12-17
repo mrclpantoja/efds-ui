@@ -390,6 +390,25 @@ export interface Messages extends ValidationMessages, Partial<FilesTexts> {
   filterChipGte: string;
   filterChipLte: string;
   filterChipRemove: string;
+  /** Operadores de filtro (chip da Table com filtro vindo da URL). */
+  filterOpContains: string;
+  filterOpNotContains: string;
+  filterOpEquals: string;
+  filterOpNotEquals: string;
+  filterOpStartsWith: string;
+  filterOpEndsWith: string;
+  filterOpEq: string;
+  filterOpNe: string;
+  filterOpGt: string;
+  filterOpGte: string;
+  filterOpLt: string;
+  filterOpLte: string;
+  filterOpIn: string;
+  filterOpNotIn: string;
+  filterOpEmpty: string;
+  filterOpNotEmpty: string;
+  filterJoinAnd: string;
+  filterJoinOr: string;
   // Colunas
   tableColumnsButton: string;
   tableColumnsTitle: string;
@@ -802,6 +821,24 @@ export const defaultMessages: Messages = {
   filterChipGte: 'a partir de {min}',
   filterChipLte: 'até {max}',
   filterChipRemove: 'Remover filtro {label}',
+  filterOpContains: 'contém',
+  filterOpNotContains: 'não contém',
+  filterOpEquals: 'é igual a',
+  filterOpNotEquals: 'é diferente de',
+  filterOpStartsWith: 'começa com',
+  filterOpEndsWith: 'termina com',
+  filterOpEq: 'igual a',
+  filterOpNe: 'diferente de',
+  filterOpGt: 'maior que',
+  filterOpGte: 'maior ou igual a',
+  filterOpLt: 'menor que',
+  filterOpLte: 'menor ou igual a',
+  filterOpIn: 'é um de',
+  filterOpNotIn: 'não é nenhum de',
+  filterOpEmpty: 'está vazio',
+  filterOpNotEmpty: 'não está vazio',
+  filterJoinAnd: 'e',
+  filterJoinOr: 'ou',
   // Colunas
   tableColumnsButton: 'Colunas',
   tableColumnsTitle: 'Colunas visíveis',

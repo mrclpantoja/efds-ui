@@ -710,6 +710,20 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
   spec('selectable', 'datagrid', 'Coluna de seleção de linhas.', { boolean: true }),
   spec('toolbar', 'datagrid', 'Barra de ferramentas (ligada por padrão).', { boolean: true }),
   spec('preferences', 'datagrid', 'Chave do localStorage das preferências das colunas.'),
+  spec('group-by', 'datagrid', 'Colunas de agrupamento (até 3), separadas por vírgula.'),
+  spec('groups-collapsed', 'datagrid', 'Começa com os grupos fechados.', { boolean: true }),
+  spec('groupable', 'datagrid', 'Botão "Agrupar" na barra (ligado por padrão).', {
+    boolean: true,
+  }),
+  spec('totals', 'datagrid', 'Linha de total geral (ligada se houver coluna com aggregate).', {
+    boolean: true,
+  }),
+  spec('export-totals', 'datagrid', 'Linha de total nas exportações (ligada por padrão).', {
+    boolean: true,
+  }),
+  spec('filter-chips', 'datagrid', 'Chips dos filtros ativos (ligados por padrão).', {
+    boolean: true,
+  }),
 ];
 
 /** Índice por nome. */

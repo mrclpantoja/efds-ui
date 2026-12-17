@@ -5,6 +5,9 @@ import { Example } from '../../components/Example';
 import { PropsTable } from '../../components/PropsTable';
 import { Section } from '../../components/Section';
 import { UseCases } from '../../components/UseCases';
+import Agrupamento from '../../examples/datagrid/agrupamento';
+import agrupamentoHtml from '../../examples/datagrid/agrupamento.html?raw';
+import agrupamentoSource from '../../examples/datagrid/agrupamento.tsx?raw';
 import Basico from '../../examples/datagrid/basico';
 import basicoHtml from '../../examples/datagrid/basico.html?raw';
 import basicoSource from '../../examples/datagrid/basico.tsx?raw';
@@ -35,7 +38,16 @@ grid.export('xlsx');         // colunas visíveis e linhas da vista
 grid.destroy();`;
 
 const contrato = `GET /api/pedidos?page=2&size=100&sort=cliente,-total&q=ana&filter[situacao]=pago
-→ { "rows": [ … ], "total": 50000 }`;
+→ { "rows": [ … ], "total": 50000, "totals": { "total": 1234567.89 } }`;
+
+const operadores = `filter[cliente]=ana                          contém (forma simples)
+filter[uf]=AP&filter[uf]=PA                  é um de (lista)
+filter[total][gte]=100&filter[total][lte]=500  faixa
+filter[total][gt]=100                        uma condição com operador
+filter[total][between]=10,50                 entre (inclusivo; decimal com ponto)
+filter[uf][in]=AP,PA                         é um de (vírgula no valor vai como %2C)
+filter[obs][empty]=1                         está vazio
+filter[nome][logic]=or&filter[nome][0][startsWith]=Jo&filter[nome][1][contains]=ana`;
 
 export default function DataGridPage() {
   return (
@@ -45,8 +57,9 @@ export default function DataGridPage() {
         <strong>virtualiza as linhas</strong> (só as visíveis existem no DOM), mantém o cabeçalho e
         colunas fixos e segue o padrão <strong>APG Grid</strong> (<code>role="grid"</code>,
         navegação célula a célula). Soma ordenação múltipla, filtro por coluna, redimensionar,
-        reordenar e ocultar colunas, seleção, edição na célula, exportação e uma fonte de dados
-        remota. Pacote à parte, <code>@efds-ui/datagrid</code> (MIT, sem dependência além do{' '}
+        reordenar e ocultar colunas, seleção, edição na célula, filtros com operadores e E/OU,
+        agrupamento com subtotais, linha de total, exportação e uma fonte de dados remota. Pacote à
+        parte, <code>@efds-ui/datagrid</code> (MIT, sem dependência além do{' '}
         <code>@efds-ui/behavior</code>).
       </p>
 
@@ -79,6 +92,12 @@ export default function DataGridPage() {
           description="Só cerca de vinte linhas existem no DOM. Role, ordene (Enter no cabeçalho, Shift+Enter para somar um critério), filtre pelo ícone do cabeçalho ou com Alt+Seta para baixo, e use as setas, Home, End, PageUp e PageDown. No exemplo em HTML são só seis linhas, lidas do JSON da própria página."
           html={basicoHtml}
           react={{ Component: Basico, source: basicoSource }}
+        />
+        <Example
+          title="Agrupamento e totais"
+          description="Agrupado por Situação, com a data mais recente e a soma do Total em cada grupo e na linha de total no rodapé. Mude os níveis no botão Agrupar (até 3). Na linha de grupo, Enter ou Espaço abre e fecha; Seta para cima vai ao grupo pai. O filtro da coluna aceita operadores (maior que, entre, começa com…) e duas condições ligadas por Todas (E) ou Qualquer (OU); os filtros ativos aparecem como etiquetas abaixo da barra."
+          html={agrupamentoHtml}
+          react={{ Component: Agrupamento, source: agrupamentoSource }}
         />
         <Example
           title="Fonte remota por blocos"
@@ -137,6 +156,24 @@ export default function DataGridPage() {
               name: 'data-eds-toolbar="false"',
               effect: 'Esconde a barra (busca, colunas, exportar).',
             },
+            {
+              name: 'data-eds-group-by',
+              effect: 'Colunas do agrupamento inicial, por vírgula (até 3; só no modo local).',
+            },
+            { name: 'data-eds-groups-collapsed', effect: 'Grupos começam fechados.' },
+            {
+              name: 'data-eds-groupable="false"',
+              effect: 'Esconde o botão Agrupar.',
+            },
+            {
+              name: 'data-eds-totals / data-eds-export-totals="false"',
+              effect:
+                'Força a linha de total (padrão: aparece se alguma coluna tem aggregate) / tira o total do arquivo exportado.',
+            },
+            {
+              name: 'data-eds-filter-chips="false"',
+              effect: 'Esconde as etiquetas de filtros ativos.',
+            },
           ]}
         />
         <ClassTable
@@ -167,6 +204,14 @@ export default function DataGridPage() {
               effect:
                 'Cancelável. { scope: selection | cell, rows, columns, text } antes de copiar com Ctrl/Cmd+C; preventDefault cancela e mudar text altera a cópia. Use para mascarar dado pessoal (LGPD).',
             },
+            {
+              name: 'eds:datagrid-group',
+              effect: '{ groupBy } depois de mudar o agrupamento pelo botão Agrupar.',
+            },
+            {
+              name: 'eds:datagrid-group-toggle',
+              effect: '{ path, expanded } ao abrir ou fechar um grupo.',
+            },
             { name: 'eds:datagrid-load / -error', effect: 'Bloco remoto carregado / falha.' },
           ]}
         />
@@ -188,8 +233,29 @@ export default function DataGridPage() {
         <p>
           Sem <code>total</code> na resposta a grade soma enquanto o usuário rola e o{' '}
           <code>aria-rowcount</code> vira <code>-1</code> (desconhecido). &quot;Selecionar
-          todas&quot;, a exportação e a contagem olham só as linhas já carregadas.
+          todas&quot;, a exportação e a contagem olham só as linhas já carregadas. Os totais vêm do
+          servidor em <code>totals</code>; sem eles, não há linha de total (a grade não soma blocos
+          parciais). Agrupamento no servidor ainda não existe: com fonte remota,{' '}
+          <code>groupBy</code> é ignorado.
         </p>
+      </Section>
+
+      <Section title="Filtros com operadores">
+        <p>
+          Cada coluna oferece os operadores do seu tipo: texto (contém, não contém, é igual a, é
+          diferente de, começa com, termina com), número e data (igual, diferente, maior, maior ou
+          igual, menor, menor ou igual, entre), lista de opções (é um de, não é nenhum de) e, em
+          todos, está vazio e não está vazio. Até duas condições por coluna, ligadas por Todas (E)
+          ou Qualquer (OU); entre colunas a ligação é sempre E. Os operadores negativos deixam
+          passar a célula vazia, como nas planilhas. Restrinja com <code>filterOperators</code> na
+          coluna.
+        </p>
+        <p>
+          O modelo (<code>FilterValue</code>) é o mesmo da Table e do <code>useTableQuery</code>, e
+          as formas antigas seguem valendo e indo à URL do mesmo jeito. Filtro de uma condição que
+          tem forma antiga (contém, é um de, faixa) sai na forma antiga.
+        </p>
+        <CodeBlock code={operadores} label="Serialização dos filtros na consulta remota" />
       </Section>
 
       <Section title="React">
@@ -206,7 +272,7 @@ export default function DataGridPage() {
               type: 'DataGridColumn[]',
               required: true,
               description:
-                'key, label, type (text, number, currency, percent, date), width, minWidth, sortable, filterable, resizable, hidden, pin (start | end), editable, editor (text | number | date | select), options, format, validate.',
+                'key, label, type (text, number, currency, percent, date), width, minWidth, sortable, filterable, filterOperators, resizable, hidden, pin (start | end), editable, editor (text | number | date | select), options, format, validate, groupable, groupFormat, aggregate (sum | avg | min | max | count | função), aggregateLabel, aggregateFormat (texto do total; o format da coluna não vale no total).',
             },
             {
               name: 'rows',
@@ -283,6 +349,36 @@ export default function DataGridPage() {
               description: 'Filtros por coluna controlados.',
             },
             {
+              name: 'groupBy / onGroupByChange',
+              type: 'string[] / (groupBy) => void',
+              description:
+                'Agrupamento (até 3 colunas, só no modo local); controlado quando vem com onGroupByChange.',
+            },
+            {
+              name: 'groupsExpanded',
+              type: 'boolean',
+              default: 'true',
+              description: 'Estado inicial dos grupos.',
+            },
+            {
+              name: 'groupable',
+              type: 'boolean',
+              default: 'true',
+              description: 'Botão Agrupar na barra.',
+            },
+            {
+              name: 'totals / exportTotals',
+              type: 'boolean',
+              description:
+                'Linha de total no rodapé (padrão: se alguma coluna tem aggregate) / total no CSV, XLSX e PDF (padrão true).',
+            },
+            {
+              name: 'filterChips',
+              type: 'boolean',
+              default: 'true',
+              description: 'Etiquetas dos filtros ativos abaixo da barra, com Limpar filtros.',
+            },
+            {
               name: 'selectedIds / onSelectedIdsChange',
               type: 'string[] / (ids) => void',
               description: 'Seleção controlada.',
@@ -328,7 +424,7 @@ export default function DataGridPage() {
               name: 'ref',
               type: 'DataGridHandle',
               description:
-                'setData, setColumns, refresh, setSort, setFilters, setSearch, getSelection, scrollToRow, focusCell, export.',
+                'setData, setColumns, refresh, setSort, setFilters, setSearch, setGroupBy, expandAll, collapseAll, getSelection, scrollToRow, focusCell, export.',
             },
           ]}
         />
@@ -352,6 +448,26 @@ export default function DataGridPage() {
             ordem aparece e <code>aria-sort</code> marca a primária); Alt+Seta para baixo ou F4 abre
             o filtro; Alt+Seta para os lados redimensiona (Shift = passo maior); Ctrl+Shift+Seta
             reordena.
+          </li>
+          <li>
+            <strong>Agrupamento:</strong> com grupos a grade passa a <code>role="treegrid"</code>; a
+            linha de grupo tem <code>aria-level</code>, <code>aria-expanded</code>,{' '}
+            <code>aria-posinset</code> e <code>aria-setsize</code> e uma célula por coluna, para os
+            subtotais ficarem sob as colunas (cada um com o nome da agregação, oculto). Enter ou
+            Espaço em qualquer célula da linha de grupo abre e fecha; as setas para os lados
+            continuam andando entre células; Seta para cima numa linha filha chega ao grupo pai.
+            Fechar o grupo com o foco dentro leva o foco à linha do grupo, na mesma coluna.
+          </li>
+          <li>
+            <strong>Total:</strong> linha fixa no rodapé, alcançável pelas setas e por Ctrl+End,
+            somente leitura; a rolagem reserva o espaço dela (WCAG 2.4.11). Some quando nenhuma
+            linha passa no filtro.
+          </li>
+          <li>
+            <strong>Filtro:</strong> operador em lista, condições em grupos nomeados (Condição 1 e
+            2), erro visível no próprio campo e foco no primeiro inválido; Aplicar e Limpar devolvem
+            o foco ao botão do cabeçalho, cujo nome cita o filtro ativo. Remover uma etiqueta leva o
+            foco à etiqueta seguinte (ou ao botão de filtro da coluna).
           </li>
           <li>
             <strong>Seleção:</strong> Espaço na linha, Ctrl+A seleciona tudo, caixa de marcação no
@@ -390,9 +506,10 @@ export default function DataGridPage() {
           </li>
         </ul>
         <p>
-          Limitações: reordenar colunas é só por teclado (sem arrastar); linhas de altura única; o
-          arrasto da borda de redimensionar não tem teste automatizado; leitor de tela e toque reais
-          ainda por validar.
+          Limitações: reordenar colunas é só por teclado (sem arrastar); linhas de altura única;
+          agrupamento só no modo local, sem caixa de seleção por grupo; subtotais não entram na
+          exportação; o popover mostra até duas condições por coluna; o arrasto da borda de
+          redimensionar não tem teste automatizado; leitor de tela e toque reais ainda por validar.
         </p>
       </Section>
 
@@ -425,6 +542,23 @@ export default function DataGridPage() {
               effect: 'Coluna fixa e a última do grupo.',
             },
             { name: '[data-editing]', effect: 'Célula em edição.' },
+            {
+              name: '.eds-datagrid-group [data-level] / -group-label',
+              effect:
+                'Linha de grupo (níveis 1 a 3, recuo por --_dg-level) e a célula com ícone, nome e contagem.',
+            },
+            {
+              name: '.eds-datagrid-foot / .eds-datagrid-total',
+              effect: 'Rodapé fixo com a linha de total geral.',
+            },
+            {
+              name: '.eds-datagrid-filters / -chip-remove',
+              effect: 'Etiquetas dos filtros ativos e o botão de remover.',
+            },
+            {
+              name: '.eds-datagrid-pop-condition / -pop-logic / -pop-add',
+              effect: 'Condição do filtro, escolha E/OU e Adicionar condição.',
+            },
             { name: '[data-loading]', effect: 'Linha remota ainda não carregada.' },
             {
               name: '.eds-datagrid-overlay / -pop',

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   applyQueryToUrl,
   emptyTableQuery,
+  isEmptyFilter,
   parseTableQuery,
   toTableSearchParams,
   type FilterValue,
@@ -52,15 +53,7 @@ export interface UseTableQueryResult {
   setSortState: (sort: TableSortState[]) => void;
 }
 
-const isEmpty = (value: FilterValue | null | undefined) =>
-  value === null ||
-  value === undefined ||
-  (typeof value === 'string' && value.trim() === '') ||
-  (Array.isArray(value) && value.length === 0) ||
-  (typeof value === 'object' &&
-    !Array.isArray(value) &&
-    (value.gte ?? '') === '' &&
-    (value.lte ?? '') === '');
+const isEmpty = (value: FilterValue | null | undefined) => isEmptyFilter(value);
 
 /**
  * Consulta de uma tabela remota (página, tamanho, ordenação, busca e filtros por coluna) no mesmo

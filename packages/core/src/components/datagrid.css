@@ -2,22 +2,34 @@
    montado por @efds-ui/datagrid (JS puro ou React); este arquivo só estiliza. Visual da Table.
    Markup gerado:
      <div class="eds-datagrid" data-eds-datagrid-ready>
-       <div class="eds-datagrid-toolbar">busca · contagem · .eds-datagrid-actions (Colunas, Exportar)</div>
+       <div class="eds-datagrid-toolbar">busca · contagem · .eds-datagrid-actions (Agrupar .eds-datagrid-group-btn, Colunas, Exportar)</div>
+       <div class="eds-datagrid-filters" role="group" aria-label="Filtros ativos">   só com filtro ativo
+         <ul><li><span class="eds-chip">Valor: maior que 100
+           <button class="eds-datagrid-chip-remove" aria-label="Remover filtro de Valor"><svg aria-hidden>…</svg></button></span></li></ul>
+         <button class="eds-button eds-button-ghost eds-button-sm">Limpar filtros</button></div>
        <div class="eds-datagrid-viewport">                       área que rola nos dois eixos
          <div class="eds-datagrid-grid" role="grid" aria-rowcount aria-colcount>
            <div class="eds-datagrid-head" role="rowgroup">       fixa no topo (sticky)
              <div class="eds-datagrid-row" role="row"><div class="eds-datagrid-cell eds-datagrid-hcell" role="columnheader" aria-sort>…</div></div></div>
            <div class="eds-datagrid-body" role="rowgroup">       altura = linhas × altura da linha
              <div class="eds-datagrid-row" role="row" aria-rowindex data-index>…</div>     só as linhas da janela
+             <div class="eds-datagrid-row eds-datagrid-group" role="row" data-level="1..3" aria-expanded aria-level>
+               <div class="eds-datagrid-cell eds-datagrid-group-label" role="gridcell">
+                 <span class="eds-datagrid-group-icon"><svg aria-hidden>…</svg></span>
+                 <span class="eds-datagrid-group-name">Situação: Pago</span> <span class="eds-datagrid-group-count">(34)</span></div>
+               <div class="eds-datagrid-cell eds-datagrid-num">subtotal</div>…</div>
+           <div class="eds-datagrid-foot" role="rowgroup">         total geral, fixa no fim (sticky)
+             <div class="eds-datagrid-row eds-datagrid-total" role="row">…</div></div>
          <div class="eds-datagrid-overlay">vazio · carregando · erro</div></div>
-       <div class="eds-datagrid-pop" role="dialog">filtro da coluna ou painel de colunas</div>
+       <div class="eds-datagrid-pop" role="dialog">filtro da coluna, painel de colunas ou de agrupamento</div>
      </div>
    Geometria vinda do JS (custom properties, sem cor nem espaço): --_dg-cols (grid-template-columns) e
    --_dg-width no .eds-datagrid-grid; --_dg-count no body; --_dg-row (índice) em cada linha; --_dg-pin
-   (deslocamento) nas células fixas; --_dg-pop-x/-y no popup. Altura da linha: --eds-table-row-height
+   (deslocamento) nas células fixas; --_dg-pop-x/-y no popup; --_dg-level (0 a 3, = aria-level − 1) em cada
+   linha de dados e de grupo, que dá o recuo da primeira célula de dados (token de espaço × nível). Altura da linha: --eds-table-row-height
    (densidade) ou --eds-datagrid-row-height. Altura da grade: --eds-datagrid-height (padrão 12 linhas).
    Estados por atributo: aria-sort, aria-selected, data-editing, data-loading, data-pin, data-pin-edge,
-   data-resizing, data-empty. Colunas fixas: data-pin="start|end" nas células. */
+   data-resizing, data-empty, data-level (grupo), aria-expanded (grupo). Colunas fixas: data-pin="start|end" nas células. */
 @layer eds.components {
   .eds-datagrid {
     --_dg-row-h: var(--eds-datagrid-row-height, var(--eds-table-row-height));
@@ -391,6 +403,200 @@
     }
   }
 
+  /* Chips de filtros ativos: abaixo da barra; quebra linha em vez de rolar (reflow a 320 px). */
+  .eds-datagrid-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--eds-space-2);
+    padding: var(--eds-space-2) var(--eds-inset-md);
+    border-block-end: var(--eds-border-width) solid var(--eds-color-border-default);
+
+    & > ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--eds-space-2);
+      min-inline-size: 0;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    & > ul > li {
+      display: flex;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+
+    & .eds-chip {
+      padding-inline-end: var(--eds-space-1);
+    }
+  }
+
+  /* Remover do chip: alvo de ao menos 24×24 px (2.5.8), em qualquer densidade. */
+  .eds-datagrid-chip-remove {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-inline-size: var(--eds-icon-size-lg);
+    min-block-size: var(--eds-icon-size-lg);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--eds-radius-sm);
+    background: transparent;
+    color: var(--eds-color-text-secondary);
+    cursor: pointer;
+
+    & > svg {
+      inline-size: var(--eds-icon-size-sm);
+      block-size: var(--eds-icon-size-sm);
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    &:hover {
+      background: color-mix(in srgb, var(--eds-color-bg-subtle), var(--eds-color-text-primary) 14%);
+      color: var(--eds-color-text-primary);
+    }
+
+    &:focus-visible {
+      outline: var(--eds-focus-ring-width) solid var(--eds-color-focus-ring);
+      outline-offset: 0;
+    }
+  }
+
+  /* Agrupamento: a hierarquia é dita por peso, borda, ícone que muda de forma e recuo; nunca só por cor. */
+  .eds-datagrid-group {
+    --_dg-group-bg: var(--eds-color-bg-subtle);
+    --_sticky-bg: var(--_dg-group-bg);
+
+    background: var(--_dg-group-bg);
+    font-weight: var(--eds-font-weight-semibold);
+    cursor: pointer;
+
+    &[data-level='2'] {
+      --_dg-group-bg: color-mix(
+        in srgb,
+        var(--eds-color-bg-subtle) 60%,
+        var(--eds-color-bg-surface)
+      );
+    }
+
+    &[data-level='3'] {
+      --_dg-group-bg: var(--eds-color-bg-surface);
+    }
+
+    & > .eds-datagrid-cell {
+      border-block-end: var(--eds-border-width) solid var(--eds-color-border-strong);
+    }
+
+    &[data-level='1'] > .eds-datagrid-cell {
+      border-block-end-width: var(--eds-border-width-strong);
+    }
+  }
+
+  /* Recuo = token de espaço × nível, na primeira célula de dados (depois da coluna de seleção, se houver). */
+  .eds-datagrid-row
+    > :is(
+      .eds-datagrid-cell:first-child:not(.eds-datagrid-select),
+      .eds-datagrid-select + .eds-datagrid-cell
+    ) {
+    padding-inline-start: calc(var(--eds-inset-md) + var(--eds-space-4) * var(--_dg-level, 0));
+  }
+
+  .eds-datagrid-group-label {
+    gap: var(--eds-space-2);
+
+    /* Rótulo ocupa as colunas vazias seguintes (o JS grava --_dg-col e --_dg-span); só corta com
+       reticências ao encostar numa célula com subtotal ou no fim da linha. */
+    grid-row: 1;
+    grid-column: var(--_dg-col, auto) / span var(--_dg-span, 1);
+  }
+
+  /* Células cobertas pelo rótulo: continuam no DOM (uma célula por coluna, ARIA), na própria coluna,
+     sem conteúdo nem fundo; o anel de foco aparece por cima do rótulo. */
+  .eds-datagrid-group > .eds-datagrid-cell[data-covered] {
+    grid-row: 1;
+    grid-column: var(--_dg-col);
+
+    &:focus-visible {
+      z-index: var(--eds-z-raised);
+    }
+  }
+
+  /* Ícone de abrir/fechar: decorativo (aria-hidden), mas alvo de clique de ao menos 24×24 px.
+     Recolhido aponta para o fim; aberto aponta para baixo (a forma muda, não só a cor). */
+  .eds-datagrid-group-icon {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--eds-icon-size-lg);
+    block-size: var(--eds-icon-size-lg);
+    margin-inline-start: calc(var(--eds-space-1) * -1);
+    color: var(--eds-color-text-secondary);
+    transition: transform var(--eds-motion-duration-fast) var(--eds-motion-easing-standard);
+
+    & > svg {
+      inline-size: var(--eds-icon-size-sm);
+      block-size: var(--eds-icon-size-sm);
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    &:dir(rtl) {
+      scale: -1 1;
+    }
+  }
+
+  .eds-datagrid-group[aria-expanded='true'] .eds-datagrid-group-icon {
+    transform: rotate(90deg);
+  }
+
+  .eds-datagrid-group-name {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .eds-datagrid-group-count {
+    flex: none;
+    color: var(--eds-color-text-secondary);
+    font-weight: var(--eds-font-weight-regular);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Total geral: fixo no fim da área que rola, como o cabeçalho no topo. Peso e borda o distinguem. */
+  .eds-datagrid-foot {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: calc(var(--eds-z-sticky) + 1);
+    border-block-start: var(--eds-border-width-strong) solid var(--eds-color-border-strong);
+  }
+
+  .eds-datagrid-total {
+    --_sticky-bg: var(--eds-color-bg-subtle);
+
+    background: var(--_sticky-bg);
+    font-weight: var(--eds-font-weight-semibold);
+
+    & > .eds-datagrid-cell {
+      border-block-end: 0;
+    }
+  }
+
+  /* Foco nunca encoberto (2.4.11): a rolagem reserva o espaço da linha de total fixa. */
+  .eds-datagrid:has(.eds-datagrid-foot) > .eds-datagrid-viewport {
+    scroll-padding-block-end: calc(var(--_dg-row-h) + var(--eds-border-width-strong));
+  }
+
   /* Vazio, carregando e erro. */
   .eds-datagrid-overlay {
     position: sticky;
@@ -451,6 +657,13 @@
     font-weight: var(--eds-font-weight-semibold);
   }
 
+  .eds-datagrid-pop-note {
+    margin: 0;
+    color: var(--eds-color-text-secondary);
+    font-size: var(--eds-font-size-small);
+    line-height: var(--eds-line-height-small);
+  }
+
   .eds-datagrid-pop-field {
     display: flex;
     flex-direction: column;
@@ -475,10 +688,74 @@
     margin-block-start: var(--eds-space-3);
   }
 
+  /* Fieldset dentro do popup (opções do filtro, ligação E/OU): sem moldura nativa. */
+  .eds-datagrid-pop fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .eds-datagrid-pop-actions {
+    flex-wrap: wrap;
+  }
+
+  /* Condição de filtro: operador + valor (+ remover). Em 320 px os campos quebram em linhas
+     (cada um pede ao menos 128 px). */
+  .eds-datagrid-pop-condition {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--eds-space-2);
+
+    & > * {
+      flex: 1 1 auto;
+      min-inline-size: calc(var(--eds-space-9) * 2);
+    }
+
+    & > .eds-button {
+      flex: none;
+      min-inline-size: 0;
+    }
+
+    & > :where([hidden]) {
+      display: none;
+    }
+  }
+
+  .eds-datagrid-pop-logic {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--eds-space-2) var(--eds-space-4);
+  }
+
+  .eds-datagrid-pop-add {
+    align-self: flex-start;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .eds-datagrid-group-icon {
+      transition: none;
+    }
+  }
+
   @media (forced-colors: active) {
     .eds-datagrid-body > .eds-datagrid-row[aria-selected='true'] {
       outline: var(--eds-border-width-strong) solid Highlight;
       outline-offset: calc(var(--eds-border-width-strong) * -1);
+    }
+
+    /* Hierarquia e total sem depender de cor: borda sólida em cor de sistema; o peso da fonte permanece. */
+    .eds-datagrid-group > .eds-datagrid-cell {
+      border-block-end-color: CanvasText;
+    }
+
+    .eds-datagrid-foot {
+      border-block-start-color: CanvasText;
+    }
+
+    .eds-datagrid-group-icon {
+      color: CanvasText;
     }
   }
 }

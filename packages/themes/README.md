@@ -2,7 +2,7 @@
 
 Temas e eixos de aparência do efDS.ui: `theme`, `mode`, `density` e `shape`. Eles alteram apenas tokens, nunca componentes, e se aplicam por atributos `data-*` no HTML, sem JavaScript. Depende de `@efds-ui/core`.
 
-> **Versão 1.5.0.** Licença MIT. Documentação: https://efds-ui.com.br
+> **Versão 1.5.1.** Licença MIT. Documentação: https://efds-ui.com.br
 
 ## Como se encaixa no conjunto
 
@@ -49,8 +49,8 @@ Para trocar, altere o atributo. Nenhum JavaScript do pacote é necessário. Um t
 ## Por CDN (sem instalar)
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/core@1.5.0/dist/index.css" />
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/themes@1.5.0/dist/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/core@1.5.1/dist/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/themes@1.5.1/dist/index.css" />
 ```
 
 Hashes de integridade (SRI) em https://efds-ui.com.br/comecar/instalacao.

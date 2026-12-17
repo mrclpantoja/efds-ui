@@ -212,12 +212,12 @@
 
   .eds-chart-area-fill {
     fill: var(--_c);
-    fill-opacity: 0.2;
+    fill-opacity: var(--eds-opacity-faint);
     stroke: none;
   }
 
   .eds-chart-area-fill[data-stacked] {
-    fill-opacity: 0.85;
+    fill-opacity: var(--eds-opacity-area-strong);
     stroke: var(--eds-chart-ring);
     stroke-width: 1;
   }
@@ -434,7 +434,7 @@
 
     .eds-chart .eds-chart-area-fill {
       fill: CanvasText;
-      fill-opacity: 0.25;
+      fill-opacity: var(--eds-opacity-faint);
     }
 
     .eds-chart .eds-chart-line {

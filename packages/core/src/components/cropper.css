@@ -144,7 +144,7 @@
           var(--eds-color-bg-surface) 0 calc(200% / 3 + var(--eds-border-width) / 2),
           transparent 0
         );
-      opacity: calc(var(--_cropper-guides, 0) * 0.6);
+      opacity: calc(var(--_cropper-guides, 0) * var(--eds-opacity-dim));
       transition: opacity var(--eds-motion-duration-fast) var(--eds-motion-easing-standard);
     }
   }

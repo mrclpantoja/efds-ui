@@ -206,7 +206,7 @@
     margin: 0;
     border-color: var(--eds-color-action-primary);
     box-shadow: var(--eds-shadow-lg);
-    opacity: 0.95;
+    opacity: var(--eds-opacity-floating);
     pointer-events: none;
     cursor: grabbing;
   }

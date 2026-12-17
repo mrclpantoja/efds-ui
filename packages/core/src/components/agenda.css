@@ -51,7 +51,7 @@
     color: var(--eds-color-text-primary);
 
     &[aria-busy='true'] .eds-agenda-grid {
-      opacity: 0.6;
+      opacity: var(--eds-opacity-dim);
     }
   }
 

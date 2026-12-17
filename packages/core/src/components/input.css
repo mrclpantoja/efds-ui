@@ -90,7 +90,7 @@
     &:disabled::-webkit-calendar-picker-indicator,
     &[readonly]::-webkit-calendar-picker-indicator {
       cursor: not-allowed;
-      opacity: 0.5;
+      opacity: var(--eds-opacity-disabled);
     }
   }
 

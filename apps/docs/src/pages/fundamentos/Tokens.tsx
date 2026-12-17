@@ -176,6 +176,11 @@ export default function Tokens() {
                 'Camadas de empilhamento (1, 10, 20, 30, 40 e 50). Popups em popover e dialog ficam na camada superior do navegador e dispensam z-index.',
             },
             {
+              name: '--eds-opacity-{disabled|subtle|dim|floating|faint|area-strong}',
+              effect:
+                'Opacidades intermediárias de partes gráficas: ícone ou marca desabilitada (0,5), alça e item arrastado de origem (0,4), conteúdo atenuado em carga (0,6), item flutuante (0,95), preenchimento de área (0,2 e 0,85). Controles com texto desabilitado usam bg-subtle e text-muted, não opacidade. Com prefers-contrast: more, subtle sobe para 0,7.',
+            },
+            {
               name: '--eds-motion-duration-{fast|base|slow}',
               effect:
                 'Durações de 150, 200 e 800ms (a lenta serve a giros contínuos). Zeradas com movimento reduzido.',

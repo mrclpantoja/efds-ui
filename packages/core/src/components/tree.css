@@ -51,7 +51,7 @@
     }
 
     &[data-dragging] > .eds-tree-row {
-      opacity: 0.4;
+      opacity: var(--eds-opacity-subtle);
     }
 
     &[aria-disabled='true'] > .eds-tree-row {
@@ -408,7 +408,7 @@
     background: var(--eds-color-bg-surface);
     box-shadow: var(--eds-shadow-lg);
     color: var(--eds-color-text-primary);
-    opacity: 0.95;
+    opacity: var(--eds-opacity-floating);
     pointer-events: none;
     cursor: grabbing;
   }

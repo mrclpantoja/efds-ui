@@ -1,0 +1,14 @@
+/* Gerado por scripts/build-tokens.ts — não edite. Fonte: packages/core/tokens/semantic/opacity.json */
+/* Opacidades intermediárias de partes gráficas (0 e 1 ficam literais). Desabilitado em controles com texto usa bg-subtle + text-muted, não opacidade. */
+
+/* prettier-ignore */
+@layer eds.tokens {
+  :where(:root) {
+    --eds-opacity-disabled: 0.5;
+    --eds-opacity-subtle: 0.4;
+    --eds-opacity-dim: 0.6;
+    --eds-opacity-floating: 0.95;
+    --eds-opacity-faint: 0.2;
+    --eds-opacity-area-strong: 0.85;
+  }
+}

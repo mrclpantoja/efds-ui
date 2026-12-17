@@ -279,11 +279,11 @@
 
   .eds-files-table tbody tr {
     &[data-cut] {
-      opacity: 0.55;
+      opacity: var(--eds-opacity-dim);
     }
 
     &[data-dragging] {
-      opacity: 0.4;
+      opacity: var(--eds-opacity-subtle);
     }
 
     &[data-drop-target] {
@@ -319,11 +319,11 @@
     }
 
     &[data-cut] {
-      opacity: 0.55;
+      opacity: var(--eds-opacity-dim);
     }
 
     &[data-dragging] {
-      opacity: 0.4;
+      opacity: var(--eds-opacity-subtle);
     }
 
     &:has([data-drop-target]),

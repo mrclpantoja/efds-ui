@@ -265,7 +265,7 @@
 
       & > svg {
         fill: currentColor;
-        fill-opacity: 0.25;
+        fill-opacity: var(--eds-opacity-faint);
       }
     }
   }

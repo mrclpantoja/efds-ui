@@ -395,7 +395,7 @@
 
       & > svg {
         fill: currentColor;
-        fill-opacity: 0.25;
+        fill-opacity: var(--eds-opacity-faint);
       }
     }
 
@@ -730,7 +730,7 @@
        role="status") cobre toda a área rolável do wrap. Dentro dele, .eds-table-overlay-box centraliza o
        conteúdo. No HTML puro, ponha `inert` na <table> junto com a sobreposição. */
   .eds-table[aria-busy='true'] tbody tr:not(.eds-table-loading) {
-    opacity: 0.55;
+    opacity: var(--eds-opacity-dim);
   }
 
   .eds-table-loading :is(td, th) > .eds-skeleton {

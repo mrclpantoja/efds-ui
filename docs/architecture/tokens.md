@@ -45,6 +45,10 @@ Seletores dos eixos (um arquivo por valor, nunca por combinação):
 
 Temas **não** definem `action-primary` diretamente. Cada tema define a escala de acento `--eds-accent-{50,100,200,300,400,500,600,700,800,900}` apontando para os seus primitivos (`{blue-500}`, `{green-500}`...). Os tokens semânticos de ação e foco (`color-action-primary`, `-hover`, `-active`, `-subtle`, `color-focus-ring`...) referenciam passos de `accent-*`, e o **modo** escolhe os passos (ex.: light usa `accent-500`; dark pode usar `accent-400`). Assim tema e modo combinam sem arquivo por combinação.
 
+## Opacidade
+
+`semantic/opacity.json` reúne as opacidades intermediárias (`--eds-opacity-*`) de partes gráficas; 0 e 1 ficam literais nos componentes. É só semântico (sem primitivo, não há eixo que as varie), exceto `subtle`, que `prefers-contrast: more` sobe em `base/accessibility.css`.
+
 ## Saída
 
 O gerador (`scripts/build-tokens.ts`, executado com `node`, sem dependências) escreve:

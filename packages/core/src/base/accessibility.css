@@ -22,6 +22,7 @@
       --eds-color-text-muted: var(--eds-color-text-secondary);
       --eds-focus-ring-width: calc(var(--eds-border-width-strong) * 1.5);
       --eds-focus-ring-offset: var(--eds-border-width-strong);
+      --eds-opacity-subtle: 0.7;
     }
   }
 

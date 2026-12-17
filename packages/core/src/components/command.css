@@ -104,7 +104,7 @@
   }
 
   .eds-command[aria-busy='true'] .eds-command-list {
-    opacity: 0.6;
+    opacity: var(--eds-opacity-dim);
   }
 
   .eds-command-group + .eds-command-group {

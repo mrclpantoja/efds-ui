@@ -9,6 +9,7 @@
  *   - arquivos que o consumidor carrega direto (IIFE, CSS agregado, ponto de entrada ESM);
  *   - "total": soma do gzip de cada arquivo .js/.css do `dist/` (cada um comprimido separado,
  *     como o navegador baixa). Pega o crescimento de módulos e chunks que nenhuma entrada isolada mostra.
+ *     Arquivos só de desenvolvimento (ver A_PARTE) saem dessa soma e têm um total próprio.
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -31,6 +32,15 @@ const ARQUIVOS: Record<string, string[]> = {
   vue: ['index.js'],
   react: ['index.js'],
   icons: ['index.js'],
+};
+
+/**
+ * Arquivos de desenvolvimento que ficam fora do "total" do pacote e ganham um total próprio
+ * (`pacote <nome> (total)`): nunca vão para produção, então não devem disputar a folga do código
+ * que o usuário final baixa. Caminho relativo a `dist/`, com `/`.
+ */
+const A_PARTE: Record<string, { nome: string; padrao: RegExp }> = {
+  behavior: { nome: 'debug', padrao: /^(debug\/|debug-entry\.|eds-behavior-debug\.)/ },
 };
 
 interface Limites {
@@ -71,7 +81,16 @@ function medir(): Record<string, number> {
       }
       medidas[`${pacote}/${arquivo}`] = gzip(caminho);
     }
-    medidas[`${pacote} (total)`] = listar(dist).reduce((soma, f) => soma + gzip(f), 0);
+    const separado = A_PARTE[pacote];
+    let total = 0;
+    let aParte = 0;
+    for (const arquivo of listar(dist)) {
+      const rel = relative(dist, arquivo).replaceAll('\\', '/');
+      if (separado?.padrao.test(rel)) aParte += gzip(arquivo);
+      else total += gzip(arquivo);
+    }
+    medidas[`${pacote} (total)`] = total;
+    if (separado) medidas[`${pacote} ${separado.nome} (total)`] = aParte;
   }
   return medidas;
 }

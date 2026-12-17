@@ -106,7 +106,7 @@
   @media (forced-colors: active) {
     .eds-page-loader::backdrop {
       background: Canvas;
-      opacity: 0.9;
+      opacity: var(--eds-opacity-floating);
     }
 
     .eds-page-loader-title,

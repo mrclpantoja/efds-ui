@@ -522,7 +522,7 @@
   }
 
   .eds-combobox-popup[aria-busy='true'] .eds-combobox-listbox {
-    opacity: 0.6;
+    opacity: var(--eds-opacity-dim);
   }
 
   @media (prefers-reduced-motion: reduce) {

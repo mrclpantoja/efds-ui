@@ -590,7 +590,7 @@
 
     .eds-editor-content :where(.selectedCell)::after {
       background: Highlight;
-      opacity: 0.4;
+      opacity: var(--eds-opacity-subtle);
     }
 
     .eds-editor-content :where(.ProseMirror-gapcursor)::after {

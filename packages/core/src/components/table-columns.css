@@ -52,7 +52,7 @@
     /* Toque na alça arrasta a coluna em vez de rolar a tabela. */
     touch-action: none;
     /* Discreta em repouso (descobrível); plena no hover/foco da coluna. */
-    opacity: 0.4;
+    opacity: var(--eds-opacity-subtle);
     transition:
       opacity var(--eds-motion-duration-fast) var(--eds-motion-easing-standard),
       background-color var(--eds-motion-duration-fast) var(--eds-motion-easing-standard);

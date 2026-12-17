@@ -1,0 +1,10 @@
+{
+  "$selector": ":where(:root)",
+  "$description": "Opacidades intermediárias de partes gráficas (0 e 1 ficam literais). Desabilitado em controles com texto usa bg-subtle + text-muted, não opacidade.",
+  "opacity-disabled": "0.5",
+  "opacity-subtle": "0.4",
+  "opacity-dim": "0.6",
+  "opacity-floating": "0.95",
+  "opacity-faint": "0.2",
+  "opacity-area-strong": "0.85"
+}

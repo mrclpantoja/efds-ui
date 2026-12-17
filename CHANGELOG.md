@@ -2,6 +2,18 @@
 
 Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `@efds-ui/core`, `@efds-ui/themes`, `@efds-ui/react`, `@efds-ui/icons`, `@efds-ui/behavior`, `@efds-ui/editor`, `@efds-ui/charts`, `@efds-ui/datagrid` e `@efds-ui/vue`.
 
+## Não publicado
+
+Correções, sem quebra de API.
+
+### Corrigido
+
+- **Tokens de opacidade**: o core deixa de usar opacidades intermediárias literais. Seis tokens semânticos novos: `--eds-opacity-disabled` (0,5), `--eds-opacity-subtle` (0,4), `--eds-opacity-dim` (0,6), `--eds-opacity-floating` (0,95), `--eds-opacity-faint` (0,2) e `--eds-opacity-area-strong` (0,85). Valores próximos foram unificados, com diferença visual mínima: linha recortada do Gerenciador de arquivos e Table carregando de 0,55 para 0,6; campo da célula durante a gravação de 0,7 para 0,6; chevron inativo de ordenação de 0,25 para 0,2. Com `prefers-contrast: more`, `--eds-opacity-subtle` sobe para 0,7 (alça de coluna e item arrastado mais visíveis).
+
+### Interno
+
+- Orçamento de tamanho: o diagnóstico (`@efds-ui/behavior/debug` e `eds-behavior-debug.js`), que não vai para produção, sai do total do behavior e ganha limite próprio; limites regerados com 10% de folga.
+
 ## 1.5.0 (29/11/2026)
 
 Versão menor, sem quebra de API. Reúne o que saiu de uma auditoria do conjunto: refino visual, ferramentas para quem desenvolve, melhorias de uso e correções, uma delas de segurança.

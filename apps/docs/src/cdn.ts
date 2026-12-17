@@ -2,14 +2,14 @@
  * Endereços públicos da versão publicada (npm + jsDelivr), fonte única das páginas de instalação.
  * Ao publicar uma versão nova: trocar VERSION e recalcular os hashes SRI (sha384 do arquivo do CDN).
  */
-export const VERSION = '1.5.0';
+export const VERSION = '1.5.1';
 
 const base = (pkg: string) => `https://cdn.jsdelivr.net/npm/@efds-ui/${pkg}@${VERSION}/dist`;
 
 export const cdn = {
   coreCss: {
     url: `${base('core')}/index.css`,
-    sri: 'sha384-BUeLP9hnJa8f7Zr2Hpm3No4rBwqGhd2yNjArTU53YlVyI3JO0tMfGvzJe+Wi1nDU',
+    sri: 'sha384-wwKxL/JPpbX4e/XVGeL3Y29F+mSKMrH3LuBEawUxwjCDsALbNc4BHrl15gf5RZ2u',
   },
   themesCss: {
     url: `${base('themes')}/index.css`,

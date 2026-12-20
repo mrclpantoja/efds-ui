@@ -1,0 +1,22 @@
+<div
+  id="pedidos-nova"
+  data-eds-datagrid
+  data-eds-label="Pedidos, linha nova"
+  data-eds-row-id="id"
+  data-eds-add-row
+>
+  <script type="application/json">
+    {
+      "columns": [
+        { "key": "id", "label": "Pedido", "width": 130 },
+        { "key": "cliente", "label": "Cliente", "width": 220, "editable": true },
+        { "key": "cidade", "label": "Cidade", "width": 160, "editable": true, "defaultValue": "Pelotas" },
+        { "key": "total", "label": "Total", "type": "currency", "width": 150, "editable": true, "defaultValue": 0 }
+      ],
+      "rows": [
+        { "id": "PED-00001", "cliente": "Ana Exemplo", "cidade": "Pelotas", "total": 1280.5 },
+        { "id": "PED-00002", "cliente": "Bruno Modelo", "cidade": "Bagé", "total": 312.9 }
+      ]
+    }
+  </script>
+</div>

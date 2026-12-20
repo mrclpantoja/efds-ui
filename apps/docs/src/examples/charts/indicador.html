@@ -1,0 +1,11 @@
+<!-- Indicador: o valor é texto real e a faixa tem nome; a cor não é a única informação. -->
+<figure
+  data-eds-chart="gauge"
+  data-eds-chart-title="Execução do orçamento"
+  data-eds-chart-description="Percentual executado no ano (dados fictícios)."
+  data-eds-chart-target="80"
+>
+  <script type="application/json" data-eds-chart-data>
+    {"categories":["Execução"],"series":[{"name":"Execução","values":[62]}],"bands":[{"from":0,"to":50,"label":"Crítico","tone":"danger"},{"from":50,"to":80,"label":"Atenção","tone":"warning"},{"from":80,"to":100,"label":"Dentro da meta","tone":"success"}]}
+  </script>
+</figure>

@@ -21,6 +21,7 @@ import {
   initTableColumns,
   tableColumnsBehavior,
 } from './components/table-columns';
+import { tableViewsBehavior } from './components/table-views';
 import { initTableEdit, tableEditBehavior } from './components/table-edit';
 // Sortable, Tree e Lookup
 export { initSortable, initTree, initLookup, initKanban };
@@ -43,6 +44,9 @@ import { commandBehavior, initCommand } from './components/command';
 // Imagem: galeria e corte (só na compilação completa)
 import { galleryBehavior, initGallery } from './components/gallery';
 import { cropperBehavior, initCropper } from './components/cropper';
+import { carouselBehavior, carouselHandle, initCarousel } from './components/carousel';
+import { imageCompareBehavior, initImageCompare } from './components/image-compare';
+import { imageZoomBehavior, initImageZoom } from './components/image-zoom';
 // Visualizador de arquivos (só na compilação completa)
 import { initViewer, viewer, viewerBehavior } from './components/viewer';
 // Gerenciador de arquivos (só na compilação completa)
@@ -70,6 +74,7 @@ export function init(root: ParentNode = document, options?: BehaviorOptions): ()
     tableColumnsBehavior,
     columnsPanelBehavior,
     columnsResetBehavior,
+    tableViewsBehavior,
     tableEditBehavior,
     validateBehavior,
     validateFormBehavior,
@@ -82,6 +87,9 @@ export function init(root: ParentNode = document, options?: BehaviorOptions): ()
     agendaBehavior,
     galleryBehavior,
     cropperBehavior,
+    carouselBehavior,
+    imageCompareBehavior,
+    imageZoomBehavior,
     viewerBehavior,
     filesBehavior,
     dropdownMenuBehavior,
@@ -153,6 +161,9 @@ export type { AgendaEvent, AgendaTone } from './components/agenda';
 export type { CommandItem } from './components/command';
 // Imagem: galeria (Lightbox) e corte de foto; as funções puras estão em `@efds-ui/behavior/image`
 export { initGallery, initCropper };
+// Carrossel (`EDS.carousel(el)`), comparação antes e depois e imagem ampliável
+export { initCarousel, initImageCompare, initImageZoom, carouselHandle as carousel };
+export type { CarouselHandle } from './components/carousel';
 // Visualizador de arquivos: `EDS.viewer.open(items, index)`
 export { initViewer, viewer };
 export type { ViewerController, ViewerOpenDetail } from './components/viewer';

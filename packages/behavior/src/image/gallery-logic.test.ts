@@ -29,5 +29,6 @@ describe('lógica da galeria', () => {
     expect(neighborIndexes(1, 3)).toEqual([0, 2]);
     expect(announcement('3 de 12', ' Praia ')).toBe('3 de 12. Praia');
     expect(announcement('3 de 12', '')).toBe('3 de 12');
+    expect(announcement('', 'Praia')).toBe('Praia');
   });
 });

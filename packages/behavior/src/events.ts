@@ -20,6 +20,7 @@ import type { ExportData, ExportFormat } from './export/types';
 import type { FileEntry } from './files/types';
 import type { ThemeResult } from './theme/create-theme';
 import type { TableQuery } from './core/table-query';
+import type { SavedView } from './core/table-views';
 
 type Ev<Detail> = CustomEvent<Detail>;
 /** Detalhe vazio (`{}`). */
@@ -102,6 +103,11 @@ export interface EdsEventMap {
     hidden: string[];
     widths: Record<string, number>;
     reason: 'move' | 'resize' | 'visibility' | 'reset' | 'prefs';
+  }>;
+  'eds:table-view-change': Ev<{
+    name: string | null;
+    views: SavedView[];
+    reason: 'apply' | 'save' | 'update' | 'rename' | 'delete' | 'reset';
   }>;
   'eds:table-query': Ev<TableQueryDetail>;
   'eds:table-load': Ev<{ query: TableQuery; total: number }>;
@@ -234,6 +240,8 @@ export interface EdsEventMap {
   'eds:gallery-open': Ev<{ index: number; total: number; trigger: HTMLElement | null }>;
   'eds:gallery-change': Ev<{ index: number; total: number; src: string }>;
   'eds:gallery-close': Ev<{ index: number; total: number }>;
+  'eds:carousel-change': Ev<{ index: number; total: number; reason: 'user' | 'autoplay' | 'api' }>;
+  'eds:compare-change': Ev<{ value: number }>;
   'eds:cropper-apply': Ev<{
     file: File;
     blob: Blob;

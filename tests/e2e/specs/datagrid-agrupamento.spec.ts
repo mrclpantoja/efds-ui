@@ -92,10 +92,15 @@ for (const camada of camadas) {
         (m) => document.documentElement.setAttribute('data-mode', m),
         modo as string,
       );
+      // Só a grade do exemplo: as outras da página já passam pelo a11y.spec.ts, e quatro análises de
+      // todas elas estouravam o tempo do teste.
+      const grade = bloco.locator('.eds-datagrid');
+      await expect(grade).toHaveCount(1);
+      await grade.evaluate((el) => el.setAttribute('data-auditada', ''));
       const auditar = async (estado: string): Promise<void> => {
         const resultado = await new AxeBuilder({ page })
           .withTags(TAGS)
-          .include('.eds-datagrid')
+          .include('[data-auditada]')
           .analyze();
         const achados = resultado.violations.map((v) => ({
           estado,

@@ -2,15 +2,21 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, type HTMLAttributes
 import { createChart } from '../chart';
 import type {
   CategoryFormat,
+  ChartBand,
   ChartData,
   ChartInstance,
   ChartOptions,
+  ChartReferenceLine,
+  ChartSelectDetail,
   ChartSeries,
   ChartTableMode,
   ChartTexts,
 } from '../types';
 
-export interface ChartBaseProps extends Omit<HTMLAttributes<HTMLElement>, 'title' | 'children'> {
+export interface ChartBaseProps extends Omit<
+  HTMLAttributes<HTMLElement>,
+  'title' | 'children' | 'onSelect'
+> {
   /** Nome do gráfico (obrigatório: nomeia a figura para leitor de tela). */
   title: string;
   description?: string;
@@ -32,13 +38,22 @@ export interface ChartBaseProps extends Omit<HTMLAttributes<HTMLElement>, 'title
   min?: number;
   max?: number;
   texts?: Partial<ChartTexts>;
+  /** Liga `selectable`: clique, Enter ou Espaço numa marca chama `onSelect` (evento `eds:chart-select`). */
+  onSelect?: (detail: ChartSelectDetail) => void;
 }
 
 type Internal = ChartBaseProps & {
   type: ChartOptions['type'];
   orientation?: ChartOptions['orientation'];
-  stacked?: boolean;
+  stacked?: boolean | 'percent';
   valueLabels?: boolean;
+  referenceLines?: ChartReferenceLine[];
+  xFormat?: Intl.NumberFormatOptions;
+  xLabel?: string;
+  yLabel?: string;
+  target?: number;
+  bands?: ChartBand[];
+  totals?: number[];
 };
 
 export const ChartBase = forwardRef<HTMLElement, Internal>(function ChartBase(props, ref) {
@@ -62,6 +77,14 @@ export const ChartBase = forwardRef<HTMLElement, Internal>(function ChartBase(pr
     orientation,
     stacked,
     valueLabels,
+    referenceLines,
+    xFormat,
+    xLabel,
+    yLabel,
+    target,
+    bands,
+    totals,
+    onSelect,
     ...rest
   } = props;
   const elRef = useRef<HTMLElement>(null);
@@ -86,6 +109,14 @@ export const ChartBase = forwardRef<HTMLElement, Internal>(function ChartBase(pr
     orientation,
     stacked,
     valueLabels,
+    referenceLines,
+    xFormat,
+    xLabel,
+    yLabel,
+    target,
+    bands,
+    totals,
+    selectable: onSelect ? true : undefined,
   };
   // Reconstrói só quando o conteúdo muda (literais novos a cada render não contam).
   const signature = JSON.stringify([resolved, options]);
@@ -97,6 +128,16 @@ export const ChartBase = forwardRef<HTMLElement, Internal>(function ChartBase(pr
     else chartRef.current.update(resolved, options);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature]);
+
+  const selectRef = useRef(onSelect);
+  selectRef.current = onSelect;
+  useEffect(() => {
+    const el = elRef.current;
+    if (!el) return;
+    const handler = (e: Event) => selectRef.current?.((e as CustomEvent<ChartSelectDetail>).detail);
+    el.addEventListener('eds:chart-select', handler);
+    return () => el.removeEventListener('eds:chart-select', handler);
+  }, []);
 
   useEffect(
     () => () => {

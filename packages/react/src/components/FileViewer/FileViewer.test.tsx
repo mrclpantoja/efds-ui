@@ -114,6 +114,17 @@ describe('FileViewer', () => {
     expect(onIndexChange).toHaveBeenCalledWith(1);
   });
 
+  it('arquivo já carregado não vira erro de tempo esgotado nem é anunciado como carregando', async () => {
+    vi.useFakeTimers();
+    render(<Harness initial={1} />);
+    fireEvent.load(q('.eds-viewer-image'));
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(screen.getByRole('status')).not.toHaveTextContent('Carregando');
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    expect(stage()).toHaveAttribute('data-state', 'ready');
+    expect(q('.eds-viewer-image')).not.toBeNull();
+  });
+
   it('imagem: zoom, giro e ajuste por botões e teclado, com anúncio', async () => {
     const user = userEvent.setup();
     render(<Harness initial={1} />);

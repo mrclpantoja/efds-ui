@@ -43,5 +43,89 @@ export function neighborIndexes(index: number, total: number): number[] {
 /** Texto lido a cada troca: "3 de 12" e, se houver, a legenda. */
 export function announcement(counter: string, caption: string): string {
   const text = caption.trim();
-  return text === '' ? counter : `${counter}. ${text}`;
+  if (text === '') return counter;
+  // Imagem única: não há contador.
+  return counter === '' ? text : `${counter}. ${text}`;
+}
+
+/** Ação de teclado do visualizador da galeria. */
+export type LightboxAction =
+  | { type: 'go'; index: number }
+  | { type: 'zoom-in' }
+  | { type: 'zoom-out' }
+  | { type: 'zoom-fit' }
+  | { type: 'pan'; dx: number; dy: number };
+
+export interface LightboxKeyContext {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  index: number;
+  total: number;
+  rtl: boolean;
+  /** A imagem está ampliada: as setas deslocam em vez de trocar de imagem. */
+  zoomed: boolean;
+  /** Passo do deslocamento por seta, em px. */
+  panStep: number;
+}
+
+/**
+ * Tecla do visualizador: `+` `-` `0` (zoom), setas (trocam de imagem; deslocam se ampliada),
+ * PageUp/PageDown (trocam sempre), Home e End. `null` se a tecla não é usada.
+ */
+export function lightboxKeyAction(c: LightboxKeyContext): LightboxAction | null {
+  if (c.ctrlKey || c.metaKey || c.altKey) return null;
+  switch (c.key) {
+    case '+':
+    case '=':
+      return { type: 'zoom-in' };
+    case '-':
+    case '_':
+      return { type: 'zoom-out' };
+    case '0':
+      return { type: 'zoom-fit' };
+    case 'PageDown':
+      return { type: 'go', index: clampIndex(c.index + 1, c.total) };
+    case 'PageUp':
+      return { type: 'go', index: clampIndex(c.index - 1, c.total) };
+    default:
+      break;
+  }
+  if (c.zoomed) {
+    // Mesmo sentido do Visualizador de arquivos: a imagem anda para o lado da seta.
+    if (c.key === 'ArrowLeft') return { type: 'pan', dx: -c.panStep, dy: 0 };
+    if (c.key === 'ArrowRight') return { type: 'pan', dx: c.panStep, dy: 0 };
+    if (c.key === 'ArrowUp') return { type: 'pan', dx: 0, dy: -c.panStep };
+    if (c.key === 'ArrowDown') return { type: 'pan', dx: 0, dy: c.panStep };
+  }
+  const target = indexForKey(c.key, c.index, c.total, c.rtl);
+  return target === null ? null : { type: 'go', index: target };
+}
+
+/** Quantas miniaturas ficam visíveis com `limit` e quantas sobram ("+N"); `null` = sem limite. */
+export function limitInfo(total: number, limit: number | null): { shown: number; hidden: number } {
+  if (limit === null || !Number.isFinite(limit) || limit < 1 || limit >= total) {
+    return { shown: total, hidden: 0 };
+  }
+  const shown = Math.trunc(limit);
+  return { shown, hidden: total - shown };
+}
+
+/** Lê `data-eds-gallery-limit`: inteiro maior que zero, senão `null`. */
+export function parseLimit(value: string | null | undefined): number | null {
+  if (value === null || value === undefined) return null;
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** Nome sugerido ao baixar: o último trecho do caminho, sem consulta nem âncora (ou "imagem"). */
+export function downloadName(src: string): string {
+  const path = src.split('#')[0]?.split('?')[0] ?? '';
+  const last = path.slice(path.lastIndexOf('/') + 1);
+  try {
+    return decodeURIComponent(last) || 'imagem';
+  } catch {
+    return last || 'imagem';
+  }
 }

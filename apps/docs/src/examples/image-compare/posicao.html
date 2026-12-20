@@ -1,0 +1,14 @@
+<!-- Posição inicial pelo value do próprio controle (aqui, 30% do antes). O texto lido pelo leitor
+     de tela é "Antes 30%, depois 70%" (aria-valuetext, escrito pelo JS). -->
+<div class="eds-image-compare" data-eds-image-compare data-eds-before="Antes" data-eds-after="Depois">
+  <img src="/img/reforma-antes.svg" alt="Fachada antes da reforma" width="1600" height="900" />
+  <img src="/img/reforma-depois.svg" alt="Fachada depois da reforma" width="1600" height="900" />
+  <input
+    type="range"
+    class="eds-image-compare-range"
+    min="0"
+    max="100"
+    value="30"
+    aria-label="Comparar antes e depois"
+  />
+</div>

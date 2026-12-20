@@ -82,6 +82,8 @@
 @import './components/avatar.css';
 @import './components/image.css';
 @import './components/gallery.css';
+@import './components/carousel.css';
+@import './components/image-compare.css';
 @import './components/cropper.css';
 @import './components/viewer.css';
 @import './components/stat.css';

@@ -10,6 +10,36 @@ Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `
 - **Behavior: modelo de filtro ampliado**. `FilterValue` ganhou `FilterCondition` e `FilterConditions`, válidos em `matchColumnFilter`, `parseTableQuery` e `toTableSearchParams` (`filter[x][gt]=`, `[between]=a,b`, `[in]=a,b`, `[empty]=1`, `[logic]=or` com `[0][op]`). As formas antigas não mudam e serializam como antes. Também ganhou `describeFilter`. O chip de filtro da Table descreve esses operadores em português ("maior que 100", "começa com Jo ou contém ana"), com textos novos `filterOp*` e `filterJoinAnd`/`filterJoinOr` em `configure({ messages })`. Na lista da URL, `%` e vírgula do próprio valor saem escapados (`%25`, `%2C`).
 - **DataGrid: agrupamento** até 3 níveis, só no modo local. Configura-se por `groupBy`, pelo botão "Agrupar" ou por `data-eds-group-by`, com `groupsExpanded`. Com grupos, a grade vira `treegrid`; Enter e Espaço abrem e fecham o grupo. API: `setGroupBy`, `expandAll`, `collapseAll`. Eventos: `eds:datagrid-group` e `eds:datagrid-group-toggle`.
 - **DataGrid: totais**. A coluna ganhou `aggregate`: `sum`, `avg`, `min`, `max`, `count` ou uma função própria. Os subtotais aparecem na linha de cada grupo e o total geral numa linha fixa no rodapé (`totals`), calculados sobre a vista filtrada. No modo remoto, o total vem do servidor em `totals`. O CSV, o XLSX e o PDF exportados levam a linha de total (`exportTotals`; no remoto, só quando todas as linhas estão carregadas). O texto do total vem de `aggregateFormat` ou do `type` da coluna, nunca do `format` (que recebe a linha inteira).
+- **DataGrid: seleção entre páginas e por grupo**. Na fonte remota, "Selecionar todas as N" vale para a consulta inteira, com exceções (`scope: 'all'`, `excluded`, `query`); mudar filtro ou busca limpa essa seleção. A linha de grupo ganhou caixa de três estados. Novos `getSelectionState()`, `clearSelection()`, `selectAllResults()` e, no React, `onSelectionChange`.
+- **DataGrid: ações em lote**. `bulkActions` mostra uma barra no rodapé da grade; o evento `eds:datagrid-bulk-action` (React `onBulkAction`) aceita `respondWith(promise)`, que trava a barra até a resposta.
+- **DataGrid: edição por linha e gravação no servidor**. `editMode="row"` (`data-eds-edit-mode="row"`) abre todos os campos da linha, com Salvar e Cancelar, `validateRow` e o evento `eds:datagrid-row-edit`. Ele e o `eds:datagrid-edit` aceitam `respondWith(promise)`: a falha mantém o que foi digitado e os erros 422 aparecem por campo. No toque, tocar na célula já ativa abre a edição. O erro de validação da célula, antes só falado, agora é visível.
+- **DataGrid: linha nova**. `addRow` (`data-eds-add-row`) põe o botão "Nova linha"; a linha abre no topo, com Salvar e Cancelar. `defaultValue` e `editableOnAdd` na coluna, `startAddRow(valores)`, `createRowId` e o evento cancelável `eds:datagrid-row-add`, com `respondWith(promise)` e erros 422 por campo.
+- **DataGrid: seleção por intervalo**. Shift+clique, Shift+Espaço e Shift+↑/↓ marcam o intervalo, com um só evento e uma só fala.
+- **DataGrid: altura de linha variável**. `rowHeight: 'auto'` (`data-eds-row-height="auto"`) com `wrap: true` na coluna deixa o texto quebrar e mede as linhas ao desenhar, sem perder a virtualização nem a posição da rolagem.
+- **DataGrid: colunas virtuais**. Acima de 30 colunas visíveis, só as colunas à vista ficam no DOM; `virtualColumns` (`data-eds-virtual-columns`) liga ou desliga.
+- **DataGrid e Table: visões salvas**. Um painel guarda com nome os filtros, a ordem, as colunas e o agrupamento; o sistema pode oferecer visões fixas. Só funciona com `storageKey` (fica no navegador da pessoa) ou com a lista entregue pelo sistema. Uma visão guarda os valores filtrados: se forem dados pessoais, prefira a lista no servidor. DataGrid: `views`, evento `eds:datagrid-view-change`. Table: `data-eds-table-views` e `[data-eds-views-for]`, evento `eds:table-view-change`; React: `useTableViews` e `TableViews`.
+- **Gráficos: nove tipos novos**. Pizza (`pie`), combinado de barras e linhas (`combo`), dispersão e bolhas (`scatter`), radar, indicador com faixas e meta (`gauge`), funil (`funnel`), cascata (`waterfall`), mapa de calor (`heatmap`) e árvore (`treemap`), todos com teclado, resumo falado e tabela. Barras e áreas aceitam `stacked: 'percent'`; barras, linhas, áreas e combinado, linhas de referência. Com `selectable`, o clique ou Enter numa marca emite `eds:chart-select` (React: `onSelect`). Tokens novos `--eds-chart-seq` e `--eds-chart-seq-neg`.
+- **Carrossel** (`.eds-carousel`, `data-eds-carousel`; React `Carousel` e `CarouselSlide`), experimental: um ou mais itens por vista, pontos ou contagem, e avanço automático desligado por padrão, com botão Pausar. Sem JavaScript, a faixa rola.
+- **Comparação de imagens** (`.eds-image-compare`, `data-eds-image-compare`; React `ImageCompare`), experimental: antes e depois com um controle deslizante nativo.
+- **Galeria**: mosaico (`.eds-gallery-mosaic`), tamanhos, legenda visível e limite com "+N" (`data-eds-gallery-limit`). O visualizador ganhou zoom (com a imagem ampliada, clicar num ponto o traz para o centro, sem precisar arrastar), tira de miniaturas (`data-eds-gallery-thumbs`) e botão Baixar (`data-eds-gallery-download`).
+- **Imagem ampliável**: `data-eds-image-zoom` (React `zoomable`) abre uma imagem sozinha no visualizador.
+- **Documentação**: guias "HTML sem build", "TanStack Query" e "Angular", e a página "Personalização", com o que é API pública e o que pode mudar.
+
+### Corrigido
+
+- **DataGrid**: quando a grade é mais larga que a tela, as setas, Home e End passam a rolar até a coluna que recebe o foco; antes, o foco podia ficar numa célula fora da vista.
+- **DataGrid**: `setData` durante a edição de uma célula não apaga mais o que a pessoa está digitando; o editor continua aberto, com o texto e o foco. Na fonte remota, `refresh()` espera o fim da edição.
+- **Visualizador de arquivos no React**: um arquivo aberto por mais de 20 segundos era trocado pelo erro de tempo esgotado, mesmo já carregado, e o leitor de tela ouvia "Carregando" depois de o arquivo aparecer.
+- **Galeria no React**: redesenhar o componente pai não repete mais o anúncio da imagem aberta.
+- **Galeria no React**: com `<StrictMode>` em desenvolvimento, o visualizador fechava assim que abria.
+- **Gráficos**: repetir a mesma marca pelo teclado volta a ser falado pelo leitor de tela.
+- **Gráfico de rosca**: em contêiner largo, a legenda passa a ficar ao lado do gráfico, como a documentação dizia.
+- **Diagnóstico**: `data-eds-cropper-preview` apontado para quem contém a `<img>` (ou para um elemento sem imagem, que o cortador cria) deixou de ser acusado como erro.
+
+### Interno
+
+- O CI passa o diagnóstico em todos os exemplos HTML da documentação e nas páginas dos templates, testa vetores de injeção (XSS) no behavior, no editor, nos gráficos e no DataGrid e confere as licenças das dependências de produção (`pnpm licenses:check`).
+- Benchmark do DataGrid sob demanda (`pnpm bench:datagrid`), com as medidas publicadas na página do componente.
 
 ## 1.5.1 (17/12/2026)
 

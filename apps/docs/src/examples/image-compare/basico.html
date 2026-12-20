@@ -1,0 +1,19 @@
+<!-- O controle é um <input type="range"> nativo: arrastar, clicar e as setas funcionam. Sem JS as
+     duas imagens ficam lado a lado e o controle some. Os rótulos vêm de data-eds-before e data-eds-after. -->
+<div
+  class="eds-image-compare"
+  data-eds-image-compare
+  data-eds-before="Antes"
+  data-eds-after="Depois"
+>
+  <img src="/img/reforma-antes.svg" alt="Fachada antes da reforma: pintura gasta e janelas escuras" width="1600" height="900" />
+  <img src="/img/reforma-depois.svg" alt="Fachada depois da reforma: pintura nova e telhado azul" width="1600" height="900" />
+  <input
+    type="range"
+    class="eds-image-compare-range"
+    min="0"
+    max="100"
+    value="50"
+    aria-label="Comparar antes e depois da reforma"
+  />
+</div>

@@ -1,6 +1,7 @@
-# DataGrid: agrupamento, totais e filtros com operadores
+# DataGrid empresarial
 
-Contrato da primeira leva do DataGrid empresarial (1.6.0). Vale para o núcleo vanilla
+Contrato das duas primeiras levas (1.6.0): agrupamento, totais e filtros com operadores (seções 1 a 9);
+seleção entre páginas, ações em lote e edição por linha (seção 10). Vale para o núcleo vanilla
 (`@efds-ui/datagrid`), o IIFE (`EDSDataGrid`) e o wrapper React (`@efds-ui/datagrid/react`). O CSS fica
 em `packages/core/src/components/datagrid.css`, como o resto da grade.
 
@@ -189,8 +190,7 @@ interface DataGridState {
   (estável entre recomputações; o estado aberto/fechado sobrevive a filtro e ordenação). "Pago" e
   "pago" caem no mesmo grupo, com o rótulo do primeiro valor visto.
 - Edição que leva a linha a um grupo fechado: o foco vai à linha desse grupo.
-- Seleção: a caixa do grupo **não existe** nesta leva (seleção por grupo fica com a seleção entre
-  páginas, na leva 2). "Selecionar todas" segue marcando as linhas da vista.
+- Seleção: caixa de três estados na linha do grupo (seção 10.1). "Selecionar todas" marca as linhas da vista.
 
 ### Modelo sem DOM (`model.ts`)
 
@@ -368,7 +368,7 @@ a", `op_notEquals` "é diferente de", `op_startsWith` "começa com", `op_endsWit
 ## 7. Fora desta leva
 
 Agrupamento e totais no servidor; OU entre colunas e construtor de filtro com grupos aninhados;
-seleção por grupo e entre páginas (leva 2); subtotais na exportação; faixas numéricas e de data no
+subtotais na exportação; faixas numéricas e de data no
 agrupamento (mês, ano); arrastar coluna para a área de agrupamento.
 
 ## 8. Classes de apresentação (acrescentadas pelo CSS do core)
@@ -411,3 +411,214 @@ Contrato de markup que o JS deve gerar para o `datagrid.css`:
   dela; a linha de total geral mostra o total normalmente (com o prefixo "Total, soma:").
 - Remover o último chip foca o botão de filtro do cabeçalho; `rebuildRows` só devolve o foco quando ele
   estava dentro da grade (antes bastava estar em qualquer parte do componente, o que puxava o foco da busca).
+
+## 10. Segunda leva: seleção, ações em lote e edição por linha
+
+### 10.1 Seleção
+
+```ts
+type DataGridSelection =
+  | { scope: 'ids'; ids: string[]; count: number }
+  | { scope: 'all'; excluded: string[]; count: number; query: TableQuery };
+```
+
+- `scope: 'ids'` é o comportamento atual: ids guardados um a um, que sobrevivem a rolagem, filtro e busca.
+- `scope: 'all'` só existe no modo remoto com `total` conhecido e `selectAllResults` ligado (padrão: ligado
+  se houver `bulkActions`). Significa "todos os resultados desta consulta, menos `excluded`". Linhas que
+  carregam depois já chegam marcadas; desmarcar uma acrescenta a `excluded`; `count = total - excluded.length`.
+  Se `excluded` alcançar o total, volta a `ids` vazio.
+- **Oferta**: com todas as linhas carregadas marcadas e `total` maior que elas, a barra de lote mostra
+  "Selecionar todas as {total}". Nunca é automático: Ctrl/Cmd+A e a caixa do cabeçalho marcam só as carregadas.
+- **Trava de segurança**: mudar filtro ou busca (pela interface ou pela API) com `scope: 'all'` **limpa** a
+  seleção e anuncia `selectionReset`. Ordenar não limpa. `refresh()` também limpa.
+- Caixa do cabeçalho em `all`: marcada sem exclusões, parcial com exclusões; acionar limpa tudo.
+- **Grupo** (modo local): caixa na linha do grupo, nome "Selecionar {rótulo} ({n} linhas)", marcada, vazia ou
+  `indeterminate`, valendo para todas as linhas do grupo, também dos subgrupos e de grupos fechados. Acionar
+  com o grupo parcial marca todas. Espaço e Enter na célula de seleção do grupo marcam; nas outras células
+  seguem abrindo e fechando. A linha do grupo não tem `aria-selected`.
+- API: `getSelection()` segue devolvendo `string[]` (**vazio** em `scope: 'all'`, para quem não conhece o
+  escopo nunca agir sobre parte do conjunto); novos `getSelectionState()`, `clearSelection()`,
+  `selectAllResults()`. `setSelection(ids)` sempre volta a `ids`.
+- `eds:datagrid-select-change` mantém `selected`, `count` e `total` e ganha `selection: DataGridSelection`. Em
+  `all`, `selected` é `[]`.
+- Copiar e exportar em `all` usam só as linhas carregadas e dizem quantas ficaram de fora (`copiedPartial`).
+
+### 10.2 Ações em lote
+
+```ts
+interface DataGridBulkAction {
+  id: string;
+  label: string;
+  tone?: 'danger';
+}
+interface DataGridOptions {
+  bulkActions?: DataGridBulkAction[]; // sem elas, nada muda
+  selectAllResults?: boolean;
+}
+```
+
+- Barra depois do viewport, reaproveitando as classes da Table: `div.eds-table-bulk.eds-datagrid-bulk[role=group]`
+  (`aria-label` = `bulkLabel`) com `p.eds-table-bulk-count`, o botão "Selecionar todas as {total}" (ghost sm),
+  `div.eds-table-bulk-actions` com um `eds-button-sm` por ação (secondary, ou danger pelo `tone`) e "Limpar
+  seleção" (ghost sm). Aparece com a seleção e fica oculta (`hidden`) durante a edição de linha.
+- A contagem é texto comum; quem fala é a região de status da grade. A barra aparecer não move o foco. Se o
+  foco estava nela quando some, vai para a célula ativa.
+- Evento `eds:datagrid-bulk-action` (cancelável): `{ action, selection, rows, respondWith(promise) }`, com
+  `rows` = linhas carregadas marcadas (local: todas as marcadas). A grade não executa nada e **não pede confirmação**: ação
+  destrutiva é confirmada pelo app (diálogo `confirm`).
+- `respondWith`: a barra fica `aria-busy`, botões com `aria-disabled`, e a seleção trava até terminar.
+  Resolveu: limpa a seleção, anuncia `bulkDone` e, no remoto, chama `refresh()`. Resolveu com `false` (a pessoa
+  desistiu na confirmação): só destrava, com a seleção intacta e sem anúncio. Rejeitou: mantém a seleção e
+  mostra a mensagem do erro (ou `bulkFailed`) em `p.eds-error[role=alert]` na barra. Sem `respondWith`, a seleção fica
+  como está e o app chama `clearSelection()`.
+
+### 10.3 Edição por linha e gravação assíncrona
+
+```ts
+interface DataGridOptions {
+  editMode?: 'cell' | 'row'; // padrão 'cell'
+  validateRow?: (
+    values: DataGridRow,
+    row: DataGridRow,
+  ) => Record<string, string> | null | undefined;
+}
+interface DataGridRowEditDetail {
+  rowId: string;
+  values: Record<string, unknown>; // só as colunas alteradas
+  previous: Record<string, unknown>;
+  row: DataGridRow;
+  respondWith(promise: Promise<DataGridRow | void>): void;
+}
+```
+
+- `editMode: 'row'`: Enter, F2 ou duplo clique numa célula editável abre o editor de **todas** as colunas
+  editáveis visíveis da linha (`data-editing` na linha e nas células) e foca o da célula acionada. Colunas
+  ocultas não entram. Enter grava, Esc cancela, Tab percorre os campos e chega à barra de edição. Sair da
+  linha **não** grava.
+- **Barra de edição** depois do viewport: `div.eds-datagrid-edit[role=group]` (`aria-label` = "Editando {rótulo
+  da linha}") com `p.eds-datagrid-edit-title`, `ul.eds-datagrid-edit-errors` (só com erro), `div.eds-datagrid-edit-actions`
+  com "Salvar" (primary sm) e "Cancelar" (secondary sm). Só existe com a linha em edição.
+- **Erros** visíveis na barra, um `li#id` por campo com botão `eds-datagrid-edit-error` "{coluna}: {mensagem}" que
+  foca o campo; o campo leva `aria-invalid` e `aria-describedby` para o `li`. Ao falhar, o foco vai ao primeiro
+  campo com erro **se ainda estiver na grade**; senão só anuncia. Ordem: `validate` de cada coluna, depois
+  `validateRow`.
+- **Rascunho**: os valores digitados ficam fora do DOM, por id da linha. A linha em edição nunca sai da
+  virtualização. `setData` mantém o rascunho se a linha ainda existir; senão cancela e anuncia `editLost`. Campo que a
+  pessoa não mudou acompanha o valor novo e não entra na gravação, para não desfazer o que outra pessoa salvou. No remoto,
+  `refresh()` durante a edição é adiado para o fim dela.
+- **Edição de célula**: a mesma regra. `setData` reabre o editor na mesma linha e coluna, com o texto, o cursor, o foco e o
+  erro; `refresh()` remoto espera o fim da edição; `setColumns` no remoto encerra a edição.
+- Com a edição aberta, barra de ferramentas, chips, cabeçalho e seleção ficam sem efeito (`inert` nas barras; o cabeçalho
+  ignora ações). Acionar outra linha: sem alteração, fecha e segue; com alteração, mantém e anuncia `editPending`.
+- **Gravação**: evento cancelável `eds:datagrid-row-edit`. `preventDefault()` mantém a linha em edição (o app já
+  mostrou o motivo). Sem `respondWith`, grava na hora. Sem nenhuma alteração, fecha sem evento.
+- `respondWith` (aqui e também em `eds:datagrid-edit`, da célula): campos `readonly`/`aria-disabled`, linha `aria-busy`,
+  "Salvando…" na barra depois de 500 ms. Resolveu: grava `values` e, se veio um objeto, mescla os campos dele
+  (valores do servidor). Rejeitou: continua em edição com o rascunho; `error.errors` (`{ campo: 'texto' | ['texto'] }`,
+  formato 422) vira erro por campo, e o resto é mensagem geral (`error.message` ou `saveFailed`). Chave desconhecida
+  ou de coluna oculta entra como mensagem geral, nunca some.
+- A resposta que chega depois de `destroy()`, de `setData` sem a linha ou de outra edição é ignorada.
+- Edição por célula: o erro de validação, que hoje só é falado, também aparece na barra de edição (título "Editando
+  {coluna}", mesmos botões). No sucesso a barra não aparece, para não piscar a cada célula.
+- Agrupado, a linha editada segue a regra da leva 1 (foco no grupo de destino se ele estiver fechado).
+
+### 10.4 HTML, React e textos
+
+- HTML: `data-eds-edit-mode="row"`, `data-eds-select-all-results`; ações em lote no JSON (`{ "columns": […],
+"bulkActions": […] }`). Validação por função só por JS.
+- React: `editMode`, `validateRow`, `bulkActions`, `selectAllResults`, `onRowEdit` e `onCellEdit` (podem devolver
+  `false` ou uma Promise, repassada ao `respondWith`), `onBulkAction(detail)` (idem) e
+  `onSelectionChange(selection)`. `selectedIds` segue controlando só `scope: 'ids'`.
+- Textos novos (pt-BR): `selectGroup`, `selectAllResults` "Selecionar todas as {total}", `allSelected` "Todas as {total}
+  linhas selecionadas.", `allSelectedExcept` "{count} de {total} linhas selecionadas.", `selectionReset` "Seleção limpa: a consulta mudou.",
+  `clearSelection`, `bulkLabel` "Ações em lote", `bulkDone`, `bulkFailed`, `editingRow` "Editando {label}",
+  `save`, `cancel`, `saving`, `rowSaved` "{label} atualizado.", `saveFailed` "Não foi possível salvar. Tente de
+  novo.", `editPending` "Salve ou cancele a edição da linha.", `editLost`, `editCancelled`, `fieldError` "{column}: {message}".
+
+### 10.5 Fora desta leva
+
+Altura de linha variável, virtualização de colunas, seleção por intervalo (Shift), inclusão de linha nova na
+grade, edição de várias linhas ao mesmo tempo e benchmark público (leva 3).
+
+### 10.6 Acréscimos da revisão de UX
+
+- Ao acionar "Selecionar todas as {total}", o foco vai a "Limpar seleção", **nunca** a uma ação do app (um Enter repetido a
+  executaria sobre todos os resultados).
+- Em `scope: 'all'`, `detail.rows` do lote é `[]` e o `count` do `select-change` é o da consulta. O texto da
+  confirmação usa `selection.count`.
+- Falas novas: a oferta de todos os resultados (`selectAllOffer`, uma vez por seleção), "Editando {linha}. Enter
+  salva, Esc cancela.", "Executando a ação. Aguarde." depois de 500 ms e o motivo quando a seleção está travada.
+- O motivo da limpeza da seleção também fica visível na contagem, com texto próprio para `refresh()`.
+- Toque e caneta: tocar na célula que já é a ativa abre a edição (célula ou linha); o duplo toque disputa com o zoom.
+- As barras do rodapé colam na base da janela quando a grade é mais alta que ela, com teto de 40% da altura da grade; abaixo
+  de 640 px, as barras sem efeito somem durante a edição de linha.
+- `validateRow(values, row)` recebe a linha completa já com os valores novos, e a original.
+
+## 11. Terceira leva (1.6.0)
+
+### 11.1 Seleção por intervalo
+
+- Shift+clique na caixa marca (ou desmarca, conforme o novo estado da caixa clicada) da âncora até ela. Âncora = última caixa mudada sem Shift.
+- Teclado: Shift+Espaço faz o mesmo em qualquer célula; Shift+↑/↓ em qualquer célula estende uma linha por vez.
+- A âncora é um **id**: ordenar ou filtrar não a perde; se ela saiu da vista, Shift age como um clique comum. Linhas de grupo são puladas.
+- Remoto: o intervalo só cobre linhas carregadas. Havendo lacuna, a fala diz: "40 selecionadas; 10 ainda não carregadas.".
+- Sem seleção de texto durante o Shift+clique. Um só evento e uma só fala por intervalo.
+
+### 11.2 Linha nova
+
+- `addRow: true` (`data-eds-add-row`) mostra o botão "Nova linha" na barra; API `startAddRow(values?)`.
+- A linha nova abre **fixa no topo**, logo abaixo do cabeçalho, fora da vista ordenada e filtrada, com a mesma edição por linha (vale também
+  em `editMode: 'cell'`). Edita as colunas `editable` ou `editableOnAdd`; `defaultValue` na coluna (valor ou função),
+  que vale também na coluna que a pessoa não edita.
+- `validateRow(values, null)`: a original é `null`.
+- `eds:datagrid-row-add` `{ values, respondWith }`, cancelável. Local: sem `respondWith`, a linha entra nos dados com `createRowId` ou um
+  id temporário único. Com `respondWith`, o objeto devolvido é mesclado e precisa trazer o id. Remoto: sempre recarrega depois.
+- Depois de gravar: a linha vai para o lugar dela, com foco e rolagem até lá; se o filtro a esconde, a fala avisa: "Linha incluída. Os filtros atuais
+  a escondem.". Cancelar devolve o foco ao botão.
+
+### 11.3 Visões salvas (Table avançada e DataGrid)
+
+Uma visão guarda filtros, busca, ordenação, agrupamento, ordem, largura e visibilidade das colunas, com um nome.
+
+- `views: { storageKey }` ou `views: { list, onChange }` (o app guarda no servidor). Desligado por padrão: filtro e busca podem conter
+  dado pessoal (LGPD), o que a doc diz em destaque, e `views.include` permite deixar `search` e `filters` de fora.
+- Botão "Visões" abre um popover: lista com a atual marcada (`aria-current`), "Salvar visão atual…" (nome obrigatório, até 60 caracteres, único sem
+  diferenciar caixa), "Atualizar", "Renomear", "Excluir" e "Voltar ao padrão". O botão mostra a visão atual, e "(alterada)" se o
+  estado mudou.
+- Visões fixas do app: `views.presets`, sem renomear nem excluir.
+- Com `storageKey`, a lista guardada é relida ao abrir o painel e antes de cada mudança: duas abas não apagam as visões uma da outra.
+- "Voltar ao padrão" devolve as colunas ao estado de fábrica, e não às preferências guardadas (`data-eds-table-prefs`).
+- Coluna que deixou de existir é ignorada ao aplicar. JSON inválido no armazenamento equivale a lista vazia.
+- Eventos `eds:datagrid-view-change` e `eds:table-view-change` `{ name, views, reason: 'apply' | 'save' | 'update' | 'rename' | 'delete' | 'reset' }`. React: `views`, `onViewChange`.
+- Na Table: `data-eds-table-views="chave"`, só no IIFE completo. Lógica pura comum em `behavior/src/core/table-views.ts`, exportada em `/internal`.
+
+### 11.4 Altura de linha variável
+
+- `rowHeight: 'auto'` (`data-eds-row-height="auto"`): a linha cresce com o conteúdo; `wrap: true` na coluna permite quebrar.
+  Número e ausência seguem no caminho atual, de altura única, sem custo novo.
+- Alturas medidas por `ResizeObserver` nas linhas desenhadas e guardadas **por id**; a não medida usa a média das medidas. Posições por árvore de
+  Fenwick: posição da linha e linha na posição em O(log n).
+- **Âncora de rolagem**: ao corrigir alturas acima da janela, `scrollTop` compensa a diferença, e o que se vê não pula.
+- `scrollToRow` e as teclas convergem: rola, mede, corrige, no máximo 3 vezes. PageDown anda pela altura visível.
+- Mudar largura de coluna ou densidade descarta as medidas. Vale com grupos, edição por linha e modo remoto.
+
+### 11.5 Virtualização de colunas
+
+- Automática acima de 30 colunas visíveis; `virtualColumns: true | false` força. Colunas fixas, a da célula ativa e as em edição sempre
+  são desenhadas.
+- Mantém a ordem do DOM e `aria-colindex`/`aria-colcount` corretos em **toda** célula. O espaço das colunas omitidas é mantido pela grade CSS
+  (`grid-column` explícito), sem célula falsa.
+- Nada no código pode supor `children[col]`: a célula se procura pela coluna. O rótulo de grupo que cobre células vazias continua íntegro.
+- Copiar, exportar, buscar, filtrar e somar usam o modelo, nunca o DOM.
+
+### 11.6 Benchmark
+
+`scripts/bench-datagrid.mjs` (`pnpm bench:datagrid`), no Chrome do Playwright: 1 mil, 10 mil e 100 mil linhas × 10 e 100 colunas, altura única e variável. Mede montagem,
+ordenar, filtrar, quadros por segundo e tarefa mais longa na rolagem, memória e número de nós. Grava JSON com máquina, versão e data. A página
+da doc mostra metodologia, limitações e só os números **nossos**; comparação com MUI X e AG Grid fica fora (exigiria instalar e
+configurar os concorrentes com justiça).
+
+### 11.7 Fora desta leva
+
+Agrupamento e totais no servidor, OU entre colunas, edição de várias linhas ao mesmo tempo, células mescladas, arrastar linhas, seleção de
+intervalo de células.

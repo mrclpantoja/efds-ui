@@ -49,6 +49,8 @@
   "chart-6": "#2f8a00",
   "chart-7": "#6250d6",
   "chart-8": "#d03b3b",
+  "chart-seq": "#1d5fb4",
+  "chart-seq-neg": "#b4440f",
   "chart-grid": "{color-border-default}",
   "chart-axis": "{color-text-muted}",
   "chart-ring": "{color-bg-surface}"

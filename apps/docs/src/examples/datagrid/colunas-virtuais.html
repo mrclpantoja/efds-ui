@@ -1,0 +1,23 @@
+<div
+  id="indicadores-colunas"
+  data-eds-datagrid
+  data-eds-label="Indicadores por período"
+  data-eds-row-id="unidade"
+  data-eds-virtual-columns
+>
+  <script type="application/json">
+    {
+      "columns": [
+        { "key": "unidade", "label": "Unidade", "width": 180, "pin": "start" },
+        { "key": "p1", "label": "Período 1", "type": "number", "width": 140 },
+        { "key": "p2", "label": "Período 2", "type": "number", "width": 140 },
+        { "key": "p3", "label": "Período 3", "type": "number", "width": 140 },
+        { "key": "p4", "label": "Período 4", "type": "number", "width": 140 }
+      ],
+      "rows": [
+        { "unidade": "Unidade 0001", "p1": 12.5, "p2": 30, "p3": 8.2, "p4": 44 },
+        { "unidade": "Unidade 0002", "p1": 9.1, "p2": 18.4, "p3": 22, "p4": 5.5 }
+      ]
+    }
+  </script>
+</div>

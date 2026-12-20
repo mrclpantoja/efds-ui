@@ -67,4 +67,50 @@ describe('data-eds-datagrid', () => {
     expect(el.querySelector('.eds-datagrid-foot')).toBeNull();
     expect(el.querySelector<HTMLElement>('.eds-datagrid-group-btn')?.hidden).toBe(true);
   });
+
+  it('liga edição por linha e ações em lote por atributos e JSON', () => {
+    document.body.innerHTML = `
+<div data-eds-datagrid data-eds-selectable data-eds-edit-mode="row" data-eds-row-id="id">
+  <script type="application/json">
+    {"columns":[{"key":"id","label":"Id"},{"key":"nome","label":"Nome","editable":true}],
+     "bulkActions":[{"id":"a","label":"Arquivar"},{"id":"x","label":"Excluir","tone":"danger"}],
+     "rows":[{"id":"1","nome":"Ana Exemplo"}]}
+  </script>
+</div>`;
+    initDataGrids();
+    const el = document.querySelector('[data-eds-datagrid]') as HTMLElement;
+    (el.querySelector('.eds-datagrid-body input') as HTMLInputElement).click();
+    expect(
+      Array.from(el.querySelectorAll('.eds-table-bulk-actions button'), (b) => b.textContent),
+    ).toEqual(['Arquivar', 'Excluir']);
+    const cell = el.querySelector('[data-index="0"] [data-col="2"]') as HTMLElement;
+    cell.focus();
+    cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(el.querySelector('.eds-datagrid-edit')).not.toBeNull();
+  });
+});
+
+describe('data-eds-datagrid: linha nova e visões', () => {
+  it('liga o botão Nova linha e as visões por atributos e JSON', () => {
+    localStorage.clear();
+    document.body.innerHTML = `
+<div data-eds-datagrid data-eds-add-row data-eds-views="auto-g" data-eds-views-include="sort,columns">
+  <script type="application/json">
+    {"columns":[{"key":"nome","label":"Nome","editableOnAdd":true,"defaultValue":"Novo"}],
+     "rows":[{"id":1,"nome":"Ana Exemplo"}],
+     "views":{"presets":[{"name":"Por nome","state":{"sort":[{"key":"nome","direction":"ascending"}]}}]}}
+  </script>
+</div>`;
+    const [grid] = initDataGrids();
+    const el = document.querySelector('[data-eds-datagrid]') as HTMLElement;
+    expect((el.querySelector('.eds-datagrid-add-btn') as HTMLElement).hidden).toBe(false);
+    expect((el.querySelector('.eds-datagrid-views-btn') as HTMLElement).hidden).toBe(false);
+    expect(grid?.getViews()).toMatchObject([{ name: 'Por nome', preset: true }]);
+    expect(grid?.startAddRow()).toBe(true);
+    expect((el.querySelector('.eds-datagrid-add-row input') as HTMLInputElement).value).toBe(
+      'Novo',
+    );
+    grid?.saveView('x');
+    expect(localStorage.getItem('eds:views:auto-g')).not.toBeNull();
+  });
 });

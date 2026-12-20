@@ -1,29 +1,18 @@
 import {
   forwardRef,
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type HTMLAttributes,
-  type PointerEvent,
 } from 'react';
-import {
-  announcement,
-  clampIndex,
-  indexForKey,
-  neighborIndexes,
-  safeUrl,
-  swipeDirection,
-} from '@efds-ui/behavior/internal';
-import { useAnnouncer } from '../../internal/announcer';
+import { clampIndex, limitInfo, safeUrl } from '@efds-ui/behavior/internal';
 import { useControllable } from '../../internal/useControllable';
-import { ChevronLeftGlyph, ChevronRightGlyph, CloseGlyph } from '../../internal/glyphs';
-import { ImageGlyph } from '../../internal/glyphs-image';
 import { cx } from '../../utils/cx';
 import { mergeTexts } from '../../utils/texts';
 import { mergeRefs } from '../../internal/refs-d';
+import { defaultLightboxTexts, Lightbox, type LightboxTexts } from './Lightbox';
 
 export interface GalleryItem {
   /** Imagem grande, aberta no visualizador (e o destino do link sem JS). */
@@ -33,36 +22,43 @@ export interface GalleryItem {
   /** Texto alternativo da imagem. */
   alt: string;
   caption?: string;
-  /** Tamanho da miniatura, para reservar o espaço antes de carregar. */
+  /** Tamanho da miniatura, para reservar o espaço antes de carregar (e a proporção do mosaico). */
   width?: number;
   height?: number;
 }
 
 /** Textos internos (padrões em pt-BR). */
-export interface GalleryTexts {
-  close: string;
-  prev: string;
-  next: string;
-  /** "3 de 12". */
-  counter: (current: number, total: number) => string;
-  /** Fallback quando a imagem grande não carrega. */
-  unavailable: string;
+export interface GalleryTexts extends LightboxTexts {
+  /** "+12" sobre a última miniatura quando há `limit`. */
+  more: (count: number) => string;
+  /** Texto oculto que completa o nome da última miniatura ("Ver todas as 20 imagens"). */
+  moreLabel: (total: number) => string;
 }
 
 const defaultTexts: GalleryTexts = {
-  close: 'Fechar',
-  prev: 'Imagem anterior',
-  next: 'Próxima imagem',
-  counter: (current, total) => `${current} de ${total}`,
-  unavailable: 'Imagem indisponível',
+  ...defaultLightboxTexts,
+  more: (count) => `+${count}`,
+  moreLabel: (total) => `Ver todas as ${total} imagens`,
 };
 
 export interface GalleryProps extends Omit<HTMLAttributes<HTMLUListElement>, 'children'> {
   /** Nome da galeria: também nomeia o visualizador. */
   label: string;
   items: readonly GalleryItem[];
-  /** Proporção das miniaturas: quadrada (padrão) ou 4x3. */
+  /** Proporção das miniaturas: quadrada (padrão) ou 4x3. Ignorada no mosaico. */
   ratio?: '1x1' | '4x3';
+  /** `grid` (padrão) ou `mosaic` (linhas de altura igual, largura pela proporção da imagem). */
+  layout?: 'grid' | 'mosaic';
+  /** Tamanho mínimo da miniatura. */
+  size?: 'sm' | 'md' | 'lg';
+  /** Legenda visível sob cada miniatura. */
+  captions?: boolean;
+  /** Mostra N miniaturas; a última leva "+N" e abre o visualizador nela. */
+  limit?: number;
+  /** Tira de miniaturas no visualizador. */
+  thumbs?: boolean;
+  /** Botão "Baixar imagem" no visualizador. */
+  downloadable?: boolean;
   /** Índice da imagem aberta no visualizador (controlado); `null` = visualizador fechado. */
   index?: number | null;
   /** Índice aberto ao montar (não controlado). Padrão: `null` (fechado). */
@@ -72,216 +68,23 @@ export interface GalleryProps extends Omit<HTMLAttributes<HTMLUListElement>, 'ch
   texts?: Partial<GalleryTexts>;
 }
 
-interface LightboxProps {
-  items: readonly GalleryItem[];
-  index: number;
-  label: string;
-  theme: string | null;
-  texts: GalleryTexts;
-  onIndexChange: (index: number) => void;
-  onClose: () => void;
-}
-
-function Lightbox({ items, index, label, theme, texts, onIndexChange, onClose }: LightboxProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const downOnDialog = useRef(false);
-  const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
-  // Resultado do carregamento da imagem atual (por `src`: trocar de imagem volta a "carregando").
-  const [loadResult, setLoadResult] = useState<{ src: string; ok: boolean } | null>(null);
-  const { text: status, announce } = useAnnouncer();
-  const total = items.length;
-  const item = items[index];
-  const imageState =
-    item && item.src === ''
-      ? 'error'
-      : loadResult && loadResult.src === item?.src
-        ? loadResult.ok
-          ? null
-          : 'error'
-        : 'loading';
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    try {
-      dialog.showModal();
-    } catch {
-      dialog.setAttribute('open', '');
-    }
-    // As teclas valem com o foco no diálogo: começa no Fechar (as setas das pontas ficam desabilitadas).
-    dialog.querySelector<HTMLElement>('.eds-lightbox-header button')?.focus();
-    return () => {
-      if (dialog.open) dialog.close();
-    };
-  }, []);
-
-  // Troca de imagem: estado de carregamento, anúncio e pré-carga das vizinhas.
-  useEffect(() => {
-    const current = items[index];
-    // Sem legenda, o alt entra no anúncio (senão só se ouviria "3 de 12").
-    if (current)
-      announce(announcement(texts.counter(index + 1, total), current.caption || current.alt));
-    for (const n of neighborIndexes(index, total)) {
-      const src = items[n]?.src;
-      if (src) new window.Image().src = src;
-    }
-    // `texts` e `announce` não mudam a imagem mostrada.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, items, total]);
-
-  const go = useCallback(
-    (target: number) => {
-      const next = clampIndex(target, total);
-      if (next === index) return;
-      // O botão que ficaria desabilitado entrega o foco ao outro lado.
-      const dialog = dialogRef.current;
-      const active = document.activeElement;
-      const prev = dialog?.querySelector<HTMLElement>('.eds-lightbox-prev');
-      const nextBtn = dialog?.querySelector<HTMLElement>('.eds-lightbox-next');
-      if (active === prev && next === 0) nextBtn?.focus();
-      else if (active === nextBtn && next === total - 1) prev?.focus();
-      onIndexChange(next);
-    },
-    [index, total, onIndexChange],
-  );
-
-  const rtl = () =>
-    dialogRef.current ? getComputedStyle(dialogRef.current).direction === 'rtl' : false;
-
-  // Teclado e fundo do diálogo: ouvintes nativos (o <dialog> não é um elemento interativo do
-  // ponto de vista do JSX), sempre com os valores mais recentes.
-  const latest = useRef({ index, total, go, rtl });
-  useEffect(() => {
-    latest.current = { index, total, go, rtl };
-  });
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const { index: i, total: n, go: goTo, rtl: isRtl } = latest.current;
-      const target = indexForKey(event.key, i, n, isRtl());
-      if (target === null) return;
-      event.preventDefault();
-      goTo(target);
-    };
-    const onDown = (event: Event) => {
-      downOnDialog.current = event.target === dialog;
-    };
-    const onClick = (event: Event) => {
-      const hit = downOnDialog.current && event.target === dialog;
-      downOnDialog.current = false;
-      if (hit) dialog.close();
-    };
-    dialog.addEventListener('keydown', onKeyDown);
-    dialog.addEventListener('pointerdown', onDown);
-    dialog.addEventListener('click', onClick);
-    return () => {
-      dialog.removeEventListener('keydown', onKeyDown);
-      dialog.removeEventListener('pointerdown', onDown);
-      dialog.removeEventListener('click', onClick);
-    };
-  }, []);
-
-  const onStageDown = (event: PointerEvent) => {
-    swipe.current =
-      event.pointerType === 'mouse'
-        ? null
-        : { x: event.clientX, y: event.clientY, id: event.pointerId };
-  };
-  const onStageUp = (event: PointerEvent) => {
-    const start = swipe.current;
-    swipe.current = null;
-    if (!start || start.id !== event.pointerId) return;
-    const dir = swipeDirection(event.clientX - start.x, event.clientY - start.y);
-    if (dir !== 0) go(index + (rtl() ? -dir : dir));
-  };
-
-  return (
-    <dialog
-      ref={dialogRef}
-      className="eds-modal eds-lightbox"
-      aria-label={label}
-      data-mode="dark"
-      data-theme={theme ?? undefined}
-      onClose={onClose}
-    >
-      <button
-        type="button"
-        className="eds-lightbox-prev"
-        aria-label={texts.prev}
-        disabled={index === 0}
-        onClick={() => go(index - 1)}
-      >
-        <ChevronLeftGlyph />
-      </button>
-      <button
-        type="button"
-        className="eds-lightbox-next"
-        aria-label={texts.next}
-        disabled={index === total - 1}
-        onClick={() => go(index + 1)}
-      >
-        <ChevronRightGlyph />
-      </button>
-      <div className="eds-lightbox-header">
-        <p className="eds-lightbox-counter" aria-hidden="true">
-          {texts.counter(index + 1, total)}
-        </p>
-        <button
-          type="button"
-          className="eds-button eds-button-ghost eds-button-icon"
-          aria-label={texts.close}
-          onClick={() => dialogRef.current?.close()}
-        >
-          <CloseGlyph />
-        </button>
-      </div>
-      <div
-        className="eds-lightbox-stage"
-        data-state={imageState ?? undefined}
-        onPointerDown={onStageDown}
-        onPointerUp={onStageUp}
-        onPointerCancel={() => {
-          swipe.current = null;
-        }}
-      >
-        {item ? (
-          <img
-            className="eds-lightbox-image"
-            src={item.src || undefined}
-            alt={item.alt}
-            onLoad={() => setLoadResult({ src: item.src, ok: true })}
-            onError={() => setLoadResult({ src: item.src, ok: false })}
-          />
-        ) : null}
-        {imageState === 'error' ? (
-          <span className="eds-image-fallback">
-            <ImageGlyph />
-            <span>{texts.unavailable}</span>
-          </span>
-        ) : null}
-      </div>
-      <p className="eds-lightbox-caption" hidden={!item?.caption}>
-        {item?.caption}
-      </p>
-      <span className="eds-visually-hidden" role="status" aria-live="polite">
-        {status}
-      </span>
-    </dialog>
-  );
-}
-
 /**
  * Galeria de miniaturas que abre num visualizador (Lightbox). Sem JS cada miniatura é um link
- * para a imagem grande. Teclado: setas, Home, End e Esc; deslizar no toque; contador e legenda
- * anunciados a cada troca; o foco volta à miniatura da última imagem vista.
+ * para a imagem grande. Teclado: setas, Home, End, PageUp, PageDown, `+` `-` `0` e Esc; zoom de 1×
+ * a 4× (botões, duplo clique ou toque, pinça); deslizar no toque; contador e legenda anunciados a
+ * cada troca; o foco volta à miniatura da última imagem vista.
  */
 export const Gallery = forwardRef<HTMLUListElement, GalleryProps>(function Gallery(
   {
     label,
     items: itemsProp,
     ratio = '1x1',
+    layout = 'grid',
+    size = 'md',
+    captions = false,
+    limit,
+    thumbs = false,
+    downloadable = false,
     index: indexProp,
     defaultIndex = null,
     onIndexChange,
@@ -308,6 +111,7 @@ export const Gallery = forwardRef<HTMLUListElement, GalleryProps>(function Galle
     onIndexChange,
   );
   const open = openIndex !== null;
+  const { shown, hidden } = limitInfo(items.length, limit ?? null);
   const [theme, setTheme] = useState<string | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
   const anchors = useRef<(HTMLAnchorElement | null)[]>([]);
@@ -328,9 +132,11 @@ export const Gallery = forwardRef<HTMLUListElement, GalleryProps>(function Galle
     }
     if (wasOpen.current) {
       wasOpen.current = false;
-      anchors.current[lastIndex.current]?.focus();
+      // Uma imagem escondida pelo limite devolve o foco ao "+N".
+      const visible = Math.min(lastIndex.current, Math.max(0, shown - 1));
+      anchors.current[visible]?.focus();
     }
-  }, [open]);
+  }, [open, shown]);
 
   const show = (index: number) => {
     lastIndex.current = index;
@@ -342,11 +148,18 @@ export const Gallery = forwardRef<HTMLUListElement, GalleryProps>(function Galle
       <ul
         {...rest}
         ref={mergeRefs(ref, listRef)}
-        className={cx('eds-gallery', ratio === '4x3' && 'eds-gallery-4x3', className)}
+        className={cx(
+          'eds-gallery',
+          layout === 'grid' && ratio === '4x3' && 'eds-gallery-4x3',
+          layout === 'mosaic' && 'eds-gallery-mosaic',
+          captions && 'eds-gallery-captions',
+          size !== 'md' && `eds-gallery-${size}`,
+          className,
+        )}
         aria-label={label}
       >
         {items.map((item, i) => (
-          <li key={`${item.src}|${i}`}>
+          <li key={`${item.src}|${i}`} hidden={i >= shown}>
             <a
               ref={(node) => {
                 anchors.current[i] = node;
@@ -369,7 +182,18 @@ export const Gallery = forwardRef<HTMLUListElement, GalleryProps>(function Galle
                 loading="lazy"
                 decoding="async"
               />
+              {hidden > 0 && i === shown - 1 ? (
+                <>
+                  <span className="eds-gallery-more" data-mode="dark" aria-hidden="true">
+                    {t.more(hidden)}
+                  </span>
+                  <span className="eds-visually-hidden">, {t.moreLabel(items.length)}</span>
+                </>
+              ) : null}
             </a>
+            {captions && item.caption ? (
+              <p className="eds-gallery-caption">{item.caption}</p>
+            ) : null}
           </li>
         ))}
       </ul>
@@ -380,6 +204,8 @@ export const Gallery = forwardRef<HTMLUListElement, GalleryProps>(function Galle
           label={label}
           theme={theme}
           texts={t}
+          thumbs={thumbs}
+          download={downloadable}
           onIndexChange={show}
           onClose={() => setOpenIndex(null)}
         />

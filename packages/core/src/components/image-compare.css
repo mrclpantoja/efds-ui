@@ -1,0 +1,192 @@
+/* ImageCompare: comparação antes e depois com um controle deslizante nativo.
+   Markup:
+     <div class="eds-image-compare" data-eds-image-compare data-eds-before="Antes" data-eds-after="Depois">
+       <img src="antes.jpg" alt="Fachada antes da reforma" />
+       <img src="depois.jpg" alt="Fachada depois da reforma" />
+       <input type="range" class="eds-image-compare-range" min="0" max="100" value="50"
+              aria-label="Comparar antes e depois" />
+     </div>
+   - Sem JS (sem [data-ready]) as duas imagens ficam lado a lado e o controle some.
+   - Com [data-ready] (escrito pelo JS ou pelo React) as imagens se empilham: a primeira é o "antes" e
+     a segunda, o "depois", que aparece da alça até o fim. O valor do <input> é a posição da alça, ou
+     seja, a parcela do "antes" (0 = só depois, 100 = só antes); o JS copia o valor para --_compare.
+   - O <input> cobre a área toda e é transparente: arrastar, clicar e as setas funcionam por ele. O polegar
+     nativo é a alça (linha + disco) e o recorte usa o centro dele, então os dois coincidem.
+   - Rótulos: data-eds-before (lado do início) e data-eds-after (lado do fim) viram selos nos cantos.
+   - Foco: anel no contêiner (:has) e alça realçada. */
+@layer eds.components {
+  .eds-image-compare {
+    --_compare: 50;
+    --_compare-handle: var(--eds-target-min);
+    --_compare-edge: calc(
+      var(--_compare-handle) / 2 + (100% - var(--_compare-handle)) * var(--_compare) / 100
+    );
+    --_compare-line: var(--eds-color-bg-surface);
+    --_compare-ring: var(--eds-color-border-strong);
+
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--eds-space-2);
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    overflow: hidden;
+    border-radius: var(--eds-radius-md);
+    background: var(--eds-color-bg-subtle);
+
+    & > img {
+      display: block;
+      flex: 1 1 12rem;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      block-size: auto;
+      border-radius: var(--eds-radius-md);
+    }
+  }
+
+  .eds-image-compare:not([data-ready]) > .eds-image-compare-range {
+    display: none;
+  }
+
+  .eds-image-compare[data-ready] {
+    display: grid;
+    gap: 0;
+    isolation: isolate;
+    user-select: none;
+
+    & > img {
+      grid-area: 1 / 1;
+      inline-size: 100%;
+      block-size: 100%;
+      border-radius: 0;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    /* O "antes" fica do início até a alça; o "depois", da alça até o fim. */
+    & > img:nth-of-type(2) {
+      clip-path: inset(0 0 0 var(--_compare-edge));
+
+      &:dir(rtl) {
+        clip-path: inset(0 var(--_compare-edge) 0 0);
+      }
+    }
+
+    &:has(> .eds-image-compare-range:focus-visible) {
+      outline: var(--eds-border-width-strong) solid var(--eds-color-focus-ring);
+      outline-offset: var(--eds-space-0-5);
+      --_compare-line: var(--eds-color-action-primary-subtle);
+      --_compare-ring: var(--eds-color-action-primary);
+    }
+
+    /* Selos "Antes" (lado do início) e "Depois" (lado do fim). */
+    &[data-eds-before]::before,
+    &[data-eds-after]::after {
+      position: absolute;
+      inset-block-start: var(--eds-space-2);
+      z-index: 1;
+      padding: var(--eds-space-0-5) var(--eds-space-2);
+      border-radius: var(--eds-radius-sm);
+      background: color-mix(in srgb, var(--eds-color-bg-surface) 88%, transparent);
+      color: var(--eds-color-text-primary);
+      font-size: var(--eds-font-size-small);
+      line-height: var(--eds-line-height-small);
+      pointer-events: none;
+    }
+
+    &[data-eds-before]::before {
+      content: attr(data-eds-before);
+      inset-inline-start: var(--eds-space-2);
+    }
+
+    &[data-eds-after]::after {
+      content: attr(data-eds-after);
+      inset-inline-end: var(--eds-space-2);
+    }
+  }
+
+  .eds-image-compare-range {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    padding: 0;
+    appearance: none;
+    background: transparent;
+    cursor: ew-resize;
+    outline: none;
+    touch-action: pan-y;
+
+    &::-webkit-slider-runnable-track {
+      block-size: 100%;
+      background: transparent;
+    }
+
+    &::-moz-range-track {
+      block-size: 100%;
+      background: transparent;
+    }
+
+    &::-webkit-slider-thumb {
+      appearance: none;
+      box-sizing: border-box;
+      inline-size: var(--_compare-handle);
+      block-size: 100%;
+      border: 0;
+      border-radius: 0;
+      background:
+        radial-gradient(
+          circle closest-side,
+          var(--_compare-line) calc(var(--_compare-handle) * 0.32),
+          var(--_compare-ring) calc(var(--_compare-handle) * 0.32 + 1px)
+            calc(var(--_compare-handle) * 0.37),
+          transparent calc(var(--_compare-handle) * 0.37 + 1px)
+        ),
+        linear-gradient(var(--_compare-line), var(--_compare-line)) center /
+          var(--eds-border-width-strong) 100% no-repeat,
+        linear-gradient(var(--_compare-ring), var(--_compare-ring)) center /
+          calc(var(--eds-border-width-strong) + 2 * var(--eds-border-width)) 100% no-repeat;
+    }
+
+    &::-moz-range-thumb {
+      box-sizing: border-box;
+      inline-size: var(--_compare-handle);
+      block-size: 100%;
+      border: 0;
+      border-radius: 0;
+      background:
+        radial-gradient(
+          circle closest-side,
+          var(--_compare-line) calc(var(--_compare-handle) * 0.32),
+          var(--_compare-ring) calc(var(--_compare-handle) * 0.32 + 1px)
+            calc(var(--_compare-handle) * 0.37),
+          transparent calc(var(--_compare-handle) * 0.37 + 1px)
+        ),
+        linear-gradient(var(--_compare-line), var(--_compare-line)) center /
+          var(--eds-border-width-strong) 100% no-repeat,
+        linear-gradient(var(--_compare-ring), var(--_compare-ring)) center /
+          calc(var(--eds-border-width-strong) + 2 * var(--eds-border-width)) 100% no-repeat;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .eds-image-compare {
+      --_compare-line: CanvasText;
+      --_compare-ring: CanvasText;
+    }
+
+    .eds-image-compare-range {
+      forced-color-adjust: none;
+    }
+
+    .eds-image-compare[data-ready]:has(> .eds-image-compare-range:focus-visible) {
+      --_compare-line: Highlight;
+      --_compare-ring: Highlight;
+      outline-color: Highlight;
+    }
+  }
+}

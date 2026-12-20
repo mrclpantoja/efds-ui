@@ -47,3 +47,30 @@ export {
   toTableSearchParams,
 } from './core/table-query';
 export type { TableArrayFormat, TableQuery, TableQueryParams } from './core/table-query';
+// Visões salvas (Table avançada e DataGrid): regras de nome, leitura segura e modelo da lista.
+export {
+  MAX_VIEW_NAME,
+  VIEW_PARTS,
+  checkViewName,
+  createViewsModel,
+  loadStoredViews,
+  keepsPersonal,
+  normalizeViewName,
+  parseViews,
+  pickViewState,
+  sanitizeViewState,
+  serializeViews,
+  storeViews,
+  viewMatches,
+} from './core/table-views';
+export type {
+  SavedView,
+  ViewChangeDetail,
+  ViewChangeReason,
+  ViewNameError,
+  ViewPart,
+  ViewResult,
+  ViewState,
+  ViewsConfig,
+  ViewsModel,
+} from './core/table-views';

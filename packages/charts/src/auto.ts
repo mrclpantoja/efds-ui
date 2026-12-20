@@ -1,5 +1,5 @@
 import { createChart, getChart } from './chart';
-import { readJson, readTable } from './model';
+import { readJson, readJsonOptions, readTable, readTableTotals } from './model';
 import type {
   CategoryFormat,
   ChartInstance,
@@ -9,7 +9,22 @@ import type {
 } from './types';
 
 const SELECTOR = '[data-eds-chart]';
-const TYPES: ChartType[] = ['bar', 'line', 'area', 'donut', 'sparkline'];
+const TYPES: ChartType[] = [
+  'bar',
+  'line',
+  'area',
+  'donut',
+  'sparkline',
+  'pie',
+  'combo',
+  'scatter',
+  'radar',
+  'gauge',
+  'funnel',
+  'waterfall',
+  'heatmap',
+  'treemap',
+];
 
 const attr = (el: Element, name: string) => el.getAttribute(`data-eds-chart-${name}`);
 const flag = (el: Element, name: string) => {
@@ -22,6 +37,21 @@ const numeric = (el: Element, name: string) => {
   return Number.isFinite(n) ? n : undefined;
 };
 
+/** Formato numérico dos atributos `currency`, `percent`, `unit` e `decimals` (com prefixo `x-` para o eixo x). */
+function formatFrom(el: Element, prefix: string): Intl.NumberFormatOptions | undefined {
+  let format: Intl.NumberFormatOptions | undefined;
+  const currency = attr(el, `${prefix}currency`);
+  const unit = attr(el, `${prefix}unit`);
+  const decimals = numeric(el, `${prefix}decimals`);
+  if (currency) format = { style: 'currency', currency };
+  else if (flag(el, `${prefix}percent`)) format = { style: 'percent', maximumFractionDigits: 1 };
+  else if (unit) format = { style: 'unit', unit, maximumFractionDigits: 2 };
+  if (decimals !== undefined) {
+    format = { ...format, minimumFractionDigits: decimals, maximumFractionDigits: decimals };
+  }
+  return format;
+}
+
 /**
  * Lê as opções dos atributos `data-eds-chart*` (os dados vêm do `<script type="application/json"
  * data-eds-chart-data>` ou de uma `<table>` dentro do elemento) e cria o gráfico.
@@ -31,7 +61,7 @@ export function createChartFromElement(el: HTMLElement): ChartInstance | null {
   const kind = el.getAttribute('data-eds-chart') as ChartType;
   if (!TYPES.includes(kind)) return null;
   const table = el.querySelector('table');
-  const data = readJson(el) ?? (table ? readTable(table) : null);
+  const data = readJson(el, kind) ?? (table ? readTable(table, kind) : null);
   if (!data) return null;
   const title =
     attr(el, 'title') ??
@@ -39,24 +69,22 @@ export function createChartFromElement(el: HTMLElement): ChartInstance | null {
     table?.caption?.textContent?.trim() ??
     undefined;
 
-  let format: Intl.NumberFormatOptions | undefined;
-  const currency = attr(el, 'currency');
-  const unit = attr(el, 'unit');
-  const decimals = numeric(el, 'decimals');
-  if (currency) format = { style: 'currency', currency };
-  else if (flag(el, 'percent')) format = { style: 'percent', maximumFractionDigits: 1 };
-  else if (unit) format = { style: 'unit', unit, maximumFractionDigits: 2 };
-  if (decimals !== undefined) {
-    format = { ...format, minimumFractionDigits: decimals, maximumFractionDigits: decimals };
-  }
+  const format = formatFrom(el, '');
 
+  const xFormat = formatFrom(el, 'x-');
+  const extras: Partial<ChartOptions> = readJsonOptions(el);
+  if (!extras.totals && table) {
+    const totals = readTableTotals(table);
+    if (totals.length) extras.totals = totals;
+  }
   const options: ChartOptions = {
+    ...extras,
     type: kind,
     data,
     title: title || undefined,
     description: attr(el, 'description') ?? undefined,
     orientation: attr(el, 'orientation') === 'horizontal' ? 'horizontal' : 'vertical',
-    stacked: flag(el, 'stacked'),
+    stacked: attr(el, 'stacked') === 'percent' ? 'percent' : flag(el, 'stacked'),
     locale: attr(el, 'locale') ?? undefined,
     format,
     categoryFormat: (attr(el, 'category') as CategoryFormat | null) ?? 'text',
@@ -65,8 +93,13 @@ export function createChartFromElement(el: HTMLElement): ChartInstance | null {
     table: (attr(el, 'table') as ChartTableMode | null) ?? undefined,
     valueLabels: flag(el, 'labels'),
     patterns: flag(el, 'patterns'),
-    min: numeric(el, 'min'),
-    max: numeric(el, 'max'),
+    min: numeric(el, 'min') ?? extras.min,
+    max: numeric(el, 'max') ?? extras.max,
+    target: numeric(el, 'target') ?? extras.target,
+    xLabel: attr(el, 'x-label') ?? undefined,
+    yLabel: attr(el, 'y-label') ?? undefined,
+    xFormat,
+    selectable: flag(el, 'selectable'),
   };
   return createChart(el, options);
 }

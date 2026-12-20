@@ -1,32 +1,26 @@
 import { format, getMessages } from '../core/config';
-import { closeIcon, emit, focusEl } from '../core/dom';
 import { bindAll, type Behavior } from '../core/registry';
 import { safeUrl } from '../core/safe-url';
-import { createAnnouncer } from '../core/status';
-import {
-  announcement,
-  clampIndex,
-  indexForKey,
-  neighborIndexes,
-  swipeDirection,
-} from '../image/gallery-logic';
-import { ICON_IMAGE, ICON_NEXT, ICON_PREV, svgIcon } from './image-shared';
+import { flag } from '../core/dom';
+import { limitInfo, parseLimit } from '../image/gallery-logic';
+import { openLightbox, type LightboxItem } from './lightbox';
 
-interface Item {
+interface Item extends LightboxItem {
   anchor: HTMLAnchorElement;
-  src: string;
-  alt: string;
-  caption: string;
 }
 
 function readItems(root: HTMLElement): Item[] {
   return Array.from(root.querySelectorAll<HTMLAnchorElement>('a.eds-gallery-item')).map(
-    (anchor) => ({
-      anchor,
-      src: anchor.getAttribute('href') ?? '',
-      alt: anchor.querySelector('img')?.getAttribute('alt') ?? '',
-      caption: anchor.getAttribute('data-eds-caption') ?? '',
-    }),
+    (anchor) => {
+      const thumb = anchor.querySelector('img');
+      return {
+        anchor,
+        src: anchor.getAttribute('href') ?? '',
+        alt: thumb?.getAttribute('alt') ?? '',
+        caption: anchor.getAttribute('data-eds-caption') ?? '',
+        thumb: safeUrl(thumb?.getAttribute('src'), { allowDataImage: true }) ?? undefined,
+      };
+    },
   );
 }
 
@@ -42,14 +36,19 @@ function dialogLabel(root: HTMLElement): string {
   return text || getMessages().galleryTitle;
 }
 
-const isRtl = (el: Element) => getComputedStyle(el).direction === 'rtl';
+/** Bloco que o limite esconde: o `<li>` da miniatura (ou o próprio link). */
+const wrapperOf = (anchor: HTMLAnchorElement): HTMLElement =>
+  anchor.closest<HTMLElement>('li') ?? anchor;
 
 /**
  * Galeria (`[data-eds-gallery]`): sem JS cada miniatura é um link para a imagem grande. Com JS,
- * o clique abre um visualizador (`<dialog class="eds-modal eds-lightbox">`) com contador, legenda
- * (`data-eds-caption`), setas, Home/End, Esc e deslizar no toque; as vizinhas são carregadas
- * antes; contador e legenda são anunciados a cada troca; ao fechar, o foco volta à miniatura da
- * última imagem vista. Clique com Ctrl, Cmd, Shift ou botão do meio segue o link normal.
+ * o clique abre um visualizador (`<dialog class="eds-modal eds-lightbox">`, ver `lightbox.ts`) com
+ * contador, legenda (`data-eds-caption`), setas, Home/End/PageUp/PageDown, Esc, zoom e deslizar no
+ * toque; as vizinhas são carregadas antes; contador e legenda são anunciados a cada troca; ao
+ * fechar, o foco volta à miniatura da última imagem vista. Clique com Ctrl, Cmd, Shift ou botão do
+ * meio segue o link normal.
+ * Opções: `data-eds-gallery-limit="8"` (mostra N miniaturas; a última leva "+12" e abre nela),
+ * `data-eds-gallery-thumbs` (tira de miniaturas) e `data-eds-gallery-download` (botão Baixar).
  * Eventos (na galeria): `eds:gallery-open`, `eds:gallery-change`, `eds:gallery-close`.
  */
 export const galleryBehavior: Behavior = {
@@ -59,175 +58,35 @@ export const galleryBehavior: Behavior = {
     const ac = new AbortController();
     const { signal } = ac;
     let stop: (() => void) | null = null;
+    /** Blocos escondidos pelo limite (para desfazer ao desligar). */
+    const hiddenByLimit = new Set<HTMLElement>();
+    let moreSpans: HTMLElement[] = [];
 
     const open = (index: number, items: Item[]) => {
       if (stop) return;
-      const m = getMessages();
-      const total = items.length;
-      let current = clampIndex(index, total);
-      const trigger = items[current]?.anchor ?? null;
-
-      const dialog = document.createElement('dialog');
-      dialog.className = 'eds-modal eds-lightbox';
-      dialog.setAttribute('aria-label', dialogLabel(root));
-      // Tema em subárvore exige `data-theme` e `data-mode` juntos: escuro, no tema vigente.
-      dialog.setAttribute('data-mode', 'dark');
-      const theme = root.closest('[data-theme]')?.getAttribute('data-theme');
-      if (theme) dialog.setAttribute('data-theme', theme);
-
-      const header = document.createElement('div');
-      header.className = 'eds-lightbox-header';
-      const counter = document.createElement('p');
-      counter.className = 'eds-lightbox-counter';
-      // O anúncio é da região de status; o contador visível não precisa ser lido duas vezes.
-      counter.setAttribute('aria-hidden', 'true');
-      const closeBtn = document.createElement('button');
-      closeBtn.type = 'button';
-      closeBtn.className = 'eds-button eds-button-ghost eds-button-icon';
-      closeBtn.setAttribute('aria-label', m.galleryClose);
-      closeBtn.append(closeIcon());
-      header.append(counter, closeBtn);
-
-      const stage = document.createElement('div');
-      stage.className = 'eds-lightbox-stage';
-      const prev = document.createElement('button');
-      prev.type = 'button';
-      prev.className = 'eds-lightbox-prev';
-      prev.setAttribute('aria-label', m.galleryPrev);
-      prev.append(svgIcon(ICON_PREV));
-      const next = document.createElement('button');
-      next.type = 'button';
-      next.className = 'eds-lightbox-next';
-      next.setAttribute('aria-label', m.galleryNext);
-      next.append(svgIcon(ICON_NEXT));
-      const img = document.createElement('img');
-      img.className = 'eds-lightbox-image';
-      img.alt = '';
-      stage.append(img);
-
-      const caption = document.createElement('p');
-      caption.className = 'eds-lightbox-caption';
-
-      const status = document.createElement('span');
-      status.className = 'eds-visually-hidden';
-      status.setAttribute('role', 'status');
-      status.setAttribute('aria-live', 'polite');
-      const announcer = createAnnouncer(status);
-
-      dialog.append(prev, next, header, stage, caption, status);
-
-      const preload = (i: number) => {
-        for (const n of neighborIndexes(i, total)) {
-          const src = safeUrl(items[n]?.src, { allowDataImage: true });
-          if (src) new Image().src = src;
-        }
-      };
-
-      const show = (i: number, notify: boolean) => {
-        const item = items[i];
-        if (!item) return;
-        current = i;
-        stage.setAttribute('data-state', 'loading');
-        stage.querySelector('.eds-image-fallback')?.remove();
-        img.alt = item.alt;
-        const safe = safeUrl(item.src, { allowDataImage: true });
-        if (safe) img.src = safe;
-        else {
-          // URL recusada (ex.: `javascript:`): mostra o aviso de imagem indisponível, sem atribuir.
-          img.removeAttribute('src');
-          queueMicrotask(() => img.dispatchEvent(new Event('error')));
-        }
-        const text = format(m.galleryCounter, { current: i + 1, total });
-        counter.textContent = text;
-        caption.textContent = item.caption;
-        caption.hidden = item.caption === '';
-        // Perde o foco ao desabilitar o botão em uso: manda para o outro lado.
-        const focusedBtn = document.activeElement;
-        prev.disabled = i === 0;
-        next.disabled = i === total - 1;
-        if (focusedBtn === prev && prev.disabled) focusEl(next.disabled ? closeBtn : next);
-        else if (focusedBtn === next && next.disabled) focusEl(prev.disabled ? closeBtn : prev);
-        // Sem legenda, o alt da imagem entra no anúncio (senão só se ouviria "3 de 12").
-        announcer.say(announcement(text, item.caption || item.alt));
-        preload(i);
-        if (notify) emit(root, 'gallery-change', { index: i, total, src: item.src });
-      };
-
-      const go = (i: number) => {
-        const target = clampIndex(i, total);
-        if (target !== current) show(target, true);
-      };
-
-      img.addEventListener('load', () => stage.removeAttribute('data-state'));
-      img.addEventListener('error', () => {
-        stage.setAttribute('data-state', 'error');
-        if (stage.querySelector('.eds-image-fallback')) return;
-        const fallback = document.createElement('span');
-        fallback.className = 'eds-image-fallback';
-        const text = document.createElement('span');
-        text.textContent = getMessages().imageUnavailable;
-        fallback.append(svgIcon(ICON_IMAGE), text);
-        stage.append(fallback);
+      const limit = parseLimit(root.getAttribute('data-eds-gallery-limit'));
+      const { shown } = limitInfo(items.length, limit);
+      const trigger = items[Math.min(index, shown - 1)]?.anchor ?? items[index]?.anchor ?? null;
+      stop = openLightbox({
+        items,
+        index,
+        label: dialogLabel(root),
+        source: root,
+        trigger,
+        thumbs: flag(root, 'data-eds-gallery-thumbs'),
+        download: flag(root, 'data-eds-gallery-download'),
+        focusTarget: (i) => {
+          const visible = Math.min(i, Math.max(0, shown - 1));
+          const wanted = items[i]?.anchor;
+          // Uma imagem escondida pelo limite devolve o foco ao "+N".
+          return wanted && !hiddenByLimit.has(wrapperOf(wanted))
+            ? wanted
+            : (items[visible]?.anchor ?? null);
+        },
+        onClosed: () => {
+          stop = null;
+        },
       });
-
-      prev.addEventListener('click', () => go(current - 1));
-      next.addEventListener('click', () => go(current + 1));
-      closeBtn.addEventListener('click', () => dialog.close());
-
-      dialog.addEventListener('keydown', (event) => {
-        if (event.ctrlKey || event.metaKey || event.altKey) return;
-        const target = indexForKey(event.key, current, total, isRtl(dialog));
-        if (target === null) return;
-        event.preventDefault();
-        go(target);
-      });
-
-      // Deslizar no toque (e na caneta): o mouse não arrasta, para não brigar com a imagem.
-      let swipe: { x: number; y: number; id: number } | null = null;
-      stage.addEventListener('pointerdown', (event) => {
-        swipe =
-          event.pointerType === 'mouse'
-            ? null
-            : { x: event.clientX, y: event.clientY, id: event.pointerId };
-      });
-      stage.addEventListener('pointerup', (event) => {
-        const start = swipe;
-        swipe = null;
-        if (!start || start.id !== event.pointerId) return;
-        const dir = swipeDirection(event.clientX - start.x, event.clientY - start.y);
-        if (dir !== 0) go(current + (isRtl(dialog) ? -dir : dir));
-      });
-      stage.addEventListener('pointercancel', () => {
-        swipe = null;
-      });
-
-      const finish = () => {
-        announcer.dispose();
-        dialog.remove();
-        stop = null;
-        const last = items[current]?.anchor ?? trigger;
-        if (last?.isConnected) focusEl(last);
-        emit(root, 'gallery-close', { index: current, total });
-      };
-      dialog.addEventListener('close', finish, { once: true });
-
-      document.body.append(dialog);
-      try {
-        dialog.showModal();
-      } catch {
-        dialog.setAttribute('open', '');
-      }
-      show(current, false);
-      focusEl(closeBtn);
-      emit(root, 'gallery-open', { index: current, total, trigger });
-      stop = () => {
-        if (dialog.open) dialog.close();
-        else {
-          announcer.dispose();
-          dialog.remove();
-        }
-        stop = null;
-      };
     };
 
     // O link abre um diálogo (só quando o JS está ligado).
@@ -236,8 +95,58 @@ export const galleryBehavior: Behavior = {
         if (!a.hasAttribute('aria-haspopup')) a.setAttribute('aria-haspopup', 'dialog');
       }
     };
-    markPopup();
-    const observer = new MutationObserver(markPopup);
+
+    /** Esconde as miniaturas além do limite e põe o "+N" na última visível (idempotente). */
+    const applyLimit = () => {
+      const items = readItems(root);
+      const limit = parseLimit(root.getAttribute('data-eds-gallery-limit'));
+      const { shown, hidden } = limitInfo(items.length, limit);
+      items.forEach((item, i) => {
+        const block = wrapperOf(item.anchor);
+        const hide = i >= shown;
+        if (hide && !block.hidden) {
+          block.hidden = true;
+          hiddenByLimit.add(block);
+        } else if (!hide && hiddenByLimit.has(block)) {
+          block.hidden = false;
+          hiddenByLimit.delete(block);
+        }
+      });
+      const m = getMessages();
+      const keep = hidden > 0 ? items[shown - 1]?.anchor : undefined;
+      for (const span of root.querySelectorAll<HTMLElement>('[data-eds-gallery-more]')) {
+        if (span.closest('a') !== keep) {
+          span.remove();
+          moreSpans = moreSpans.filter((s) => s !== span);
+        }
+      }
+      if (!keep) return;
+      const text = format(m.galleryMore, { count: hidden });
+      const existing = keep.querySelector<HTMLElement>('.eds-gallery-more');
+      if (existing) {
+        if (existing.textContent !== text) existing.textContent = text;
+        return;
+      }
+      const badge = document.createElement('span');
+      badge.className = 'eds-gallery-more';
+      badge.setAttribute('data-mode', 'dark');
+      badge.setAttribute('aria-hidden', 'true');
+      badge.setAttribute('data-eds-gallery-more', '');
+      badge.textContent = text;
+      const label = document.createElement('span');
+      label.className = 'eds-visually-hidden';
+      label.setAttribute('data-eds-gallery-more', '');
+      label.textContent = `, ${format(m.galleryMoreLabel, { total: items.length })}`;
+      keep.append(badge, label);
+      moreSpans.push(badge, label);
+    };
+
+    const sync = () => {
+      markPopup();
+      applyLimit();
+    };
+    sync();
+    const observer = new MutationObserver(sync);
     observer.observe(root, { childList: true, subtree: true });
 
     root.addEventListener(
@@ -261,6 +170,10 @@ export const galleryBehavior: Behavior = {
       observer.disconnect();
       for (const a of root.querySelectorAll('a.eds-gallery-item'))
         a.removeAttribute('aria-haspopup');
+      for (const block of hiddenByLimit) block.hidden = false;
+      hiddenByLimit.clear();
+      for (const span of moreSpans) span.remove();
+      moreSpans = [];
       stop?.();
     };
   },

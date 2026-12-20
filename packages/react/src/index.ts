@@ -171,6 +171,8 @@ export {
   useTableColumns,
   useTableQuery,
   TableColumnsMenu,
+  useTableViews,
+  TableViews,
   TableColumnFilter,
   TableBulkBar,
   TableEditableCell,
@@ -203,6 +205,10 @@ export type {
   UseTableColumnsOptions,
   TableColumnsMenuProps,
   TableColumnsMenuTexts,
+  TableViewsController,
+  UseTableViewsOptions,
+  TableViewsProps,
+  TableViewsTexts,
   FilterValue,
   DescribeFilterOptions,
   FilterTextType,
@@ -524,6 +530,10 @@ export type {
 } from './components/Image';
 export { Gallery } from './components/Gallery';
 export type { GalleryItem, GalleryProps, GalleryTexts } from './components/Gallery';
+export { Carousel, CarouselSlide } from './components/Carousel';
+export type { CarouselProps, CarouselTexts } from './components/Carousel';
+export { ImageCompare } from './components/ImageCompare';
+export type { ImageCompareProps, ImageCompareTexts } from './components/ImageCompare';
 export { ImageCropper, ImageCropperDialog, AvatarUpload } from './components/ImageCropper';
 export type {
   AvatarUploadProps,

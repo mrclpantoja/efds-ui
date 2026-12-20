@@ -1,4 +1,12 @@
-import { fitScale, labelStep, seriesClass, type DrawContext, type Plot } from './draw';
+import {
+  drawReferenceLines,
+  fitScale,
+  labelStep,
+  nearestIndex,
+  seriesClass,
+  type DrawContext,
+  type Plot,
+} from './draw';
 import { extent, linear } from './scale';
 import { estimateWidth, num, shapePath, svg, textureFor } from './svg';
 
@@ -34,8 +42,15 @@ export function drawLine(ctx: DrawContext, kind: 'line' | 'area'): Plot {
   const n = data.categories.length;
   const m = data.series.length;
   const rows = data.series.map((s) => s.values);
-  const [lo, hi] = extent(rows, area && stacked, true);
-  const [dlo, dhi] = extent(rows, area && stacked, false);
+  const refs = ctx.percent ? [] : ctx.referenceLines;
+  const refMin = Math.min(...refs.map((r) => r.value));
+  const refMax = Math.max(...refs.map((r) => r.value));
+  const [lo1, hi1] = extent(rows, area && stacked, true);
+  const [dlo1, dhi1] = extent(rows, area && stacked, false);
+  const lo = Math.min(lo1, refMin);
+  const hi = Math.max(hi1, refMax);
+  const dlo = Math.min(dlo1, refMin);
+  const dhi = Math.max(dhi1, refMax);
   // Linha: o zero só entra quando os dados ficam perto dele (senão a variação some).
   const useZero = area || (dlo >= 0 && dlo <= dhi * 0.6);
   const scale = fitScale(
@@ -217,6 +232,8 @@ export function drawLine(ctx: DrawContext, kind: 'line' | 'area'): Plot {
     });
   });
 
+  drawReferenceLines(root, refs, y, { left, top, iw: iw + PAD * 2, ih }, fmt);
+
   if (direct) {
     const items = data.series
       .map((s, k) => {
@@ -270,6 +287,13 @@ export function drawLine(ctx: DrawContext, kind: 'line' | 'area'): Plot {
       if (n === 1) return 0;
       return Math.max(0, Math.min(n - 1, Math.round((px - left - PAD) / stepX)));
     },
+    seriesNear: (i, _px, py) =>
+      nearestIndex(
+        tops.map((t) => {
+          const at = t[i] ?? null;
+          return at === null ? null : Math.abs(py - at);
+        }),
+      ),
     anchor(i, s) {
       const own = tops[s]?.[i];
       const any = own ?? tops.map((t) => t[i]).find((v) => v !== null && v !== undefined);

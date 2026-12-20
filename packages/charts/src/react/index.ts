@@ -1,26 +1,72 @@
 import { createElement, forwardRef } from 'react';
 import { ChartBase, type ChartBaseProps } from './Chart';
-import type { ChartOrientation } from '../types';
+import type { ChartBand, ChartOrientation, ChartReferenceLine } from '../types';
 
 export type { ChartBaseProps };
-export type { ChartData, ChartSeries, ChartTexts, ChartTableMode, CategoryFormat } from '../types';
+export type {
+  CategoryFormat,
+  ChartBand,
+  ChartData,
+  ChartPoint,
+  ChartReferenceLine,
+  ChartSelectDetail,
+  ChartSeries,
+  ChartTableMode,
+  ChartTexts,
+} from '../types';
 
-export interface BarChartProps extends ChartBaseProps {
+interface WithReferences {
+  /** Linhas tracejadas com rótulo (meta, limite); entram no resumo falado. */
+  referenceLines?: ChartReferenceLine[];
+}
+
+export interface BarChartProps extends ChartBaseProps, WithReferences {
   /** `horizontal` põe as categorias no eixo vertical. */
   orientation?: ChartOrientation;
-  /** Empilha as séries. */
-  stacked?: boolean;
+  /** Empilha as séries; `'percent'` empilha até 100%. */
+  stacked?: boolean | 'percent';
   /** Escreve o valor sobre cada barra. */
   valueLabels?: boolean;
 }
-export type LineChartProps = ChartBaseProps;
-export interface AreaChartProps extends ChartBaseProps {
-  stacked?: boolean;
+export type LineChartProps = ChartBaseProps & WithReferences;
+export interface AreaChartProps extends ChartBaseProps, WithReferences {
+  stacked?: boolean | 'percent';
 }
 export type DonutChartProps = ChartBaseProps;
+export type PieChartProps = ChartBaseProps;
+/** Séries com `kind: 'bar' | 'line'` (padrão `bar`) sobre um só eixo de valores. */
+export type ComboChartProps = ChartBaseProps & WithReferences;
+/** Séries com `points: { x, y, size?, label? }[]`; com `size`, bolhas. */
+export interface ScatterChartProps extends Omit<ChartBaseProps, 'categories'> {
+  categories?: string[];
+  /** Formato do eixo x (padrão: `format`). */
+  xFormat?: Intl.NumberFormatOptions;
+  xLabel?: string;
+  yLabel?: string;
+}
+/** 3 a 8 critérios (`categories`) e até 3 séries. */
+export type RadarChartProps = ChartBaseProps;
+export type FunnelChartProps = ChartBaseProps;
+export type HeatmapProps = ChartBaseProps;
+export type TreemapChartProps = ChartBaseProps;
+export interface WaterfallChartProps extends ChartBaseProps {
+  /** Índices das categorias que são saldo (inicial, final, parcial). */
+  totals?: number[];
+}
+export interface GaugeChartProps extends Omit<
+  ChartBaseProps,
+  'data' | 'series' | 'categories' | 'table'
+> {
+  value: number;
+  /** Nome do valor (padrão: `title`). */
+  name?: string;
+  target?: number;
+  bands?: ChartBand[];
+  table?: ChartBaseProps['table'];
+}
 export interface SparklineProps extends Omit<
   ChartBaseProps,
-  'data' | 'series' | 'categories' | 'description' | 'min' | 'max' | 'table'
+  'data' | 'series' | 'categories' | 'description' | 'min' | 'max' | 'table' | 'onSelect'
 > {
   values: (number | null)[];
   /** Nome da série (ex.: "Pedidos"). */
@@ -39,6 +85,51 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(function AreaCh
 });
 export const DonutChart = forwardRef<HTMLElement, DonutChartProps>(function DonutChart(props, ref) {
   return createElement(ChartBase, { ...props, type: 'donut', ref });
+});
+export const PieChart = forwardRef<HTMLElement, PieChartProps>(function PieChart(props, ref) {
+  return createElement(ChartBase, { ...props, type: 'pie', ref });
+});
+export const ComboChart = forwardRef<HTMLElement, ComboChartProps>(function ComboChart(props, ref) {
+  return createElement(ChartBase, { ...props, type: 'combo', ref });
+});
+export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
+  function ScatterChart(props, ref) {
+    return createElement(ChartBase, { ...props, type: 'scatter', ref });
+  },
+);
+export const RadarChart = forwardRef<HTMLElement, RadarChartProps>(function RadarChart(props, ref) {
+  return createElement(ChartBase, { ...props, type: 'radar', ref });
+});
+export const FunnelChart = forwardRef<HTMLElement, FunnelChartProps>(
+  function FunnelChart(props, ref) {
+    return createElement(ChartBase, { ...props, type: 'funnel', ref });
+  },
+);
+export const WaterfallChart = forwardRef<HTMLElement, WaterfallChartProps>(
+  function WaterfallChart(props, ref) {
+    return createElement(ChartBase, { ...props, type: 'waterfall', ref });
+  },
+);
+export const Heatmap = forwardRef<HTMLElement, HeatmapProps>(function Heatmap(props, ref) {
+  return createElement(ChartBase, { ...props, type: 'heatmap', ref });
+});
+export const TreemapChart = forwardRef<HTMLElement, TreemapChartProps>(
+  function TreemapChart(props, ref) {
+    return createElement(ChartBase, { ...props, type: 'treemap', ref });
+  },
+);
+export const GaugeChart = forwardRef<HTMLElement, GaugeChartProps>(function GaugeChart(
+  { value, name, ...rest },
+  ref,
+) {
+  const label = name ?? rest.title;
+  return createElement(ChartBase, {
+    ...rest,
+    type: 'gauge',
+    categories: [label],
+    series: [{ name: label, values: [value] }],
+    ref,
+  });
 });
 export const Sparkline = forwardRef<HTMLElement, SparklineProps>(function Sparkline(
   { values, name, categories, ...rest },

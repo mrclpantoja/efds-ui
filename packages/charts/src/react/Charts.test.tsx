@@ -2,7 +2,22 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
-import { AreaChart, BarChart, DonutChart, LineChart, Sparkline } from './index';
+import {
+  AreaChart,
+  BarChart,
+  ComboChart,
+  DonutChart,
+  FunnelChart,
+  GaugeChart,
+  Heatmap,
+  LineChart,
+  PieChart,
+  RadarChart,
+  ScatterChart,
+  Sparkline,
+  TreemapChart,
+  WaterfallChart,
+} from './index';
 
 const categories = ['Jan', 'Fev', 'Mar'];
 const series = [
@@ -90,5 +105,76 @@ describe('wrappers React', () => {
     );
     unmount();
     expect(container.innerHTML).toBe('');
+  });
+});
+
+describe('tipos novos', () => {
+  it('cada wrapper emite o markup do core com o tipo certo', () => {
+    const points = [{ name: 'P', values: [], points: [{ x: 1, y: 2 }] }];
+    const parts = { categories: ['a', 'b', 'c'], series: [{ name: 'V', values: [3, 2, 1] }] };
+    const { container } = render(
+      <>
+        <PieChart title="pie" {...parts} width={300} />
+        <ComboChart
+          title="combo"
+          categories={['a', 'b']}
+          series={[
+            { name: 'x', values: [1, 2] },
+            { name: 'y', kind: 'line', values: [2, 1] },
+          ]}
+          referenceLines={[{ value: 1, label: 'L' }]}
+          width={300}
+        />
+        <ScatterChart title="scatter" series={points} xLabel="X" width={300} />
+        <RadarChart title="radar" {...parts} width={300} />
+        <GaugeChart title="gauge" value={4} max={10} target={8} width={300} />
+        <FunnelChart title="funnel" {...parts} width={300} />
+        <WaterfallChart
+          title="waterfall"
+          categories={['a', 'b', 'c']}
+          series={[{ name: 'V', values: [5, -2, 3] }]}
+          totals={[0, 2]}
+          width={300}
+        />
+        <Heatmap title="heat" {...parts} width={300} />
+        <TreemapChart title="tree" {...parts} width={300} />
+      </>,
+    );
+    const types = [...container.querySelectorAll('figure')].map((f) => f.dataset.type);
+    expect(types).toEqual([
+      'pie',
+      'combo',
+      'scatter',
+      'radar',
+      'gauge',
+      'funnel',
+      'waterfall',
+      'heatmap',
+      'treemap',
+    ]);
+    expect(container.querySelectorAll('.eds-chart-reference')).toHaveLength(1);
+    expect(container.querySelectorAll('.eds-chart-target')).toHaveLength(1);
+  });
+
+  it('onSelect liga selectable e recebe o detalhe', async () => {
+    const calls: unknown[] = [];
+    const { container } = render(
+      <BarChart
+        title="Sel"
+        categories={['a', 'b']}
+        series={[{ name: 'S', values: [1, 2] }]}
+        width={300}
+        stacked="percent"
+        onSelect={(d) => calls.push(d)}
+      />,
+    );
+    expect(container.querySelector('figure')!.hasAttribute('data-selectable')).toBe(true);
+    const plot = container.querySelector<HTMLElement>('.eds-chart-plot')!;
+    plot.focus();
+    const user = userEvent.setup();
+    await user.keyboard('{ArrowRight}{Enter}');
+    expect(calls).toEqual([
+      { category: 'a', categoryIndex: 0, series: 'S', seriesIndex: 0, value: 1 },
+    ]);
   });
 });

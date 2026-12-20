@@ -249,6 +249,9 @@ function ViewerDialog({
     };
   }, [origin]);
 
+  // Encerra a espera do arquivo atual: sem isto, o tempo limite trocaria por erro um arquivo já aberto.
+  const stopWaiting = useRef<() => void>(() => undefined);
+
   // Carregamento do arquivo atual: círculo depois de 300 ms, tempo limite e leitura do texto.
   useEffect(() => {
     announce(total > 1 ? t.change(index + 1, total, item.name) : t.single(item.name));
@@ -257,6 +260,7 @@ function ViewerDialog({
       return;
     }
     const fail = (reason: ViewerErrorReason) => {
+      stopWaiting.current();
       patch({ stage: 'error', reason });
       announce(t.errorStatus(item.name));
     };
@@ -265,18 +269,26 @@ function ViewerDialog({
       announce(t.loading(item.name));
     }, SLOW_MS);
     const limit = setTimeout(() => fail('timeout'), options.loadTimeout);
+    const stop = () => {
+      clearTimeout(slow);
+      clearTimeout(limit);
+    };
+    stopWaiting.current = stop;
     const abort = new AbortController();
     if (kind === 'text') {
       readTextLimited(item.src, options.maxTextBytes, abort.signal)
-        .then((text) => patch({ text, stage: 'ready', slow: false }))
+        .then((text) => {
+          if (abort.signal.aborted) return;
+          stop();
+          patch({ text, stage: 'ready', slow: false });
+        })
         .catch((error: unknown) => {
           if (abort.signal.aborted) return;
           fail(error instanceof ViewerLoadError ? error.reason : 'network');
         });
     }
     return () => {
-      clearTimeout(slow);
-      clearTimeout(limit);
+      stop();
       abort.abort();
     };
     // Só a troca de arquivo ou de tentativa recarrega: os textos e as opções não.
@@ -284,8 +296,12 @@ function ViewerDialog({
   }, [key]);
 
   // Um elemento terminou de carregar (ou falhou): fecha o carregamento.
-  const loaded = () => patch({ stage: 'ready', slow: false });
+  const loaded = () => {
+    stopWaiting.current();
+    patch({ stage: 'ready', slow: false });
+  };
   const failed = () => {
+    stopWaiting.current();
     patch({ stage: 'error', reason: 'network', slow: false });
     announce(t.errorStatus(item.name));
   };

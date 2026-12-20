@@ -38,6 +38,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm audit --audit-level high
+      - run: pnpm licenses:check
       - run: pnpm tokens:check
       - run: pnpm format:check
       - run: pnpm lint

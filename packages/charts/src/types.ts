@@ -1,14 +1,65 @@
-export type ChartType = 'bar' | 'line' | 'area' | 'donut' | 'sparkline';
+export type ChartType =
+  | 'bar'
+  | 'line'
+  | 'area'
+  | 'donut'
+  | 'sparkline'
+  | 'pie'
+  | 'combo'
+  | 'scatter'
+  | 'radar'
+  | 'gauge'
+  | 'funnel'
+  | 'waterfall'
+  | 'heatmap'
+  | 'treemap';
 export type ChartOrientation = 'vertical' | 'horizontal';
 /** `text`: rótulo como veio. `date`: ISO `2026-03-15` → "15 de mar."; `month`: ISO → "mar. de 2026". */
 export type CategoryFormat = 'text' | 'date' | 'month';
 /** `button`: tabela escondida atrás do botão "Ver dados em tabela". `hidden`: só para leitor de tela. `none`: sem tabela. */
 export type ChartTableMode = 'button' | 'hidden' | 'none';
 
+/** Ponto de um gráfico de dispersão; com `size` vira bolha. */
+export interface ChartPoint {
+  x: number;
+  y: number;
+  size?: number;
+  label?: string;
+}
+
 export interface ChartSeries {
   name: string;
-  /** Um valor por categoria; `null` = sem dado (a linha se interrompe). */
+  /** Um valor por categoria; `null` = sem dado (a linha se interrompe). Vazio em `scatter`. */
   values: (number | null)[];
+  /** Só em `combo`: como a série é desenhada (padrão `bar`). */
+  kind?: 'bar' | 'line';
+  /** Só em `scatter`. */
+  points?: ChartPoint[];
+}
+
+/** Faixa de um `gauge` (valores no mesmo eixo do indicador). */
+export interface ChartBand {
+  from: number;
+  to: number;
+  label: string;
+  tone: 'success' | 'warning' | 'danger' | 'neutral';
+}
+
+/** Linha de referência (meta, limite) em barra, linha, área e combo. */
+export interface ChartReferenceLine {
+  value: number;
+  label: string;
+}
+
+/** `detail` de `eds:chart-select`. */
+export interface ChartSelectDetail {
+  category: string;
+  /** Posição nos dados recebidos, mesmo quando o gráfico reordena as partes; -1 em "Outros". */
+  categoryIndex: number;
+  series: string;
+  seriesIndex: number;
+  value: number | null;
+  point?: ChartPoint;
 }
 
 export interface ChartData {
@@ -23,8 +74,8 @@ export interface ChartOptions {
   description?: string;
   /** Barra: `horizontal` põe as categorias no eixo vertical. */
   orientation?: ChartOrientation;
-  /** Barra e área: empilha as séries. */
-  stacked?: boolean;
+  /** Barra e área: empilha as séries; `'percent'` empilha até 100%. */
+  stacked?: boolean | 'percent';
   /** Padrão `pt-BR` (ou o de `configure`). */
   locale?: string;
   /** Opções de `Intl.NumberFormat` para os valores (ex.: moeda). */
@@ -39,9 +90,22 @@ export interface ChartOptions {
   valueLabels?: boolean;
   /** Texturas e tracejados por série o tempo todo (já valem em forced-colors e prefers-contrast). */
   patterns?: boolean;
-  /** Limites do eixo de valores (padrão: automático). */
+  /** Limites do eixo de valores (padrão: automático). Gauge: início e fim da escala. */
   min?: number;
   max?: number;
+  /** Bar, line, area e combo: linhas tracejadas com rótulo (meta, limite). */
+  referenceLines?: ChartReferenceLine[];
+  /** Scatter: formato do eixo x e nomes dos eixos. */
+  xFormat?: Intl.NumberFormatOptions;
+  xLabel?: string;
+  yLabel?: string;
+  /** Gauge: meta e faixas. */
+  target?: number;
+  bands?: ChartBand[];
+  /** Waterfall: índices (das categorias) que são saldo. */
+  totals?: number[];
+  /** Clique, Enter ou Espaço numa marca emite `eds:chart-select`. */
+  selectable?: boolean;
   texts?: Partial<ChartTexts>;
 }
 
@@ -58,11 +122,22 @@ export interface ChartTexts {
   noData: string;
   /** Rótulo do grupo focável. */
   keyboardHint: string;
+  selectHint: string;
   typeBar: string;
   typeLine: string;
   typeArea: string;
   typeDonut: string;
   typeSparkline: string;
+  typePie: string;
+  typeCombo: string;
+  typeScatter: string;
+  typeBubble: string;
+  typeRadar: string;
+  typeGauge: string;
+  typeFunnel: string;
+  typeWaterfall: string;
+  typeHeatmap: string;
+  typeTreemap: string;
   seriesOne: string;
   seriesMany: string;
   categoriesOne: string;
@@ -79,6 +154,52 @@ export interface ChartTexts {
   pointStatusSeries: string;
   /** `{category}`, `{value}`, `{share}`. */
   pointStatusSlice: string;
+  /** `{category}`, `{series}`, `{value}`, `{share}`. */
+  pointStatusShare: string;
+  /** `{label}`, `{value}`. */
+  referenceLine: string;
+  /** `{n}`. */
+  pointsOne: string;
+  pointsMany: string;
+  /** `{n}`. */
+  pointName: string;
+  axisX: string;
+  axisY: string;
+  sizeLabel: string;
+  seriesHeader: string;
+  pointHeader: string;
+  /** `{type}`, `{title}`, `{series}`, `{points}`, `{xLabel}`, `{xMin}`, `{xMax}`, `{yLabel}`, `{yMin}`, `{yMax}`. */
+  summaryScatter: string;
+  /** `{series}`, `{point}`, `{xLabel}`, `{x}`, `{yLabel}`, `{y}`. */
+  pointStatusScatter: string;
+  /** Radar com menos de 3 critérios. */
+  radarMin: string;
+  /** `{type}`, `{title}`, `{value}`, `{min}`, `{max}`. */
+  summaryGauge: string;
+  /** `{band}`. */
+  gaugeBand: string;
+  /** `{value}`. */
+  gaugeTarget: string;
+  gaugeTargetLabel: string;
+  gaugeBandLabel: string;
+  /** `{type}`, `{title}`, `{count}`, `{first}`, `{last}`, `{share}`. */
+  summaryFunnel: string;
+  /** `{from}`, `{to}`, `{loss}`. */
+  funnelLoss: string;
+  funnelStart: string;
+  funnelPrev: string;
+  /** `{type}`, `{title}`, `{count}`, `{start}`, `{end}`, `{up}`, `{down}`. */
+  summaryWaterfall: string;
+  waterfallUp: string;
+  waterfallDown: string;
+  waterfallTotal: string;
+  waterfallChange: string;
+  waterfallBalance: string;
+  /** `{category}`, `{change}`, `{balance}`. */
+  pointStatusWaterfall: string;
+  /** Legenda da escala sequencial (mapa de calor e árvore): menor e maior valor. */
+  scaleLow: string;
+  scaleHigh: string;
 }
 
 export interface ChartInstance {

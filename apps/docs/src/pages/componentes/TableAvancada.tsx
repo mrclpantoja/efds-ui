@@ -1,3 +1,4 @@
+import { Alert } from '@efds-ui/react';
 import { ClassTable } from '../../components/ClassTable';
 import { Example } from '../../components/Example';
 import { PropsTable } from '../../components/PropsTable';
@@ -12,6 +13,9 @@ import filtroColunaSource from '../../examples/table/filtro-coluna.tsx?raw';
 import Colunas from '../../examples/table/colunas';
 import colunasHtml from '../../examples/table/colunas.html?raw';
 import colunasSource from '../../examples/table/colunas.tsx?raw';
+import Visoes from '../../examples/table/visoes';
+import visoesHtml from '../../examples/table/visoes.html?raw';
+import visoesSource from '../../examples/table/visoes.tsx?raw';
 import Lote from '../../examples/table/lote';
 import loteHtml from '../../examples/table/lote.html?raw';
 import loteSource from '../../examples/table/lote.tsx?raw';
@@ -237,6 +241,72 @@ export default function TableAvancadaPage() {
         </p>
       </Section>
 
+      <Section title="Visões salvas">
+        <Alert tone="warning" title="Dados pessoais nas visões">
+          Filtros e buscas podem conter dado pessoal (um nome, um CPF) e uma visão fica guardada em
+          texto no <code>localStorage</code>. Por isso as visões vêm <strong>desligadas</strong>: só
+          existem com <code>data-eds-table-views=&quot;chave&quot;</code> na tabela (HTML) ou{' '}
+          <code>storageKey</code>/<code>list</code> (React). Use{' '}
+          <code>data-eds-views-include=&quot;sort,columns&quot;</code> (React: <code>include</code>)
+          para deixar a busca e os filtros de fora, ou guarde no servidor com <code>list</code> e{' '}
+          <code>onListChange</code> (aí o app responde pela retenção). O painel avisa a pessoa de
+          que as visões ficam neste navegador.
+        </Alert>
+        <Example
+          title="Guardar e voltar a uma combinação"
+          description={
+            <>
+              Uma visão guarda busca, filtros, ordenação e as colunas (ordem, largura e
+              visibilidade). O botão <strong>Visões</strong> mostra a visão atual e “(alterada)”
+              quando o estado mudou depois de aplicá-la. O painel lista as visões (a atual com{' '}
+              <code>aria-current</code> e barra, não só cor) e oferece Salvar visão atual,
+              Atualizar, Renomear, Excluir (com confirmação) e Voltar ao padrão. O nome é
+              obrigatório, tem até 60 caracteres e não repete outro (sem diferenciar maiúsculas).
+              Visões fixas (<code>views.presets</code>) não se renomeiam nem se excluem. Colunas que
+              deixaram de existir são ignoradas ao aplicar, e um JSON inválido no armazenamento
+              equivale a uma lista vazia. Na tabela remota, aplicar uma visão faz uma só consulta ao
+              servidor.
+            </>
+          }
+          html={visoesHtml}
+          react={{ Component: Visoes, source: visoesSource }}
+        />
+        <ClassTable
+          caption="Atributos, classes e evento das visões"
+          rows={[
+            {
+              name: 'table[data-eds-table-views="chave"]',
+              effect:
+                'Liga as visões e as guarda em eds:views:chave no localStorage. Sem o atributo, o botão fica como está e nada é guardado.',
+            },
+            {
+              name: 'button[data-eds-views-for="ID"][popovertarget]',
+              effect:
+                'Botão das visões (o valor é o id da tabela); o painel é o [popover] apontado por popovertarget e o JS o preenche. Mostra "Visão: nome" e "(alterada)".',
+            },
+            {
+              name: 'script[type="application/json"][data-eds-views-presets]',
+              effect: 'Dentro do painel: lista de visões fixas ([{ "name": "…", "state": {…} }]).',
+            },
+            {
+              name: 'table[data-eds-views-include / -initial]',
+              effect:
+                'Partes que a visão guarda (search, filters, sort, columns; padrão todas) / nome da visão aplicada ao iniciar.',
+            },
+            {
+              name: '.eds-table-views / -views-list / .eds-table-view / -view-apply [aria-current]',
+              effect:
+                'Painel de visões: lista, visão atual marcada e selo das fixas (-view-fixed).',
+            },
+            {
+              name: 'eds:table-view-change',
+              effect:
+                'Depois de aplicar, salvar, atualizar, renomear, excluir ou voltar ao padrão. detail: name (null = padrão), views e reason (apply, save, update, rename, delete, reset). Só no eds-behavior.js completo.',
+            },
+          ]}
+        />
+      </Section>
+
       <Section title="Lote">
         <Example
           title="Barra de ações em lote"
@@ -446,6 +516,18 @@ export default function TableAvancadaPage() {
               description: 'O painel "Colunas" (popover nativo).',
             },
             {
+              name: 'useTableViews({ state, onApply, storageKey, list, onListChange, presets, include, defaultState, initial })',
+              type: 'TableViewsController',
+              description:
+                'Visões salvas, desligadas sem storageKey ou list. state é o estado atual montado por você (busca, filtros, ordenação, colunas); onApply recebe o estado da visão (ou o padrão, com null) e aplica aos seus estados. Devolve views, current, modified, apply, save, update, rename e remove.',
+            },
+            {
+              name: 'TableViews',
+              type: '{ controller, texts? }',
+              description:
+                'O painel "Visões" (popover nativo) com salvar, atualizar, renomear, excluir com confirmação e voltar ao padrão; avisa que as visões ficam neste navegador.',
+            },
+            {
               name: 'TableColumnFilter',
               type: '{ type, value, onValueChange, options?, multiple?, label? }',
               description:
@@ -485,6 +567,13 @@ export default function TableAvancadaPage() {
           <li>
             Cada ação gera um único anúncio na região de status da tabela; nenhum controle novo cria
             região viva própria.
+          </li>
+          <li>
+            Visões: o botão mostra a visão atual por texto (&quot;Visão: nome&quot;,
+            &quot;(alterada)&quot;), a visão atual tem <code>aria-current</code>, o erro do nome é
+            visível, em <code>role=&quot;alert&quot;</code> e ligado ao campo, Esc volta do nome à
+            lista sem fechar o painel e salvar, renomear, excluir e aplicar são ditos na região de
+            status.
           </li>
           <li>
             Colunas fixas somem do fluxo quando passam de 60% da largura (reflow) e a rolagem

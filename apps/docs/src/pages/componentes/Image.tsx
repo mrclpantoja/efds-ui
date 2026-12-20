@@ -11,6 +11,9 @@ import estadosSource from '../../examples/image/estados.tsx?raw';
 import Figura from '../../examples/image/figura';
 import figuraHtml from '../../examples/image/figura.html?raw';
 import figuraSource from '../../examples/image/figura.tsx?raw';
+import Zoom from '../../examples/image/zoom';
+import zoomHtml from '../../examples/image/zoom.html?raw';
+import zoomSource from '../../examples/image/zoom.tsx?raw';
 import Picture from '../../examples/image/picture';
 import pictureHtml from '../../examples/image/picture.html?raw';
 import pictureSource from '../../examples/image/picture.tsx?raw';
@@ -80,6 +83,12 @@ export default function ImagePage() {
           description="O alt descreve a imagem; a legenda dá o contexto e o crédito vai ao lado."
           html={figuraHtml}
           react={{ Component: Figura, source: figuraSource }}
+        />
+        <Example
+          title="Imagem ampliável"
+          description="Com zoomable (React) ou data-eds-image-zoom num link .eds-image (HTML), o clique abre a imagem sozinha no visualizador da galeria, com zoom de 1x a 4x e sem navegação. Sem JS o link abre a imagem grande."
+          html={zoomHtml}
+          react={{ Component: Zoom, source: zoomSource }}
         />
       </Section>
 
@@ -159,9 +168,22 @@ export default function ImagePage() {
               description: "Use 'eager' na imagem principal.",
             },
             {
+              name: 'zoomable',
+              type: 'boolean',
+              default: 'false',
+              description:
+                'A imagem vira um link para a imagem grande que abre no visualizador (zoom de 1× a 4×, sem navegação). Exige alt descritivo: é o nome do link. Experimental.',
+            },
+            {
+              name: 'zoomSrc, zoomCaption',
+              type: 'string',
+              description: 'Imagem grande do zoom (padrão: src) e a legenda mostrada nele.',
+            },
+            {
               name: 'texts',
-              type: '{ unavailable }',
-              description: 'Texto de reserva (pt-BR por padrão).',
+              type: '{ unavailable, close, zoomIn, zoomOut, zoomFit, zoomStatus(percent), … }',
+              description:
+                'Texto de reserva e, com zoomable, os textos do visualizador (pt-BR por padrão; os mesmos de Gallery).',
             },
           ]}
         />
@@ -194,6 +216,11 @@ export default function ImagePage() {
               effect: 'Estado de carregamento; em error aparece o fallback.',
             },
             { name: '.eds-image-fallback', effect: 'Ícone e texto de reserva.' },
+            {
+              name: 'a.eds-image[data-eds-image-zoom]',
+              effect:
+                'Imagem ampliável: link para a imagem grande; o JS abre o visualizador da galeria (cursor de ampliar).',
+            },
             { name: '.eds-figure', effect: 'A figura.' },
             { name: '.eds-figure-caption', effect: 'A legenda.' },
             { name: '.eds-figure-credit', effect: 'O crédito, dentro da legenda.' },
@@ -225,6 +252,12 @@ export default function ImagePage() {
           <li>
             <strong>Erro sem depender da cor:</strong> o texto de reserva diz que a imagem não
             carregou.
+          </li>
+          <li>
+            <strong>Imagem ampliável:</strong> é um link (<code>href</code> para a imagem grande)
+            que abre um diálogo modal; o <code>alt</code> é o nome do link e do diálogo, e Esc
+            devolve o foco a ele. Todo gesto do zoom tem botão e tecla (<code>+</code>,{' '}
+            <code>-</code>, <code>0</code>).
           </li>
           <li>
             <strong>Sem salto de layout:</strong> a proporção reservada evita mover o conteúdo

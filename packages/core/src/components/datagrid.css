@@ -21,9 +21,18 @@
            <div class="eds-datagrid-foot" role="rowgroup">         total geral, fixa no fim (sticky)
              <div class="eds-datagrid-row eds-datagrid-total" role="row">…</div></div>
          <div class="eds-datagrid-overlay">vazio · carregando · erro</div></div>
-       <div class="eds-datagrid-pop" role="dialog">filtro da coluna, painel de colunas ou de agrupamento</div>
+       <div class="eds-table-bulk eds-datagrid-bulk" role="group" aria-label="Ações em lote">   com seleção e bulkActions
+         <p class="eds-table-bulk-count">3 selecionadas</p> <button ghost sm>Selecionar todas as 50.000</button>
+         <div class="eds-table-bulk-actions"><button class="eds-button eds-button-sm …">…</button></div> <button ghost sm>Limpar seleção</button></div>
+       <div class="eds-datagrid-edit" role="group" aria-label="Editando Ana">   linha em edição, ou célula com erro
+         <p class="eds-datagrid-edit-title">Editando Ana</p>
+         <ul class="eds-datagrid-edit-errors"><li id><button class="eds-datagrid-edit-error">Total: …</button></li></ul>
+         <div class="eds-datagrid-edit-actions"><button primary sm>Salvar</button> <button secondary sm>Cancelar</button></div></div>
+       <div class="eds-datagrid-pop" role="dialog">filtro da coluna, painel de colunas, de agrupamento ou de visões</div>
+       Linha nova (addRow): <div class="eds-datagrid-row eds-datagrid-add-row" role="row" data-editing> dentro de .eds-datagrid-head, abaixo dos títulos.
+       Visões: .eds-datagrid-views > ul.eds-datagrid-view-list > li.eds-datagrid-view > button.eds-datagrid-view-apply[aria-current] (+ .eds-datagrid-view-fixed).
      </div>
-   Geometria vinda do JS (custom properties, sem cor nem espaço): --_dg-cols (grid-template-columns) e
+   Geometria vinda do JS (custom properties, sem cor nem espaço): --_dg-top e --_dg-body-h (altura variável), --_dg-c (coluna da célula, colunas virtuais), --_dg-cols (grid-template-columns) e
    --_dg-width no .eds-datagrid-grid; --_dg-count no body; --_dg-row (índice) em cada linha; --_dg-pin
    (deslocamento) nas células fixas; --_dg-pop-x/-y no popup; --_dg-level (0 a 3, = aria-level − 1) em cada
    linha de dados e de grupo, que dá o recuo da primeira célula de dados (token de espaço × nível). Altura da linha: --eds-table-row-height
@@ -46,7 +55,14 @@
     color: var(--eds-color-text-primary);
     font-size: var(--eds-font-size-body);
     line-height: var(--eds-line-height-body);
+    /* clip, e não hidden: não vira contêiner de rolagem, e as barras do rodapé podem colar na base da janela. */
     overflow: hidden;
+    overflow: clip;
+
+    /* Popup mais alto que a grade: precisa de um contêiner que role até o botão focado. */
+    &:has(> .eds-datagrid-pop:not([hidden])) {
+      overflow: hidden;
+    }
   }
 
   .eds-datagrid-toolbar {
@@ -56,6 +72,13 @@
     gap: var(--eds-space-3);
     padding: var(--eds-space-2) var(--eds-inset-md);
     border-block-end: var(--eds-border-width) solid var(--eds-color-border-default);
+  }
+
+  /* Linha em edição em tela estreita: a barra sem efeito (inert) cede a altura às linhas. */
+  @media (width < 640px) {
+    :is(.eds-datagrid-toolbar, .eds-datagrid-filters)[inert] {
+      display: none;
+    }
   }
 
   .eds-datagrid-search {
@@ -120,6 +143,38 @@
     position: absolute;
     inset-inline-start: 0;
     inset-block-start: calc(var(--_dg-row, 0) * var(--_dg-row-h));
+  }
+
+  /* Altura variável (rowHeight: 'auto'): o JS mede cada linha e grava o topo (--_dg-top) e a altura do
+     corpo (--_dg-body-h); a linha cresce com o texto das colunas com wrap e nunca fica abaixo do token. */
+  .eds-datagrid[data-row-height='auto'] {
+    & .eds-datagrid-body {
+      block-size: var(--_dg-body-h, 0px);
+    }
+
+    & .eds-datagrid-body > .eds-datagrid-row {
+      inset-block-start: var(--_dg-top, 0px);
+      block-size: auto;
+      min-block-size: var(--_dg-row-h);
+    }
+  }
+
+  .eds-datagrid-cell[data-wrap] {
+    padding-block: var(--eds-space-2);
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    & > .eds-datagrid-text {
+      overflow: visible;
+      text-overflow: clip;
+    }
+  }
+
+  /* Colunas virtuais: só parte das células existe; cada uma ocupa a própria coluna da grade, e o espaço
+     das omitidas é mantido pelas trilhas de --_dg-cols (sem célula falsa). */
+  .eds-datagrid[data-virtual-cols] .eds-datagrid-cell:not(.eds-datagrid-group-label) {
+    grid-column: var(--_dg-c);
+    grid-row: 1;
   }
 
   /* Linha de medida do JS (altura do token): fora do fluxo e invisível. */
@@ -329,6 +384,17 @@
       }
     }
 
+    /* Linha em edição (editMode="row"): mesmo destaque da selecionada; os campos abertos completam o sinal. */
+    &[data-editing] {
+      --_sticky-bg: var(--eds-color-action-primary-subtle);
+
+      background: var(--_sticky-bg);
+
+      & > :first-child {
+        box-shadow: inset var(--eds-focus-ring-width) 0 0 var(--eds-color-action-primary);
+      }
+    }
+
     /* Linha ainda não carregada (modo remoto): faixa neutra, sem texto. */
     &[data-loading] > .eds-datagrid-cell::after {
       content: '';
@@ -342,6 +408,9 @@
   .eds-datagrid-select {
     justify-content: center;
     padding-inline: 0;
+
+    /* Seleção por intervalo: Shift+clique não seleciona texto da página. */
+    user-select: none;
 
     & > .eds-check {
       align-items: center;
@@ -401,6 +470,98 @@
       inline-size: 100%;
       min-inline-size: 0;
     }
+  }
+
+  /* Barras de lote e de edição: rodapé da própria grade, fora da área que rola. Se a grade for mais alta
+     que a janela (celular, zoom), colam na base da janela para Salvar não ficar fora da vista. O lote
+     reaproveita .eds-table-bulk sem a flutuação, a sombra e a moldura da Table. */
+  .eds-datagrid-bulk,
+  .eds-datagrid-edit {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: var(--eds-z-sticky);
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--eds-space-2) var(--eds-space-3);
+    box-sizing: border-box;
+    max-block-size: 40%;
+    margin: 0;
+    padding: var(--eds-space-2) var(--eds-inset-md);
+    border: 0;
+    border-block-start: var(--eds-border-width) solid var(--eds-color-border-default);
+    border-radius: 0;
+    background: var(--eds-color-bg-subtle);
+    color: var(--eds-color-text-primary);
+    box-shadow: none;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+
+    &:where([hidden]) {
+      display: none;
+    }
+
+    & > .eds-error {
+      flex: 1 0 100%;
+      margin: 0;
+    }
+  }
+
+  /* Foco não encoberto pela barra colada (2.4.11); o lote já tem a mesma regra em table.css. */
+  :where(html):has(.eds-datagrid-edit),
+  :where(html):has(.eds-datagrid-edit) .eds-app-main {
+    scroll-padding-block-end: max(
+      var(--_toast-clearance, 0px),
+      calc(var(--eds-target-min) + var(--eds-space-6))
+    );
+  }
+
+  .eds-datagrid-edit-title {
+    margin: 0;
+    font-size: var(--eds-font-size-label);
+    line-height: var(--eds-line-height-label);
+    font-weight: var(--eds-font-weight-semibold);
+  }
+
+  .eds-datagrid-edit-errors {
+    flex: 1 0 100%;
+    order: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--eds-space-1) var(--eds-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--eds-color-status-danger-text);
+    font-size: var(--eds-font-size-small);
+    line-height: var(--eds-line-height-small);
+  }
+
+  /* Leva ao campo: aparência de link no tom do erro, alvo de 24 px (2.5.8). */
+  .eds-datagrid-edit-error {
+    min-block-size: var(--eds-space-5);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: var(--eds-focus-ring-width) solid var(--eds-color-focus-ring);
+      outline-offset: var(--eds-focus-ring-offset);
+      border-radius: var(--eds-radius-sm);
+    }
+  }
+
+  .eds-datagrid-edit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--eds-space-2);
+    margin-inline-start: auto;
   }
 
   /* Chips de filtros ativos: abaixo da barra; quebra linha em vez de rolar (reflow a 320 px). */
@@ -733,6 +894,84 @@
     align-self: flex-start;
   }
 
+  /* Linha nova: fixa no topo, no cabeçalho, abaixo dos títulos; mesmo destaque da linha em edição. */
+  .eds-datagrid-head > .eds-datagrid-add-row {
+    --_sticky-bg: var(--eds-color-action-primary-subtle);
+
+    background: var(--_sticky-bg);
+
+    & > :first-child {
+      box-shadow: inset var(--eds-focus-ring-width) 0 0 var(--eds-color-action-primary);
+    }
+
+    & > .eds-datagrid-cell {
+      border-block-end-color: var(--eds-color-border-strong);
+    }
+  }
+
+  /* Foco não encoberto (2.4.11): a rolagem reserva o espaço do cabeçalho e da linha nova. */
+  .eds-datagrid:has(.eds-datagrid-add-row) > .eds-datagrid-viewport {
+    scroll-padding-block-start: calc(var(--_dg-row-h) * 2);
+  }
+
+  /* Visões salvas: lista com a atual marcada (fundo + barra, nunca só cor) e ações ao lado. */
+  .eds-datagrid-views {
+    min-inline-size: min(calc(var(--eds-space-9) * 4), 100%);
+  }
+
+  .eds-datagrid-view {
+    display: flex;
+    align-items: center;
+    gap: var(--eds-space-1);
+  }
+
+  .eds-datagrid-view-apply {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--eds-space-2);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: var(--eds-target-min);
+    margin: 0;
+    padding: var(--eds-space-1) var(--eds-space-2);
+    border: 0;
+    border-radius: var(--eds-radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--eds-color-bg-subtle);
+    }
+
+    &:focus-visible {
+      outline: var(--eds-focus-ring-width) solid var(--eds-color-focus-ring);
+      outline-offset: var(--eds-focus-ring-offset);
+    }
+
+    &[aria-current='true'] {
+      background: var(--eds-color-action-primary-subtle);
+      box-shadow: inset var(--eds-focus-ring-width) 0 0 var(--eds-color-action-primary);
+      font-weight: var(--eds-font-weight-semibold);
+    }
+  }
+
+  /* O nome quebra em vez de cortar: é o que distingue uma visão da outra. */
+  .eds-datagrid-view-name {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .eds-datagrid-view-fixed {
+    flex: none;
+    color: var(--eds-color-text-secondary);
+    font-size: var(--eds-font-size-small);
+    font-weight: var(--eds-font-weight-regular);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .eds-datagrid-group-icon {
       transition: none;
@@ -756,6 +995,16 @@
 
     .eds-datagrid-group-icon {
       color: CanvasText;
+    }
+
+    .eds-datagrid-row[data-editing] {
+      outline: var(--eds-border-width-strong) solid Highlight;
+      outline-offset: calc(var(--eds-border-width-strong) * -1);
+    }
+
+    .eds-datagrid-view-apply[aria-current='true'] {
+      outline: var(--eds-border-width-strong) solid Highlight;
+      outline-offset: calc(var(--eds-border-width-strong) * -1);
     }
   }
 }

@@ -237,7 +237,12 @@ describe('seleção', () => {
     cell(0, 1)?.focus();
     press(cell(0, 1) as Element, ' ');
     expect(bodyRows()[0]).toHaveAttribute('aria-selected', 'true');
-    expect(onChange).toHaveBeenLastCalledWith({ selected: ['1'], count: 1, total: 50 });
+    expect(onChange).toHaveBeenLastCalledWith({
+      selected: ['1'],
+      count: 1,
+      total: 50,
+      selection: { scope: 'ids', ids: ['1'], count: 1 },
+    });
     const box = bodyRows()[1]?.querySelector('input') as HTMLInputElement;
     box.click();
     expect(grid?.getSelection().sort()).toEqual(['1', '2']);

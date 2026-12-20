@@ -11,6 +11,7 @@
    - .eds-table-fixed (na table): table-layout fixo; as larguras vêm de <col> e a soma delas, de
      --_table-inline-size (ou inline-size direto). O texto que não cabe é cortado com reticências;
      .eds-table-wrap-text na célula devolve a quebra.
+   - Painel "Visões": <div class="eds-popover eds-table-views" popover role="dialog"> com ul.eds-table-views-list > li.eds-table-view > button.eds-table-view-apply[aria-current] (preenchido pelo JS ou pelo React)
    - Painel "Colunas": <div class="eds-popover eds-table-columns" popover role="dialog">
        <p class="eds-table-columns-title">…</p>
        <ul class="eds-table-columns-list"><li class="eds-table-columns-item">
@@ -210,6 +211,103 @@
     }
   }
 
+  /* Painel "Visões": lista com a visão atual marcada (fundo e barra, nunca só cor). */
+  .eds-popover.eds-table-views {
+    min-inline-size: min(calc(var(--eds-space-9) * 4), 100%);
+    color: var(--eds-color-text-primary);
+    font-weight: var(--eds-font-weight-regular);
+    text-align: start;
+    white-space: normal;
+  }
+
+  .eds-table-views-title {
+    margin: 0;
+    font-size: var(--eds-font-size-label);
+    line-height: var(--eds-line-height-label);
+    font-weight: var(--eds-font-weight-semibold);
+  }
+
+  .eds-table-views-note {
+    margin: 0;
+    color: var(--eds-color-text-secondary);
+    font-size: var(--eds-font-size-small);
+    line-height: var(--eds-line-height-small);
+  }
+
+  .eds-table-views-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--eds-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .eds-table-views-form,
+  .eds-table-views-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--eds-space-2);
+  }
+
+  .eds-table-views-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--eds-space-2);
+  }
+
+  .eds-table-view {
+    display: flex;
+    align-items: center;
+    gap: var(--eds-space-1);
+  }
+
+  .eds-table-view-apply {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--eds-space-2);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: var(--eds-control-height-sm);
+    margin: 0;
+    padding: var(--eds-space-1) var(--eds-space-2);
+    border: 0;
+    border-radius: var(--eds-radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--eds-color-bg-subtle);
+    }
+
+    &:focus-visible {
+      outline: var(--eds-focus-ring-width) solid var(--eds-color-focus-ring);
+      outline-offset: var(--eds-focus-ring-offset);
+    }
+
+    &[aria-current='true'] {
+      background: var(--eds-color-action-primary-subtle);
+      box-shadow: inset var(--eds-focus-ring-width) 0 0 var(--eds-color-action-primary);
+      font-weight: var(--eds-font-weight-semibold);
+    }
+  }
+
+  .eds-table-view-name {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .eds-table-view-fixed {
+    flex: none;
+    color: var(--eds-color-text-secondary);
+    font-size: var(--eds-font-size-small);
+    font-weight: var(--eds-font-weight-regular);
+  }
+
   @media (forced-colors: active) {
     .eds-table-colhandle[aria-pressed='true'] {
       forced-color-adjust: none;
@@ -225,6 +323,11 @@
 
     .eds-table-colhandle::before {
       background-color: CanvasText;
+    }
+
+    .eds-table-view-apply[aria-current='true'] {
+      outline: var(--eds-border-width-strong) solid Highlight;
+      outline-offset: calc(var(--eds-border-width-strong) * -1);
     }
   }
 }

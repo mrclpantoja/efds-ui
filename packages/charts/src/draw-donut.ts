@@ -18,19 +18,23 @@ export function slicePath(
 ): string {
   if (a1 - a0 >= Math.PI * 2 - 1e-6) {
     const mid = a0 + Math.PI;
+    if (r0 <= 0)
+      return `M${point(cx, cy, r1, a0)}A${r1} ${r1} 0 1 1 ${point(cx, cy, r1, mid)}A${r1} ${r1} 0 1 1 ${point(cx, cy, r1, a0)}Z`;
     return (
       `M${point(cx, cy, r1, a0)}A${r1} ${r1} 0 1 1 ${point(cx, cy, r1, mid)}A${r1} ${r1} 0 1 1 ${point(cx, cy, r1, a0)}Z` +
       `M${point(cx, cy, r0, a0)}A${r0} ${r0} 0 1 0 ${point(cx, cy, r0, mid)}A${r0} ${r0} 0 1 0 ${point(cx, cy, r0, a0)}Z`
     );
   }
   const large = a1 - a0 > Math.PI ? 1 : 0;
+  if (r0 <= 0)
+    return `M${point(cx, cy, r1, a0)}A${r1} ${r1} 0 ${large} 1 ${point(cx, cy, r1, a1)}L${num(cx)} ${num(cy)}Z`;
   return (
     `M${point(cx, cy, r1, a0)}A${r1} ${r1} 0 ${large} 1 ${point(cx, cy, r1, a1)}` +
     `L${point(cx, cy, r0, a1)}A${r0} ${r0} 0 ${large} 0 ${point(cx, cy, r0, a0)}Z`
   );
 }
 
-/** Rosca: fatias da 1ª série, total no centro. */
+/** Rosca (total no centro) ou pizza (sem furo): fatias da 1ª série. */
 export function drawDonut(ctx: DrawContext): Plot {
   const { svg: root, width, data, fmt, uid, texts } = ctx;
   const values = (data.series[0]?.values ?? []).map((v) => Math.max(0, v ?? 0));
@@ -39,7 +43,8 @@ export function drawDonut(ctx: DrawContext): Plot {
   const cx = width / 2;
   const cy = size / 2;
   const R = Math.max(10, Math.min(cx, cy) - 6);
-  const r0 = R * HOLE;
+  const pie = ctx.type === 'pie';
+  const r0 = pie ? 0 : R * HOLE;
   root.setAttribute('viewBox', `0 0 ${num(width)} ${num(size)}`);
   root.setAttribute('height', num(size));
   root.setAttribute('class', 'eds-chart-svg');
@@ -80,24 +85,25 @@ export function drawDonut(ctx: DrawContext): Plot {
     angle += sweep;
   });
 
-  root.append(
-    svg(
-      'text',
-      {
-        class: 'eds-chart-center-value',
-        x: num(cx),
-        y: num(cy - 2),
-        'text-anchor': 'middle',
-        'dominant-baseline': 'central',
-      },
-      fmt.value(total),
-    ),
-    svg(
-      'text',
-      { class: 'eds-chart-center-label', x: num(cx), y: num(cy + 20), 'text-anchor': 'middle' },
-      texts.total,
-    ),
-  );
+  if (!pie)
+    root.append(
+      svg(
+        'text',
+        {
+          class: 'eds-chart-center-value',
+          x: num(cx),
+          y: num(cy - 2),
+          'text-anchor': 'middle',
+          'dominant-baseline': 'central',
+        },
+        fmt.value(total),
+      ),
+      svg(
+        'text',
+        { class: 'eds-chart-center-label', x: num(cx), y: num(cy + 20), 'text-anchor': 'middle' },
+        texts.total,
+      ),
+    );
 
   let active: SVGElement | null = null;
   return {

@@ -19,9 +19,9 @@ export default function Politicas() {
       <Section title="Versionamento (SemVer)">
         <p>
           O efDS.ui segue o <a href="https://semver.org/lang/pt-BR/">Versionamento Semântico</a>. Os
-          seis pacotes (<code>core</code>, <code>themes</code>, <code>icons</code>,{' '}
-          <code>behavior</code>, <code>react</code> e <code>editor</code>) saem juntos, com o mesmo
-          número de versão.
+          nove pacotes (<code>core</code>, <code>themes</code>, <code>icons</code>,{' '}
+          <code>behavior</code>, <code>react</code>, <code>editor</code>, <code>charts</code>,{' '}
+          <code>datagrid</code> e <code>vue</code>) saem juntos, com o mesmo número de versão.
         </p>
         <ul className="docs-list">
           <li>
@@ -249,14 +249,15 @@ export default function Politicas() {
           Um componente experimental passa a estável quando tem a API revisada, testes de teclado e
           leitor de tela, e validação nos navegadores suportados. A mudança é anunciada no
           CHANGELOG. Hoje são experimentais: Editor de conteúdo, Agenda, Paleta de comandos,
-          Galeria, Corte de imagem, Árvore, Arrastar e soltar, Lookup, Table avançada, Visualizador
-          de arquivos e Gerenciador de arquivos.
+          Galeria, Carrossel, Comparação de imagens, Corte de imagem, Árvore, Arrastar e soltar,
+          Kanban, Lookup, Table avançada, DataGrid, Gráficos, Visualizador de arquivos, Gerenciador
+          de arquivos e o pacote para Vue.
         </p>
       </Section>
 
       <Section title="Compatibilidade entre pacotes">
         <p>
-          Use a mesma versão nos seis pacotes. O <code>@efds-ui/react</code> depende de um
+          Use a mesma versão em todos os pacotes. O <code>@efds-ui/react</code> depende de um
           subcaminho do <code>@efds-ui/behavior</code>; misturar versões maiores diferentes não é
           suportado.
         </p>

@@ -2,6 +2,14 @@
   "version": 1.1,
   "globalAttributes": [
     {
+      "name": "data-eds-add-row",
+      "description": "Botão \"Nova linha\" e inclusão pela própria grade.\n\nefDS.ui (datagrid) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-after",
+      "description": "Rótulo do lado \"depois\" (texto no canto).\n\nefDS.ui (image-compare)"
+    },
+    {
       "name": "data-eds-agenda",
       "description": "Agenda mensal.\n\nefDS.ui (agenda)"
     },
@@ -31,6 +39,10 @@
       "description": "Lembra (no navegador) que o Banner foi fechado.\n\nefDS.ui (banner) · Booleano: presente liga; =\"false\" desliga."
     },
     {
+      "name": "data-eds-before",
+      "description": "Rótulo do lado \"antes\" (texto no canto).\n\nefDS.ui (image-compare)"
+    },
+    {
       "name": "data-eds-bulk-action",
       "description": "Botão de uma ação em lote; o valor é o nome da ação.\n\nefDS.ui (table)"
     },
@@ -53,6 +65,33 @@
     {
       "name": "data-eds-caption",
       "description": "Legenda da imagem na galeria.\n\nefDS.ui (gallery)"
+    },
+    {
+      "name": "data-eds-carousel",
+      "description": "Carrossel de itens com rolagem e controles.\n\nefDS.ui (carousel)"
+    },
+    {
+      "name": "data-eds-carousel-autoplay",
+      "description": "Avanço automático em ms (mínimo 5000); desligado por padrão.\n\nefDS.ui (carousel)"
+    },
+    {
+      "name": "data-eds-carousel-indicators",
+      "description": "Indicadores: pontos (até 8 páginas), contagem ou nenhum.\n\nefDS.ui (carousel)",
+      "values": [
+        {
+          "name": "dots"
+        },
+        {
+          "name": "count"
+        },
+        {
+          "name": "none"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-carousel-loop",
+      "description": "Da última volta à primeira.\n\nefDS.ui (carousel) · Booleano: presente liga; =\"false\" desliga."
     },
     {
       "name": "data-eds-cep",
@@ -84,6 +123,33 @@
         },
         {
           "name": "sparkline"
+        },
+        {
+          "name": "pie"
+        },
+        {
+          "name": "combo"
+        },
+        {
+          "name": "scatter"
+        },
+        {
+          "name": "radar"
+        },
+        {
+          "name": "gauge"
+        },
+        {
+          "name": "funnel"
+        },
+        {
+          "name": "waterfall"
+        },
+        {
+          "name": "heatmap"
+        },
+        {
+          "name": "treemap"
         }
       ]
     },
@@ -159,8 +225,23 @@
       "description": "Valores em porcentagem.\n\nefDS.ui (charts) · Booleano: presente liga; =\"false\" desliga."
     },
     {
+      "name": "data-eds-chart-selectable",
+      "description": "Clique, Enter ou Espaço numa marca emite eds:chart-select.\n\nefDS.ui (charts) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
       "name": "data-eds-chart-stacked",
-      "description": "Séries empilhadas.\n\nefDS.ui (charts) · Booleano: presente liga; =\"false\" desliga."
+      "description": "Séries empilhadas; percent empilha até 100%.\n\nefDS.ui (charts)",
+      "values": [
+        {
+          "name": "true"
+        },
+        {
+          "name": "false"
+        },
+        {
+          "name": "percent"
+        }
+      ]
     },
     {
       "name": "data-eds-chart-table",
@@ -178,6 +259,10 @@
       ]
     },
     {
+      "name": "data-eds-chart-target",
+      "description": "Gauge: meta, no mesmo eixo do valor.\n\nefDS.ui (charts)"
+    },
+    {
       "name": "data-eds-chart-title",
       "description": "Título do gráfico.\n\nefDS.ui (charts)"
     },
@@ -188,6 +273,30 @@
     {
       "name": "data-eds-chart-width",
       "description": "Largura do gráfico em pixels.\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-chart-x-currency",
+      "description": "Dispersão: moeda do eixo x (ex.: BRL).\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-chart-x-decimals",
+      "description": "Dispersão: casas decimais do eixo x.\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-chart-x-label",
+      "description": "Dispersão: nome do eixo x.\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-chart-x-percent",
+      "description": "Dispersão: eixo x em porcentagem.\n\nefDS.ui (charts) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-chart-x-unit",
+      "description": "Dispersão: unidade do eixo x.\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-chart-y-label",
+      "description": "Dispersão: nome do eixo y.\n\nefDS.ui (charts)"
     },
     {
       "name": "data-eds-children-url",
@@ -318,7 +427,7 @@
     },
     {
       "name": "data-eds-cropper-preview",
-      "description": "Seletor da <img> que mostra o resultado.\n\nefDS.ui (cropper) · O valor é um seletor CSS."
+      "description": "Seletor da <img> da prévia, ou de quem a contém.\n\nefDS.ui (cropper) · O valor é um seletor CSS."
     },
     {
       "name": "data-eds-cropper-quality",
@@ -450,6 +559,18 @@
         },
         {
           "name": "telefone"
+        }
+      ]
+    },
+    {
+      "name": "data-eds-edit-mode",
+      "description": "Edição: cell (uma célula por vez, padrão) ou row (a linha toda).\n\nefDS.ui (datagrid)",
+      "values": [
+        {
+          "name": "cell"
+        },
+        {
+          "name": "row"
         }
       ]
     },
@@ -720,6 +841,18 @@
       "description": "Galeria de imagens com visualizador.\n\nefDS.ui (gallery)"
     },
     {
+      "name": "data-eds-gallery-download",
+      "description": "Botão \"Baixar imagem\" no visualizador.\n\nefDS.ui (gallery) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-gallery-limit",
+      "description": "Quantas miniaturas mostrar; a última leva \"+N\" e abre nela.\n\nefDS.ui (gallery)"
+    },
+    {
+      "name": "data-eds-gallery-thumbs",
+      "description": "Tira de miniaturas no visualizador.\n\nefDS.ui (gallery) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
       "name": "data-eds-group",
       "description": "Listas do mesmo grupo trocam itens entre si.\n\nefDS.ui (sortable)"
     },
@@ -740,12 +873,32 @@
       "description": "Id do texto de ajuda do teclado (criado se faltar).\n\nefDS.ui (sortable)"
     },
     {
+      "name": "data-eds-image-compare",
+      "description": "Comparação antes e depois com controle deslizante.\n\nefDS.ui (image-compare)"
+    },
+    {
+      "name": "data-eds-image-zoom",
+      "description": "No link .eds-image: abre a imagem ampliada no visualizador.\n\nefDS.ui (image) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
       "name": "data-eds-kanban",
       "description": "Quadro Kanban sobre o Sortable.\n\nefDS.ui (kanban)"
     },
     {
       "name": "data-eds-kanban-move-to",
       "description": "Item de menu \"Mover para…\"; o valor é o id da coluna.\n\nefDS.ui (kanban)"
+    },
+    {
+      "name": "data-eds-kind",
+      "description": "No th da tabela de um combo: como a série é desenhada.\n\nefDS.ui (charts)",
+      "values": [
+        {
+          "name": "bar"
+        },
+        {
+          "name": "line"
+        }
+      ]
     },
     {
       "name": "data-eds-label",
@@ -1087,6 +1240,15 @@
       "description": "Torna o campo obrigatório quando a condição vale.\n\nefDS.ui (conditional)"
     },
     {
+      "name": "data-eds-row-height",
+      "description": "Altura das linhas: auto deixa a linha crescer com o conteúdo.\n\nefDS.ui (datagrid)",
+      "values": [
+        {
+          "name": "auto"
+        }
+      ]
+    },
+    {
       "name": "data-eds-row-id",
       "description": "Identificador da linha (na linha) ou da coluna de id (no DataGrid).\n\nefDS.ui (table, datagrid)"
     },
@@ -1101,6 +1263,10 @@
     {
       "name": "data-eds-select-all",
       "description": "Caixa que marca todas as linhas da tabela.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-select-all-results",
+      "description": "Oferece \"Selecionar todos os N\" (remoto com total; ligado se houver ações em lote).\n\nefDS.ui (datagrid) · Booleano: presente liga; =\"false\" desliga."
     },
     {
       "name": "data-eds-select-row",
@@ -1312,6 +1478,10 @@
       "description": "Select do tamanho de página; o valor é o id da tabela.\n\nefDS.ui (table) · O valor é o id de outro elemento."
     },
     {
+      "name": "data-eds-table-views",
+      "description": "Liga as visões salvas da tabela; o valor é a chave no localStorage (desligadas sem ela).\n\nefDS.ui (table)"
+    },
+    {
       "name": "data-eds-theme-color",
       "description": "Campo de cor que gera um tema com contraste AA.\n\nefDS.ui (theme)"
     },
@@ -1338,6 +1508,10 @@
     {
       "name": "data-eds-tooltip",
       "description": "Gatilho do tooltip; o valor é o lado preferido ou o id do balão.\n\nefDS.ui (tooltip)"
+    },
+    {
+      "name": "data-eds-total",
+      "description": "No tr da tabela de uma cascata: a linha é saldo, não variação.\n\nefDS.ui (charts) · Booleano: presente liga; =\"false\" desliga."
     },
     {
       "name": "data-eds-totals",
@@ -1474,6 +1648,30 @@
     {
       "name": "data-eds-viewer-type",
       "description": "Tipo MIME do arquivo.\n\nefDS.ui (viewer)"
+    },
+    {
+      "name": "data-eds-views",
+      "description": "Visões salvas do DataGrid; o valor é a chave no localStorage.\n\nefDS.ui (datagrid)"
+    },
+    {
+      "name": "data-eds-views-for",
+      "description": "Botão do painel de visões; o valor é o id da tabela.\n\nefDS.ui (table) · O valor é o id de outro elemento."
+    },
+    {
+      "name": "data-eds-views-include",
+      "description": "Partes que a visão guarda: search, filters, sort, group e/ou columns.\n\nefDS.ui (table, datagrid)"
+    },
+    {
+      "name": "data-eds-views-initial",
+      "description": "Nome da visão aplicada ao iniciar.\n\nefDS.ui (table, datagrid)"
+    },
+    {
+      "name": "data-eds-views-presets",
+      "description": "JSON das visões fixas dentro do painel de visões.\n\nefDS.ui (table)"
+    },
+    {
+      "name": "data-eds-virtual-columns",
+      "description": "Desenha só as colunas da janela horizontal (liga sozinha acima de 30 colunas).\n\nefDS.ui (datagrid) · Booleano: presente liga; =\"false\" desliga."
     },
     {
       "name": "data-eds-week-start",

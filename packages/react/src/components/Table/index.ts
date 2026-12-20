@@ -64,3 +64,7 @@ export type {
 } from './TableEditableCell';
 export { useTableQuery } from './useTableQuery';
 export type { UseTableQueryOptions, UseTableQueryResult } from './useTableQuery';
+export { useTableViews } from './useTableViews';
+export type { TableViewsController, UseTableViewsOptions } from './useTableViews';
+export { TableViews } from './TableViews';
+export type { TableViewsProps, TableViewsTexts } from './TableViews';

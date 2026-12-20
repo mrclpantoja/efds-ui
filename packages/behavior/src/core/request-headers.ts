@@ -20,6 +20,18 @@ export function isSameOrigin(url: string): boolean {
   }
 }
 
+/**
+ * O navegador ignora `download` para outra origem e navega na própria aba. Sem este aviso (`target="_blank"`),
+ * baixar uma imagem de um CDN tiraria a pessoa da página. `data:` e `blob:` são baixados normalmente.
+ */
+export function downloadNeedsNewTab(href: string): boolean {
+  try {
+    return /^https?:$/.test(new URL(href, window.location.href).protocol) && !isSameOrigin(href);
+  } catch {
+    return false;
+  }
+}
+
 /** Lê o JSON de `data-eds-upload-headers`: só pares texto → texto; o resto (ou JSON ruim) é ignorado. */
 export function parseHeadersJson(raw: string | null | undefined): Record<string, string> {
   if (!raw) return {};

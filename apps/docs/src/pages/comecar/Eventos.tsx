@@ -342,7 +342,7 @@ const eventos: Record<string, readonly Evento[]> = {
       detail: '{ id }: o id de data-eds-banner (ou null).',
     },
   ],
-  'Imagem, galeria e corte de foto': [
+  'Imagem, galeria, carrossel e corte de foto': [
     { name: 'eds:image-load', on: '.eds-image', detail: '{ src }: a imagem carregou.' },
     { name: 'eds:image-error', on: '.eds-image', detail: '{ src }: a imagem falhou.' },
     {
@@ -359,6 +359,17 @@ const eventos: Record<string, readonly Evento[]> = {
       name: 'eds:gallery-close',
       on: '[data-eds-gallery]',
       detail: '{ index, total }: o visualizador fechou na última imagem vista.',
+    },
+    {
+      name: 'eds:carousel-change',
+      on: '[data-eds-carousel]',
+      detail:
+        "{ index, total, reason }: o item visível mudou; reason é 'user', 'autoplay' ou 'api'.",
+    },
+    {
+      name: 'eds:compare-change',
+      on: '[data-eds-image-compare]',
+      detail: '{ value }: o controle do antes e depois mudou (0 a 100, a parcela do depois).',
     },
     {
       name: 'eds:cropper-apply',

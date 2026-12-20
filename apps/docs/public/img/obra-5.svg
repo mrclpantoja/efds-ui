@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200" role="img" aria-label="Paisagem fictícia 5">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3c7"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs>
+  <rect width="900" height="1200" fill="url(#g)"/>
+  <circle cx="650" cy="260" r="110" fill="#f0a35e" opacity="0.85"/>
+  <path d="M0 840 L200 560 L380 740 L560 500 L900 820 L900 1200 L0 1200 Z" fill="#f0a35e"/>
+  <path d="M0 960 L260 760 L480 920 L700 720 L900 900 L900 1200 L0 1200 Z" fill="#b65f1c"/>
+</svg>

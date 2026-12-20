@@ -6,11 +6,14 @@ import {
   useState,
   type HTMLAttributes,
   type ImgHTMLAttributes,
+  type MutableRefObject,
 } from 'react';
 import { buildSrcset } from '@efds-ui/behavior/image';
+import { safeUrl } from '@efds-ui/behavior/internal';
 import { ImageGlyph } from '../../internal/glyphs-image';
 import { cx } from '../../utils/cx';
 import { mergeTexts } from '../../utils/texts';
+import { defaultLightboxTexts, Lightbox, type LightboxTexts } from '../Gallery/Lightbox';
 
 export type ImageRatio = '1x1' | '4x3' | '3x2' | '16x9' | '21x9' | '3x4' | '4x5';
 export type ImageFit = 'cover' | 'contain';
@@ -25,12 +28,12 @@ export interface ImageSourceProp {
 }
 
 /** Textos internos da Image (padrões em pt-BR). */
-export interface ImageTexts {
-  /** Texto do fallback quando a imagem não carrega. */
+export interface ImageTexts extends LightboxTexts {
+  /** Texto do fallback quando a imagem não carrega (padrão: o do visualizador). */
   unavailable: string;
 }
 
-const defaultTexts: ImageTexts = { unavailable: 'Imagem indisponível' };
+const defaultTexts: ImageTexts = { ...defaultLightboxTexts, unavailable: 'Imagem indisponível' };
 
 type State = 'loading' | 'loaded' | 'error';
 
@@ -65,6 +68,15 @@ export interface ImageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'childr
   width?: number;
   height?: number;
   crossOrigin?: ImgHTMLAttributes<HTMLImageElement>['crossOrigin'];
+  /**
+   * Clique ou Enter abre a imagem sozinha no visualizador (zoom de 1× a 4×), sem navegação. Vira um
+   * link para a imagem grande (`zoomSrc`, senão `src`), que abre sozinho se o JS falhar.
+   */
+  zoomable?: boolean;
+  /** Imagem grande do zoom (padrão: `src`). */
+  zoomSrc?: string;
+  /** Legenda mostrada no visualizador. */
+  zoomCaption?: string;
   /** Textos internos (padrões em pt-BR). */
   texts?: Partial<ImageTexts>;
 }
@@ -91,6 +103,9 @@ export const Image = forwardRef<HTMLDivElement, ImageProps>(function Image(
     width,
     height,
     crossOrigin,
+    zoomable = false,
+    zoomSrc,
+    zoomCaption,
     texts,
     className,
     ...rest
@@ -100,6 +115,9 @@ export const Image = forwardRef<HTMLDivElement, ImageProps>(function Image(
   const t = mergeTexts(defaultTexts, texts);
   const imgRef = useRef<HTMLImageElement>(null);
   const [state, setState] = useState<State>('loading');
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const [theme, setTheme] = useState<string | null>(null);
+  const anchorRef = useRef<HTMLAnchorElement | null>(null);
 
   const built = useMemo(
     () =>
@@ -141,19 +159,15 @@ export const Image = forwardRef<HTMLDivElement, ImageProps>(function Image(
     />
   );
 
-  return (
-    <div
-      {...rest}
-      ref={ref}
-      className={cx(
-        'eds-image',
-        ratio && `eds-image-ratio-${ratio}`,
-        fit === 'contain' && 'eds-image-contain',
-        round && 'eds-image-round',
-        className,
-      )}
-      data-state={state}
-    >
+  const classes = cx(
+    'eds-image',
+    ratio && `eds-image-ratio-${ratio}`,
+    fit === 'contain' && 'eds-image-contain',
+    round && 'eds-image-round',
+    className,
+  );
+  const content = (
+    <>
       {pictureSources.length > 0 ? (
         <picture>
           {pictureSources.map((s) => (
@@ -175,7 +189,60 @@ export const Image = forwardRef<HTMLDivElement, ImageProps>(function Image(
         <span>{t.unavailable}</span>
         {alt.trim() !== '' ? <span className="eds-visually-hidden">: {alt}</span> : null}
       </span>
-    </div>
+    </>
+  );
+
+  if (!zoomable) {
+    return (
+      <div {...rest} ref={ref} className={classes} data-state={state}>
+        {content}
+      </div>
+    );
+  }
+
+  // Zoomável: um link para a imagem grande (abre sozinho sem JS) que abre o visualizador.
+  const big = safeUrl(zoomSrc ?? src, { allowDataImage: true }) ?? '';
+  return (
+    <>
+      <a
+        {...(rest as HTMLAttributes<HTMLAnchorElement>)}
+        ref={(node) => {
+          anchorRef.current = node;
+          if (typeof ref === 'function') ref(node as unknown as HTMLDivElement | null);
+          else if (ref) (ref as MutableRefObject<unknown>).current = node;
+        }}
+        className={classes}
+        data-state={state}
+        href={big || undefined}
+        // Não é `data-eds-image-zoom`: com o behavior na página, ele abriria um segundo visualizador.
+        data-zoomable=""
+        aria-haspopup="dialog"
+        onClick={(event) => {
+          if (event.defaultPrevented || event.button !== 0) return;
+          if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (big === '') return;
+          event.preventDefault();
+          setTheme(anchorRef.current?.closest('[data-theme]')?.getAttribute('data-theme') ?? null);
+          setZoomOpen(true);
+        }}
+      >
+        {content}
+      </a>
+      {zoomOpen ? (
+        <Lightbox
+          items={[{ src: big, alt, caption: zoomCaption }]}
+          index={0}
+          label={alt || 'Imagem'}
+          theme={theme}
+          texts={t}
+          onIndexChange={() => undefined}
+          onClose={() => {
+            setZoomOpen(false);
+            anchorRef.current?.focus();
+          }}
+        />
+      ) : null}
+    </>
   );
 });
 Image.displayName = 'Image';

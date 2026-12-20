@@ -50,6 +50,100 @@ for (const camada of camadas) {
     });
   });
 
+  test.describe(`Carrossel (${camada})`, () => {
+    test('botões e indicadores trocam o item; fora da vista fica inert; nas pontas o botão guarda o foco', async ({
+      page,
+    }) => {
+      const bloco = await abrirExemplo(page, '/componentes/carousel', 'Carrossel básico', camada);
+      const regiao = bloco.getByRole('region', { name: 'Obras em andamento (imagens fictícias)' });
+      await expect(regiao).toBeVisible();
+
+      const anterior = regiao.getByRole('button', { name: 'Item anterior' });
+      const proximo = regiao.getByRole('button', { name: 'Próximo item' });
+      await expect(anterior).toHaveAttribute('aria-disabled', 'true');
+
+      const itens = regiao.locator('.eds-carousel-slide');
+      await expect(itens.first()).not.toHaveAttribute('inert', /.*/);
+      await expect(itens.nth(1)).toHaveAttribute('inert', /.*/);
+
+      await proximo.click();
+      await expect(itens.nth(1)).not.toHaveAttribute('inert', /.*/);
+      await expect(itens.first()).toHaveAttribute('inert', /.*/);
+      await expect(anterior).not.toHaveAttribute('aria-disabled', 'true');
+      await expect(regiao.getByRole('status')).toContainText('2 de 5');
+
+      await regiao.locator('.eds-carousel-dot').nth(4).click();
+      await expect(itens.nth(4)).not.toHaveAttribute('inert', /.*/);
+      await expect(proximo).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    test('avanço automático nasce com o botão Pausar e Pausar o interrompe', async ({ page }) => {
+      const bloco = await abrirExemplo(page, '/componentes/carousel', 'Avanço automático', camada);
+      const regiao = bloco.getByRole('region', { name: 'Destaques (imagens fictícias)' });
+      const pausar = regiao.getByRole('button', { name: 'Pausar avanço automático' });
+      await expect(pausar).toBeVisible();
+      await pausar.click();
+      await expect(regiao.getByRole('button', { name: 'Retomar avanço automático' })).toBeVisible();
+    });
+  });
+
+  test.describe(`Antes e depois (${camada})`, () => {
+    test('o controle nativo move a divisão e escreve o texto lido', async ({ page }) => {
+      const bloco = await abrirExemplo(
+        page,
+        '/componentes/image-compare',
+        'Antes e depois',
+        camada,
+      );
+      const controle = bloco.getByRole('slider', { name: 'Comparar antes e depois da reforma' });
+      await expect(controle).toHaveAttribute('aria-valuetext', 'Antes 50%, depois 50%');
+      await controle.focus();
+      await page.keyboard.press('Home');
+      await expect(controle).toHaveAttribute('aria-valuetext', 'Antes 0%, depois 100%');
+      await page.keyboard.press('End');
+      await expect(controle).toHaveAttribute('aria-valuetext', 'Antes 100%, depois 0%');
+    });
+  });
+
+  test.describe(`Galeria: limite, zoom e miniaturas (${camada})`, () => {
+    test('"+N" abre o visualizador na imagem escondida; a tira de miniaturas e o zoom funcionam', async ({
+      page,
+    }) => {
+      const bloco = await abrirExemplo(
+        page,
+        '/componentes/gallery',
+        'Limite com “+N”, tira de miniaturas e Baixar',
+        camada,
+      );
+      await expect(bloco.locator('.eds-gallery-more')).toContainText('+4');
+      await bloco.locator('.eds-gallery-more').locator('xpath=ancestor::a[1]').click();
+
+      const visualizador = page.getByRole('dialog', { name: 'Fotos da obra (imagens fictícias)' });
+      await expect(visualizador).toBeVisible();
+      await expect(visualizador.getByRole('status')).toContainText('6 de 10');
+      await expect(visualizador.getByRole('link', { name: 'Baixar imagem' })).toBeVisible();
+      await expect(visualizador.locator('.eds-lightbox-thumb')).toHaveCount(10);
+
+      const ampliar = visualizador.getByRole('button', { name: 'Ampliar' });
+      await ampliar.click();
+      await expect(visualizador.getByRole('status')).toContainText(/Zoom de \d+%/);
+
+      await visualizador.getByRole('button', { name: 'Fechar' }).click();
+      await expect(visualizador).toBeHidden();
+    });
+
+    test('imagem ampliável abre o visualizador e Esc devolve o foco ao link', async ({ page }) => {
+      const bloco = await abrirExemplo(page, '/componentes/image', 'Imagem ampliável', camada);
+      const link = bloco.locator('a.eds-image');
+      await link.click();
+      const visualizador = page.getByRole('dialog');
+      await expect(visualizador).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(visualizador).toBeHidden();
+      await expect(link).toBeFocused();
+    });
+  });
+
   test.describe(`Cortador de imagem (${camada})`, () => {
     test('escolher uma imagem abre "Ajustar foto" e Aplicar põe um arquivo pronto no campo', async ({
       page,

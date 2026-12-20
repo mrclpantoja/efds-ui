@@ -4,10 +4,20 @@
  * traz a URL e o JSON só as colunas. Atributos: `data-eds-label`, `-selectable`, `-row-id`,
  * `-page-size`, `-export` (formatos separados por vírgula), `-preferences` (chave do localStorage),
  * `-toolbar="false"`, `-group-by` (colunas separadas por vírgula), `-groups-collapsed`, `-groupable`,
- * `-totals`, `-export-totals`, `-filter-chips`.
+ * `-totals`, `-export-totals`, `-filter-chips`, `-edit-mode="row"`, `-select-all-results`, `-add-row`
+ * (botão "Nova linha"), `-views="chave"` (visões salvas no navegador), `-views-include` (partes:
+ * `search,filters,sort,group,columns`) e `-views-initial`. Ações em lote vão no JSON
+ * (`"bulkActions": [{ "id", "label", "tone" }]`) e visões fixas em `"views": { "presets": [...] }`.
  */
 import { createDataGrid } from './grid';
-import type { DataGrid, DataGridColumn, DataGridOptions, DataGridRow } from './types';
+import type { ViewPart, ViewsConfig } from '@efds-ui/behavior/export';
+import type {
+  DataGrid,
+  DataGridBulkAction,
+  DataGridColumn,
+  DataGridOptions,
+  DataGridRow,
+} from './types';
 
 const instances = new WeakMap<Element, DataGrid>();
 
@@ -20,6 +30,8 @@ const flag = (el: HTMLElement, name: string, fallback: boolean): boolean => {
 interface Payload {
   columns?: DataGridColumn[];
   rows?: DataGridRow[];
+  bulkActions?: DataGridBulkAction[];
+  views?: ViewsConfig;
 }
 
 function readPayload(el: HTMLElement): Payload {
@@ -50,6 +62,20 @@ export function initDataGrid(el: HTMLElement, overrides: Partial<DataGridOptions
     .split(',')
     .map((k) => k.trim())
     .filter((k) => k !== '');
+  const viewsKey = el.getAttribute('data-eds-views');
+  const viewParts = (el.getAttribute('data-eds-views-include') ?? '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter((p): p is ViewPart => ['search', 'filters', 'sort', 'group', 'columns'].includes(p));
+  const views: ViewsConfig | undefined =
+    viewsKey || payload.views
+      ? {
+          ...payload.views,
+          storageKey: viewsKey || payload.views?.storageKey,
+          include: viewParts.length > 0 ? viewParts : payload.views?.include,
+          initial: el.getAttribute('data-eds-views-initial') ?? payload.views?.initial,
+        }
+      : undefined;
   const options: DataGridOptions = {
     columns: payload.columns ?? [],
     data: source ? undefined : (payload.rows ?? []),
@@ -67,6 +93,17 @@ export function initDataGrid(el: HTMLElement, overrides: Partial<DataGridOptions
     totals: flag(el, 'data-eds-totals', true),
     exportTotals: flag(el, 'data-eds-export-totals', true),
     filterChips: flag(el, 'data-eds-filter-chips', true),
+    bulkActions: payload.bulkActions,
+    editMode: el.getAttribute('data-eds-edit-mode') === 'row' ? 'row' : undefined,
+    addRow: flag(el, 'data-eds-add-row', false),
+    rowHeight: el.getAttribute('data-eds-row-height') === 'auto' ? 'auto' : undefined,
+    virtualColumns: el.hasAttribute('data-eds-virtual-columns')
+      ? flag(el, 'data-eds-virtual-columns', true)
+      : undefined,
+    views,
+    selectAllResults: el.hasAttribute('data-eds-select-all-results')
+      ? flag(el, 'data-eds-select-all-results', true)
+      : undefined,
     ...overrides,
   };
   const grid = createDataGrid(el, options);

@@ -94,6 +94,10 @@ import GuiaLaravelPage from './pages/guias/Laravel';
 import GuiaSpringPage from './pages/guias/Spring';
 import GuiaAspNetPage from './pages/guias/AspNet';
 import GuiaBootstrapPage from './pages/guias/Bootstrap';
+import GuiaSemBuildPage from './pages/guias/SemBuild';
+import GuiaAngularPage from './pages/guias/Angular';
+import GuiaTanStackQueryPage from './pages/guias/TanStackQuery';
+import PersonalizacaoPage from './pages/fundamentos/Personalizacao';
 import CopyPage from './pages/componentes/Copy';
 import TimelinePage from './pages/componentes/Timeline';
 import NotificationsPage from './pages/componentes/Notifications';
@@ -121,7 +125,9 @@ import TagPage from './pages/componentes/Tag';
 import TimePickerPage from './pages/componentes/TimePicker';
 import IdiomasPage from './pages/comecar/Idiomas';
 // Imagem
+import CarouselPage from './pages/componentes/Carousel';
 import GalleryPage from './pages/componentes/Gallery';
+import ImageComparePage from './pages/componentes/ImageCompare';
 import ImagePage from './pages/componentes/Image';
 import ImageCropperPage from './pages/componentes/ImageCropper';
 
@@ -262,7 +268,9 @@ const componentCategory: Record<string, SectionId> = {
       'kanban',
     ].map((s) => [s, 'dados']),
   ),
-  ...Object.fromEntries(['image', 'gallery', 'image-cropper'].map((s) => [s, 'midia'])),
+  ...Object.fromEntries(
+    ['image', 'gallery', 'image-cropper', 'carousel', 'image-compare'].map((s) => [s, 'midia']),
+  ),
   ...Object.fromEntries(
     ['dirty-guard', 'session-timeout', 'conditional', 'form-submit', 'file-viewer', 'files'].map(
       (s) => [s, 'pagina'],
@@ -276,6 +284,8 @@ const experimentalComponents: ReadonlySet<string> = new Set([
   'agenda',
   'command',
   'gallery',
+  'carousel',
+  'image-compare',
   'image-cropper',
   'tree',
   'sortable',
@@ -367,7 +377,15 @@ const allRoutes: readonly DocRoute[] = [
   { path: '/comecar/quem-usa', title: 'Quem usa', section: 'comecar', page: QuemUsaPage },
 
   // Guias por stack
+  { path: '/guias/sem-build', title: 'HTML sem build', section: 'guias', page: GuiaSemBuildPage },
   { path: '/guias/react', title: 'React e Next.js', section: 'guias', page: GuiaReactPage },
+  {
+    path: '/guias/tanstack-query',
+    title: 'TanStack Query',
+    section: 'guias',
+    page: GuiaTanStackQueryPage,
+  },
+  { path: '/guias/angular', title: 'Angular', section: 'guias', page: GuiaAngularPage },
   { path: '/guias/laravel', title: 'Laravel', section: 'guias', page: GuiaLaravelPage },
   { path: '/guias/spring-boot', title: 'Spring Boot', section: 'guias', page: GuiaSpringPage },
   { path: '/guias/aspnet-core', title: 'ASP.NET Core', section: 'guias', page: GuiaAspNetPage },
@@ -385,6 +403,12 @@ const allRoutes: readonly DocRoute[] = [
     title: 'Temas e eixos',
     section: 'fundamentos',
     page: TemasEEixos,
+  },
+  {
+    path: '/fundamentos/personalizacao',
+    title: 'Personalização',
+    section: 'fundamentos',
+    page: PersonalizacaoPage,
   },
   {
     path: '/fundamentos/tipografia',
@@ -683,6 +707,13 @@ const allRoutes: readonly DocRoute[] = [
   // Imagem
   { path: '/componentes/image', title: 'Imagem', section: 'componentes', page: ImagePage },
   { path: '/componentes/gallery', title: 'Galeria', section: 'componentes', page: GalleryPage },
+  { path: '/componentes/carousel', title: 'Carrossel', section: 'componentes', page: CarouselPage },
+  {
+    path: '/componentes/image-compare',
+    title: 'Comparação de imagens',
+    section: 'componentes',
+    page: ImageComparePage,
+  },
   {
     path: '/componentes/image-cropper',
     title: 'Corte de imagem',

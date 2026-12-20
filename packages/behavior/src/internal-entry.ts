@@ -39,10 +39,35 @@ export type { ServerErrors, ServerFieldError } from './core/server-errors';
 export {
   announcement,
   clampIndex,
+  downloadName,
   indexForKey,
+  lightboxKeyAction,
+  limitInfo,
   neighborIndexes,
+  parseLimit,
   swipeDirection,
 } from './image/gallery-logic';
+export type { LightboxAction, LightboxKeyContext } from './image/gallery-logic';
+export { createZoomController } from './image/zoom-controller';
+export type { ZoomController, ZoomControllerOptions, ZoomState } from './image/zoom-controller';
+export { LIGHTBOX_ZOOM_MAX, LIGHTBOX_ZOOM_MIN } from './image/zoom-logic';
+export { createCarouselController } from './image/carousel-controller';
+export type {
+  CarouselController,
+  CarouselControllerOptions,
+  CarouselState,
+  CarouselTexts,
+} from './image/carousel-controller';
+export {
+  AUTOPLAY_MIN,
+  DOTS_MAX,
+  effectiveIndicators,
+  normalizeAutoplay,
+  startOfPage,
+  visibleSummary,
+} from './image/carousel-logic';
+export type { CarouselIndicators, CarouselReason } from './image/carousel-logic';
+export { clampPercent } from './image/compare-logic';
 export { createCropperController } from './image/cropper-controller';
 export type {
   CropperController,
@@ -55,7 +80,7 @@ export { extensionOf, formatFileSize, kindOf } from './core/file-kind';
 export { safeUrl } from './core/safe-url';
 export type { SafeUrlOptions } from './core/safe-url';
 // Cabeçalhos de CSRF só para a mesma origem
-export { sameOriginHeaders } from './core/request-headers';
+export { downloadNeedsNewTab, sameOriginHeaders } from './core/request-headers';
 export type { FileKind } from './core/file-kind';
 export {
   PAN_STEP,
@@ -121,3 +146,29 @@ export {
 export type { SortKey as FilesSortKey, SortState as FilesSortState } from './files/logic';
 export { defaultFilesTexts, fill as fillTemplate, plural as pluralTemplate } from './files/texts';
 export type { FilesTexts } from './files/texts';
+// Visões salvas: o mesmo modelo do DataGrid e da Table (React)
+export {
+  MAX_VIEW_NAME,
+  VIEW_PARTS,
+  checkViewName,
+  createViewsModel,
+  loadStoredViews,
+  normalizeViewName,
+  parseViews,
+  pickViewState,
+  sanitizeViewState,
+  serializeViews,
+  storeViews,
+  viewMatches,
+} from './core/table-views';
+export type {
+  SavedView,
+  ViewChangeDetail,
+  ViewChangeReason,
+  ViewNameError,
+  ViewPart,
+  ViewResult,
+  ViewState,
+  ViewsConfig,
+  ViewsModel,
+} from './core/table-views';

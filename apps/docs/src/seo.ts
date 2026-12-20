@@ -54,6 +54,12 @@ const descriptions: Record<string, string> = {
     'Gráficos em SVG do efDS.ui: barras, linhas, áreas, rosca e sparkline acessíveis, com tabela de dados e teclado.',
   '/guias/react':
     'Guia do efDS.ui com Vite, React e Next.js: provedores, AppShell, formulário validado e listagem com consulta no servidor.',
+  '/guias/sem-build':
+    'Guia do efDS.ui só com arquivos estáticos: baixar o CSS e o JavaScript, montar a página, uma listagem com busca e um formulário validado.',
+  '/guias/tanstack-query':
+    'Receita do efDS.ui com TanStack Query: carga, erro com nova tentativa, troca de página, gravação e cache para Table e DataGrid.',
+  '/guias/angular':
+    'Guia de integração do efDS.ui com Angular: estilos globais, init na raiz, diretiva para eventos eds:* e listagem ordenável.',
   '/guias/laravel':
     'Guia do efDS.ui com Laravel e Blade: Vite, layout, formulário com CSRF e validação, aviso, listagem paginada e autocompletar.',
   '/guias/spring-boot':
@@ -69,6 +75,8 @@ const descriptions: Record<string, string> = {
     'Design tokens do efDS.ui em CSS custom properties: cores, espaçamento, raio, tipografia e sombras em três níveis.',
   '/fundamentos/temas-e-eixos':
     'Temas de cor, modo escuro, densidade e forma por atributo HTML, sem JavaScript; crie um tema a partir da cor da sua marca com contraste AA.',
+  '/fundamentos/personalizacao':
+    'Como personalizar o efDS.ui sem quebrar nas atualizações: eixos, tema pela cor da marca, tokens semânticos e o que é API pública.',
   '/fundamentos/tipografia':
     'Escala tipográfica do efDS.ui com a fonte Inter: classes .eds-text-* para títulos, corpo, rótulos e textos pequenos.',
   '/fundamentos/layout':
@@ -189,7 +197,12 @@ const componentDescriptions: Record<string, string> = {
   banner: 'Banner de aviso no topo do sistema, com fechar e lembrança, em HTML, CSS e React.',
   image:
     'Imagem responsiva com proporção fixa, estados de carregamento e erro, em HTML, CSS e React.',
-  gallery: 'Galeria de imagens com lightbox acessível, em HTML, CSS e React.',
+  gallery:
+    'Galeria de imagens com visualizador acessível, zoom, mosaico e tira de miniaturas, em HTML, CSS e React.',
+  carousel:
+    'Carrossel acessível com rolagem por encaixe, indicadores e avanço automático opcional, em HTML, CSS e React.',
+  'image-compare':
+    'Comparação antes e depois de imagens com controle deslizante nativo, em HTML, CSS e React.',
   'image-cropper':
     'Corte de imagem e foto de perfil (avatar) no navegador, redimensionada e comprimida, em HTML e React.',
   editor:

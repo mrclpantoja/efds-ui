@@ -1,4 +1,13 @@
-import { fitScale, labelStep, seriesClass, type DrawContext, type Plot } from './draw';
+import {
+  drawReferenceLines,
+  fitScale,
+  gapTo,
+  labelStep,
+  nearestIndex,
+  seriesClass,
+  type DrawContext,
+  type Plot,
+} from './draw';
 import { extent, linear, stackCategory } from './scale';
 import { estimateWidth, num, rectPath, svg, textureFor, type Corners } from './svg';
 
@@ -10,7 +19,10 @@ export function drawBar(ctx: DrawContext): Plot {
   const n = data.categories.length;
   const m = data.series.length;
   const rows = data.series.map((s) => s.values);
-  const [lo, hi] = extent(rows, stacked, true);
+  const [lo0, hi0] = extent(rows, stacked, true);
+  const refs = ctx.percent ? [] : ctx.referenceLines;
+  const lo = Math.min(lo0, ...refs.map((r) => r.value));
+  const hi = Math.max(hi0, ...refs.map((r) => r.value));
   const catLabels = data.categories.map((c) => fmt.category(c, true));
   const wantLabels = ctx.valueLabels && !stacked;
 
@@ -19,7 +31,7 @@ export function drawBar(ctx: DrawContext): Plot {
     Math.max(80, width * 0.4),
   );
   const right = horizontal && wantLabels ? 56 : 12;
-  const top = horizontal ? 8 : wantLabels ? 22 : 10;
+  const top = horizontal ? (refs.length ? 22 : 8) : wantLabels ? 22 : 10;
   const bottom = 26;
   const rowH = stacked ? 30 : Math.max(30, m * 20 + 10);
   const height = horizontal ? top + bottom + n * rowH : (ctx.height ?? 280);
@@ -228,6 +240,8 @@ export function drawBar(ctx: DrawContext): Plot {
     }
   }
 
+  drawReferenceLines(root, refs, vpos, { left, top, iw, ih, horizontal }, fmt);
+
   let active: SVGElement | null = null;
   return {
     height,
@@ -238,6 +252,24 @@ export function drawBar(ctx: DrawContext): Plot {
       const span = horizontal ? iw : ih;
       if (along < 0 || along >= band * n || across < -4 || across > span + 4) return -1;
       return Math.floor(along / band);
+    },
+    seriesNear(i, x, y) {
+      const along = horizontal ? y : x;
+      const across = horizontal ? x : y;
+      const dist: (number | null)[] = data.series.map(() => null);
+      if (stacked) {
+        // Empilhada: o segmento mais próximo na altura do clique.
+        for (const seg of stackCategory(data.series.map((s) => s.values[i] ?? null)))
+          dist[seg.s] = gapTo(across, vpos(seg.from), vpos(seg.to));
+      } else {
+        // Lado a lado: a barra da mesma coluna, mesmo com o clique acima dela.
+        const start = (horizontal ? top : left) + band * i + (band - groupW) / 2;
+        data.series.forEach((s, k) => {
+          if ((s.values[i] ?? null) === null) return;
+          dist[k] = Math.abs(along - (start + k * (barW + gap) + barW / 2));
+        });
+      }
+      return nearestIndex(dist);
     },
     anchor(i, s) {
       const c = (horizontal ? top : left) + band * (i + 0.5);

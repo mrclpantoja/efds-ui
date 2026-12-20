@@ -29,7 +29,7 @@ export interface ExampleProps {
 
 /** Atributos cujo valor é (lista de) id ou referência a id. */
 const ID_ATTRS =
-  /(\s(?:id|for|form|aria-labelledby|aria-describedby|aria-controls|aria-owns|aria-activedescendant|aria-errormessage|popovertarget|list|data-eds-help|data-eds-open|data-eds-status|data-eds-table-filter|data-eds-export-target|data-eds-table-bulk|data-eds-table-chips|data-eds-table-pagination|data-eds-table-size|data-eds-columns-for|data-eds-columns-reset|data-eds-sort-clear|data-eds-editor|data-eds-lookup-dialog)=)"([^"]*)"/g;
+  /(\s(?:id|for|form|aria-labelledby|aria-describedby|aria-controls|aria-owns|aria-activedescendant|aria-errormessage|popovertarget|list|data-eds-help|data-eds-open|data-eds-status|data-eds-table-filter|data-eds-export-target|data-eds-table-bulk|data-eds-table-chips|data-eds-table-pagination|data-eds-table-size|data-eds-columns-for|data-eds-columns-reset|data-eds-sort-clear|data-eds-editor|data-eds-editor-templates|data-eds-error-summary|data-eds-lookup-dialog|data-eds-views-for|data-eds-wizard-stepper)=)"([^"]*)"/g;
 
 /**
  * Dá a cada id do exemplo um sufixo único por instância, para o mesmo exemplo poder aparecer

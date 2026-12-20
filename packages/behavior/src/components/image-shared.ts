@@ -35,3 +35,5 @@ export const ICON_ROTATE = ['M21 12a9 9 0 1 1-2.6-6.4L21 8', 'M21 3v5h-5'];
 export const ICON_RESET = ['M3 12a9 9 0 1 0 2.6-6.4L3 8', 'M3 3v5h5'];
 export const ICON_UP = ['M6 15l6-6 6 6'];
 export const ICON_DOWN = ['M6 9l6 6 6-6'];
+export const ICON_PAUSE = ['M8 5v14', 'M16 5v14'];
+export const ICON_PLAY = ['M7 4l13 8-13 8z'];

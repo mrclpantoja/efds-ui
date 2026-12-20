@@ -1,6 +1,6 @@
 /* Gráficos (casca e paleta categórica). O SVG é montado por @efds-ui/charts; este arquivo só dá a aparência.
    Markup gerado:
-     <figure class="eds-chart" data-type="bar|line|area|donut|sparkline">
+     <figure class="eds-chart" data-type="bar|line|area|donut|sparkline|pie|combo|scatter|radar|gauge|funnel|waterfall|heatmap|treemap">
        <figcaption class="eds-chart-header">
          <span class="eds-chart-title">Receita por mês</span>
          <span class="eds-chart-description">Valores em reais, 2026 (dados fictícios).</span>
@@ -19,6 +19,9 @@
    - A cor nunca vai sozinha: legenda com forma, marcadores de formato diferente nas linhas, tabela de dados e,
      com data-patterns (ou forced-colors / prefers-contrast: more), texturas e tracejados por série.
    - Valores, rótulos e legenda usam tokens de texto, nunca a cor da série.
+   - Mapa de calor e árvore usam a escala sequencial de um matiz: .eds-chart-q1 … q5 (e n1 … n5 para valores negativos)
+     misturam --eds-chart-seq (ou -seq-neg) com a superfície; o texto da célula é text-primary nos degraus 1 a 4 e
+     text-on-action no 5 (AA em claro e escuro). O valor escrito na célula e a tabela dispensam a cor.
    - Animação de entrada só com data-animate e sem prefers-reduced-motion: reduce. */
 @layer eds.components {
   .eds-chart {
@@ -373,28 +376,240 @@
     margin: 0;
   }
 
-  /* ---- Rosca: legenda ao lado quando há largura ---- */
+  /* ---- Rosca e pizza: legenda ao lado quando há largura ----
+     A figura é o próprio contêiner, e a consulta não alcança quem a declara: a grade tem sempre duas
+     colunas, e são os filhos que mudam de lugar. */
+  .eds-chart:is([data-type='donut'], [data-type='pie']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'header header'
+      'legend legend'
+      'plot plot'
+      'actions actions'
+      'table table'
+      'status status';
+  }
+
   @container (min-width: 36rem) {
-    .eds-chart[data-type='donut'] {
-      grid-template-columns: minmax(0, 1fr) minmax(12rem, 18rem);
-      grid-template-areas:
-        'header header'
-        'plot legend'
-        'actions actions'
-        'table table'
-        'status status';
-      align-items: center;
+    .eds-chart:is([data-type='donut'], [data-type='pie']) .eds-chart-plot {
+      grid-area: 2 / 1 / 4 / 2;
+      align-self: center;
     }
 
-    .eds-chart[data-type='donut'] .eds-chart-legend {
+    .eds-chart:is([data-type='donut'], [data-type='pie']) .eds-chart-legend {
+      grid-area: 2 / 2 / 4 / 3;
+      align-self: center;
+      justify-self: start;
+      inline-size: clamp(12rem, 35cqi, 18rem);
+      max-inline-size: 100%;
       flex-direction: column;
       flex-wrap: nowrap;
       gap: var(--eds-space-2);
 
       & > li {
-        justify-content: space-between;
+        justify-content: flex-start;
+      }
+
+      & .eds-chart-legend-value {
+        margin-inline-start: auto;
       }
     }
+  }
+
+  /* ---- Escala sequencial (mapa de calor e árvore) ---- */
+  .eds-chart-q1 {
+    --_c: color-mix(in oklab, var(--eds-chart-seq) 12%, var(--eds-chart-ring));
+    --_t: var(--eds-color-text-primary);
+  }
+  .eds-chart-q2 {
+    --_c: color-mix(in oklab, var(--eds-chart-seq) 28%, var(--eds-chart-ring));
+    --_t: var(--eds-color-text-primary);
+  }
+  .eds-chart-q3 {
+    --_c: color-mix(in oklab, var(--eds-chart-seq) 45%, var(--eds-chart-ring));
+    --_t: var(--eds-color-text-primary);
+  }
+  .eds-chart-q4 {
+    --_c: color-mix(in oklab, var(--eds-chart-seq) 64%, var(--eds-chart-ring));
+    --_t: var(--eds-color-text-primary);
+  }
+  .eds-chart-q5 {
+    --_c: var(--eds-chart-seq);
+    --_t: var(--eds-color-text-on-action);
+  }
+  .eds-chart-n1 {
+    --_c: color-mix(in oklab, var(--eds-chart-seq-neg) 12%, var(--eds-chart-ring));
+    --_t: var(--eds-color-text-primary);
+  }
+  .eds-chart-n2 {
+    --_c: color-mix(in oklab, var(--eds-chart-seq-neg) 28%, var(--eds-chart-ring));
+    --_t: var(--eds-color-text-primary);
+  }
+  .eds-chart-n3 {
+    --_c: color-mix(in oklab, var(--eds-chart-seq-neg) 45%, var(--eds-chart-ring));
+    --_t: var(--eds-color-text-primary);
+  }
+  .eds-chart-n4 {
+    --_c: color-mix(in oklab, var(--eds-chart-seq-neg) 64%, var(--eds-chart-ring));
+    --_t: var(--eds-color-text-primary);
+  }
+  .eds-chart-n5 {
+    --_c: var(--eds-chart-seq-neg);
+    --_t: var(--eds-color-text-on-action);
+  }
+
+  .eds-chart-cell,
+  .eds-chart-tile {
+    fill: var(--_c);
+  }
+
+  /* O degrau mais claro quase se confunde com o cartão: o contorno dá a forma da célula. */
+  .eds-chart-cell,
+  .eds-chart-scale-steps rect {
+    stroke: var(--eds-color-border-default);
+    stroke-width: 1;
+  }
+
+  /* A área é a informação: o limite do bloco não pode depender do degrau de cor. */
+  .eds-chart-tile {
+    stroke: var(--eds-color-border-strong);
+    stroke-width: 1;
+  }
+
+  .eds-chart-tile-other {
+    --_c: var(--eds-color-bg-subtle);
+    --_t: var(--eds-color-text-primary);
+  }
+
+  /* Sem dado: contorno tracejado, nunca uma cor da escala. */
+  .eds-chart-cell-empty {
+    fill: none;
+    stroke: var(--eds-color-border-strong);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+
+  .eds-chart-cell-text {
+    fill: var(--_t);
+    font-size: var(--eds-font-size-small);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+
+  /* Legenda de escala: menor valor, degraus, maior valor. */
+  .eds-chart-legend-scale > li {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--eds-space-2);
+  }
+
+  .eds-chart-scale-steps {
+    flex: none;
+    inline-size: 5rem;
+    block-size: 0.875rem;
+    overflow: visible;
+  }
+
+  .eds-chart-scale-steps[viewBox^='0 0 160'] {
+    inline-size: 10rem;
+  }
+
+  /* ---- Linhas de referência, conectores e alvo ---- */
+  .eds-chart-reference {
+    stroke: var(--eds-color-text-secondary);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 4;
+    shape-rendering: crispEdges;
+  }
+
+  .eds-chart-reference-bg {
+    fill: var(--eds-chart-ring);
+    stroke: var(--eds-color-border-default);
+    stroke-width: 1;
+  }
+
+  .eds-chart-reference-label {
+    fill: var(--eds-color-text-secondary);
+    font-size: var(--eds-font-size-small);
+    font-variant-numeric: tabular-nums;
+    paint-order: stroke;
+    stroke: var(--eds-chart-ring);
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+
+  .eds-chart-connector {
+    stroke: var(--eds-color-text-muted);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+    shape-rendering: crispEdges;
+  }
+
+  .eds-chart-ring-line {
+    fill: none;
+  }
+
+  /* Bolhas: preenchimento translúcido com contorno cheio, para ver as sobrepostas. */
+  .eds-chart-bubble {
+    fill: var(--_c);
+    fill-opacity: var(--eds-opacity-dim);
+    stroke: var(--_c);
+    stroke-width: 1.5;
+  }
+
+  .eds-chart-funnel-stage {
+    fill: var(--_c);
+    stroke: var(--eds-chart-ring);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+
+  /* ---- Indicador (gauge) ---- */
+  .eds-chart-gauge-track {
+    fill: var(--eds-color-bg-subtle);
+    stroke: none;
+  }
+
+  .eds-chart-band {
+    fill: var(--_c);
+    stroke: var(--eds-chart-ring);
+    stroke-width: 2;
+  }
+
+  .eds-chart-band-success {
+    --_c: var(--eds-color-status-success-text);
+  }
+
+  .eds-chart-band-warning {
+    --_c: var(--eds-color-status-warning-text);
+  }
+
+  .eds-chart-band-danger {
+    --_c: var(--eds-color-status-danger-text);
+  }
+
+  .eds-chart-band-neutral {
+    --_c: var(--eds-color-text-muted);
+  }
+
+  .eds-chart-needle,
+  .eds-chart-target {
+    stroke: var(--eds-color-text-primary);
+    stroke-linecap: round;
+  }
+
+  .eds-chart-needle {
+    stroke-width: 4;
+  }
+
+  .eds-chart-target {
+    stroke-width: 2;
+  }
+
+  /* Marcas que emitem eds:chart-select. */
+  .eds-chart[data-selectable] .eds-chart-svg [data-s] {
+    cursor: pointer;
   }
 
   /* ---- Texturas e tracejados por série: cor nunca sozinha ---- */
@@ -420,6 +635,17 @@
     .eds-chart .eds-chart-key-texture {
       display: inline;
     }
+
+    /* Escala sequencial: contorno em cada célula, para não depender só do degrau. */
+    .eds-chart .eds-chart-cell:not(.eds-chart-cell-empty),
+    .eds-chart .eds-chart-tile {
+      stroke: var(--eds-color-border-strong);
+      stroke-width: 1;
+    }
+
+    .eds-chart .eds-chart-bubble {
+      fill-opacity: var(--eds-opacity-area-strong);
+    }
   }
 
   /* Cores de sistema: as séries se distinguem por textura, formato do marcador e tracejado. */
@@ -427,7 +653,66 @@
     .eds-chart .eds-chart-bar,
     .eds-chart .eds-chart-slice,
     .eds-chart .eds-chart-swatch,
-    .eds-chart .eds-chart-marker {
+    .eds-chart .eds-chart-marker,
+    .eds-chart .eds-chart-funnel-stage,
+    .eds-chart .eds-chart-band {
+      fill: CanvasText;
+      stroke: Canvas;
+    }
+
+    .eds-chart .eds-chart-bubble {
+      fill: CanvasText;
+      fill-opacity: var(--eds-opacity-dim);
+      stroke: CanvasText;
+    }
+
+    /* Mapa de calor e árvore: fundo do sistema, contorno e o valor escrito. */
+    .eds-chart .eds-chart-cell,
+    .eds-chart .eds-chart-tile,
+    .eds-chart
+      .eds-chart-swatch:is(
+        .eds-chart-q1,
+        .eds-chart-q2,
+        .eds-chart-q3,
+        .eds-chart-q4,
+        .eds-chart-q5,
+        .eds-chart-n1,
+        .eds-chart-n2,
+        .eds-chart-n3,
+        .eds-chart-n4,
+        .eds-chart-n5
+      ) {
+      fill: Canvas;
+      stroke: CanvasText;
+      stroke-width: 1;
+    }
+
+    .eds-chart .eds-chart-cell-empty {
+      stroke-dasharray: 3 3;
+    }
+
+    .eds-chart .eds-chart-cell-text {
+      fill: CanvasText;
+    }
+
+    .eds-chart .eds-chart-gauge-track {
+      fill: Canvas;
+      stroke: CanvasText;
+    }
+
+    .eds-chart .eds-chart-needle,
+    .eds-chart .eds-chart-target,
+    .eds-chart .eds-chart-reference,
+    .eds-chart .eds-chart-connector {
+      stroke: CanvasText;
+    }
+
+    .eds-chart .eds-chart-reference-bg {
+      fill: Canvas;
+      stroke: CanvasText;
+    }
+
+    .eds-chart .eds-chart-reference-label {
       fill: CanvasText;
       stroke: Canvas;
     }

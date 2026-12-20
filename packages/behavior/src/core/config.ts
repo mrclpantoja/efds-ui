@@ -306,6 +306,29 @@ export interface Messages extends ValidationMessages, Partial<FilesTexts> {
   galleryPrev: string;
   galleryNext: string;
   galleryCounter: string;
+  galleryMore: string;
+  galleryMoreLabel: string;
+  galleryThumbs: string;
+  galleryThumb: string;
+  galleryDownload: string;
+  galleryZoomIn: string;
+  galleryZoomOut: string;
+  galleryZoomFit: string;
+  galleryZoomStatus: string;
+  carouselSlides: string;
+  carouselPrev: string;
+  carouselNext: string;
+  carouselPause: string;
+  carouselPlay: string;
+  carouselGoTo: string;
+  carouselCount: string;
+  carouselSlideLabel: string;
+  carouselSlideRole: string;
+  carouselRole: string;
+  carouselStatus: string;
+  carouselStatusRange: string;
+  compareLabel: string;
+  compareValue: string;
   cropperTitle: string;
   cropperClose: string;
   cropperApply: string;
@@ -418,6 +441,35 @@ export interface Messages extends ValidationMessages, Partial<FilesTexts> {
   tableColumnShown: string;
   tableColumnLastVisible: string;
   tableColumnHandleLabel: string;
+  // Visões salvas
+  tableViewsButton: string;
+  tableViewsTitle: string;
+  tableViewsEmpty: string;
+  tableViewsStored: string;
+  /** Nem busca nem filtros entram nas visões (`data-eds-views-include`). */
+  tableViewsStoredPlain: string;
+  tableViewCurrent: string;
+  tableViewModified: string;
+  tableViewFixed: string;
+  tableViewSave: string;
+  tableViewUpdate: string;
+  tableViewRename: string;
+  tableViewDelete: string;
+  tableViewReset: string;
+  tableViewName: string;
+  tableViewNameHint: string;
+  tableViewNameEmpty: string;
+  tableViewNameLong: string;
+  tableViewNameDuplicate: string;
+  tableViewConfirmDelete: string;
+  tableViewSubmit: string;
+  tableViewCancel: string;
+  tableViewSaved: string;
+  tableViewUpdated: string;
+  tableViewRenamed: string;
+  tableViewDeleted: string;
+  tableViewApplied: string;
+  tableViewResetDone: string;
   tableColumnHandleHelp: string;
   tableColumnGrab: string;
   tableColumnMoved: string;
@@ -734,6 +786,29 @@ export const defaultMessages: Messages = {
   galleryPrev: 'Imagem anterior',
   galleryNext: 'Próxima imagem',
   galleryCounter: '{current} de {total}',
+  galleryMore: '+{count}',
+  galleryMoreLabel: 'Ver todas as {total} imagens',
+  galleryThumbs: 'Miniaturas',
+  galleryThumb: 'Imagem {current} de {total}',
+  galleryDownload: 'Baixar imagem',
+  galleryZoomIn: 'Ampliar',
+  galleryZoomOut: 'Reduzir',
+  galleryZoomFit: 'Ajustar à tela',
+  galleryZoomStatus: 'Zoom de {percent}%',
+  carouselSlides: 'Itens',
+  carouselPrev: 'Item anterior',
+  carouselNext: 'Próximo item',
+  carouselPause: 'Pausar avanço automático',
+  carouselPlay: 'Retomar avanço automático',
+  carouselGoTo: 'Ir para {current} de {total}',
+  carouselCount: '{current} de {total}',
+  carouselSlideLabel: '{current} de {total}',
+  carouselSlideRole: 'slide',
+  carouselRole: 'carrossel',
+  carouselStatus: 'Slide {current} de {total}',
+  carouselStatusRange: 'Slides {from} a {to} de {total}',
+  compareLabel: 'Comparar antes e depois',
+  compareValue: 'Antes {before}%, depois {after}%',
   cropperTitle: 'Ajustar foto',
   cropperClose: 'Fechar',
   cropperApply: 'Aplicar',
@@ -848,6 +923,35 @@ export const defaultMessages: Messages = {
   tableColumnShown: 'Coluna {column} exibida. {visible} de {total} colunas visíveis.',
   tableColumnLastVisible: 'Pelo menos uma coluna deve ficar visível.',
   tableColumnHandleLabel: 'Ajustar coluna {column}',
+  // Visões salvas
+  tableViewsButton: 'Visões',
+  tableViewsTitle: 'Visões salvas',
+  tableViewsEmpty: 'Nenhuma visão salva.',
+  tableViewsStored:
+    'As visões ficam guardadas neste navegador e podem incluir filtros e buscas com dados pessoais.',
+  tableViewsStoredPlain: 'As visões ficam guardadas neste navegador.',
+  tableViewCurrent: 'Visão: {name}',
+  tableViewModified: '{name} (alterada)',
+  tableViewFixed: 'fixa',
+  tableViewSave: 'Salvar visão atual…',
+  tableViewUpdate: 'Atualizar',
+  tableViewRename: 'Renomear',
+  tableViewDelete: 'Excluir',
+  tableViewReset: 'Voltar ao padrão',
+  tableViewName: 'Nome da visão',
+  tableViewNameHint: 'Até {max} caracteres.',
+  tableViewNameEmpty: 'Informe um nome.',
+  tableViewNameLong: 'Use até {max} caracteres.',
+  tableViewNameDuplicate: 'Já existe uma visão com este nome.',
+  tableViewConfirmDelete: 'Excluir a visão {name}?',
+  tableViewSubmit: 'Salvar',
+  tableViewCancel: 'Cancelar',
+  tableViewSaved: 'Visão salva: {name}.',
+  tableViewUpdated: 'Visão atualizada: {name}.',
+  tableViewRenamed: 'Visão renomeada para {name}.',
+  tableViewDeleted: 'Visão excluída: {name}.',
+  tableViewApplied: 'Visão aplicada: {name}.',
+  tableViewResetDone: 'Voltou ao padrão.',
   tableColumnHandleHelp:
     'Espaço pega a coluna; setas movem; Shift e setas redimensionam; Espaço solta; Esc cancela.',
   tableColumnGrab: '{column} pega.',

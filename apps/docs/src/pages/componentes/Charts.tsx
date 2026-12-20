@@ -5,6 +5,36 @@ import { Example } from '../../components/Example';
 import { PropsTable } from '../../components/PropsTable';
 import { Section } from '../../components/Section';
 import { UseCases } from '../../components/UseCases';
+import Pizza from '../../examples/charts/pizza';
+import pizzaHtml from '../../examples/charts/pizza.html?raw';
+import pizzaSource from '../../examples/charts/pizza.tsx?raw';
+import Combo from '../../examples/charts/combo';
+import comboHtml from '../../examples/charts/combo.html?raw';
+import comboSource from '../../examples/charts/combo.tsx?raw';
+import Dispersao from '../../examples/charts/dispersao';
+import dispersaoHtml from '../../examples/charts/dispersao.html?raw';
+import dispersaoSource from '../../examples/charts/dispersao.tsx?raw';
+import Radar from '../../examples/charts/radar';
+import radarHtml from '../../examples/charts/radar.html?raw';
+import radarSource from '../../examples/charts/radar.tsx?raw';
+import Indicador from '../../examples/charts/indicador';
+import indicadorHtml from '../../examples/charts/indicador.html?raw';
+import indicadorSource from '../../examples/charts/indicador.tsx?raw';
+import Funil from '../../examples/charts/funil';
+import funilHtml from '../../examples/charts/funil.html?raw';
+import funilSource from '../../examples/charts/funil.tsx?raw';
+import Cascata from '../../examples/charts/cascata';
+import cascataHtml from '../../examples/charts/cascata.html?raw';
+import cascataSource from '../../examples/charts/cascata.tsx?raw';
+import Calor from '../../examples/charts/calor';
+import calorHtml from '../../examples/charts/calor.html?raw';
+import calorSource from '../../examples/charts/calor.tsx?raw';
+import Arvore from '../../examples/charts/arvore';
+import arvoreHtml from '../../examples/charts/arvore.html?raw';
+import arvoreSource from '../../examples/charts/arvore.tsx?raw';
+import Percentual from '../../examples/charts/percentual';
+import percentualHtml from '../../examples/charts/percentual.html?raw';
+import percentualSource from '../../examples/charts/percentual.tsx?raw';
 import Barras from '../../examples/charts/barras';
 import barrasHtml from '../../examples/charts/barras.html?raw';
 import barrasSource from '../../examples/charts/barras.tsx?raw';
@@ -46,10 +76,11 @@ export default function ChartsPage() {
   return (
     <>
       <p className="eds-text-body-lg docs-muted">
-        Gráficos em SVG próprio, sem dependência: barras (verticais e horizontais, agrupadas ou
-        empilhadas), linhas, áreas, rosca e sparkline. As cores vêm só dos tokens{' '}
-        <code>--eds-chart-*</code>; toda marca tem alternativa que não depende de cor, e todo
-        gráfico traz a tabela dos seus dados.
+        Gráficos em SVG próprio, sem dependência: barras (verticais e horizontais, agrupadas,
+        empilhadas ou a 100%), linhas, áreas, rosca, sparkline e, desde a 1.6.0, pizza, combinado,
+        dispersão e bolhas, radar, indicador, funil, cascata, mapa de calor e mapa de árvore. As
+        cores vêm só dos tokens <code>--eds-chart-*</code>; toda marca tem alternativa que não
+        depende de cor, e todo gráfico traz a tabela dos seus dados.
       </p>
 
       <Alert tone="info" title="Pacote à parte">
@@ -64,11 +95,15 @@ export default function ChartsPage() {
         use={[
           'Para comparar magnitudes (barras), acompanhar uma série no tempo (linha e área) e mostrar a composição de um todo com poucas partes (rosca).',
           'Para uma tendência discreta dentro de um indicador (sparkline).',
+          'Pizza: 2 a 5 partes de um todo. Combinado: realizado contra meta no mesmo eixo. Dispersão: relação entre duas medidas (bolhas, uma terceira).',
+          'Radar: perfil de 3 a 8 critérios na mesma escala. Indicador: um valor contra faixas e meta. Funil: etapas em sequência com perda. Cascata: do saldo inicial ao final.',
+          'Mapa de calor: intensidade em duas dimensões (dia por período). Mapa de árvore: partes de um todo com muitos itens, pela área.',
         ]}
         avoid={[
           'Para o número exato de poucos valores: uma tabela ou o Stat leem melhor.',
           'Rosca com muitas fatias parecidas: use barras horizontais ordenadas.',
           'Dois eixos de valor no mesmo gráfico: use dois gráficos.',
+          'Radar com muitas séries ou critérios (corta em 3 séries e 8 critérios), pizza com muitas partes e mapa de árvore para ordenar valores próximos: barras ordenadas leem melhor.',
           'Mais de 8 séries: a paleta tem 8 passos fixos e não cicla; agrupe o resto em "Outros".',
         ]}
       />
@@ -105,6 +140,66 @@ export default function ChartsPage() {
           react={{ Component: SparklineExemplo, source: sparklineSource }}
         />
         <Example
+          title="Pizza"
+          description="A fatia vai até o centro e não há total. A fala e a legenda trazem valor e participação."
+          html={pizzaHtml}
+          react={{ Component: Pizza, source: pizzaSource }}
+        />
+        <Example
+          title="Barras e linha (combinado)"
+          description='Barras e linhas no mesmo eixo, escolhidas por série (kind: "line"). Linha de referência para um limite fixo, com rótulo.'
+          html={comboHtml}
+          react={{ Component: Combo, source: comboSource }}
+        />
+        <Example
+          title="Dispersão e bolhas"
+          description="Pontos {x, y}; com size em cada ponto viram bolhas. Setas seguem a ordem por x. Eixos nomeados por xLabel e yLabel."
+          html={dispersaoHtml}
+          react={{ Component: Dispersao, source: dispersaoSource }}
+        />
+        <Example
+          title="Radar"
+          description="De 3 a 8 critérios e até 3 séries, todos na mesma escala. Cada série tem marcador de forma própria."
+          html={radarHtml}
+          react={{ Component: Radar, source: radarSource }}
+        />
+        <Example
+          title="Indicador"
+          description="Valor em texto real, nome da faixa atual e meta marcada. Sem faixas, vira um arco preenchido."
+          html={indicadorHtml}
+          react={{ Component: Indicador, source: indicadorSource }}
+        />
+        <Example
+          title="Funil"
+          description="A largura é proporcional ao valor; a tabela traz a conversão do início e da etapa anterior, e o resumo cita a maior perda."
+          html={funilHtml}
+          react={{ Component: Funil, source: funilSource }}
+        />
+        <Example
+          title="Cascata"
+          description="Saldos partem do zero e as variações flutuam, com sinal (+ e −) escrito. totals marca os índices dos saldos."
+          html={cascataHtml}
+          react={{ Component: Cascata, source: cascataSource }}
+        />
+        <Example
+          title="Mapa de calor"
+          description="Linhas são séries; escala de cinco degraus de uma cor só (divergente se houver negativos). Valor escrito na célula quando cabe; vazio é tracejado."
+          html={calorHtml}
+          react={{ Component: Calor, source: calorSource }}
+        />
+        <Example
+          title="Mapa de árvore"
+          description='Área proporcional ao valor, do maior ao menor. Acima de 30 itens o resto vira "Outros" (neutro).'
+          html={arvoreHtml}
+          react={{ Component: Arvore, source: arvoreSource }}
+        />
+        <Example
+          title="Empilhado a 100% e seleção"
+          description='stacked="percent" em barra e área; a dica mostra valor e participação. onSelect (ou data-eds-chart-selectable) emite eds:chart-select no clique, Enter ou Espaço.'
+          html={percentualHtml}
+          react={{ Component: Percentual, source: percentualSource }}
+        />
+        <Example
           title="A partir de uma tabela"
           description="Melhoria progressiva: sem JavaScript fica a tabela; com ele a tabela vira o gráfico e passa a ser a alternativa de dados."
           html={tabelaHtml}
@@ -115,8 +210,9 @@ export default function ChartsPage() {
       <Section title="Instalação e HTML puro">
         <CodeBlock code={cdn} label="Código HTML: instalação dos gráficos" />
         <p>
-          O gráfico nasce de um elemento com <code>data-eds-chart</code> (barra, linha, área, rosca
-          ou sparkline). Os dados vêm de um{' '}
+          O gráfico nasce de um elemento com <code>data-eds-chart</code> (bar, line, area, donut,
+          sparkline, pie, combo, scatter, radar, gauge, funnel, waterfall, heatmap ou treemap). Os
+          dados vêm de um{' '}
           <code>&lt;script type=&quot;application/json&quot; data-eds-chart-data&gt;</code> no
           formato <code>{'{ categories, series: [{ name, values }] }'}</code> ou de uma{' '}
           <code>&lt;table&gt;</code> dentro do elemento (1ª coluna = categorias, demais = séries;{' '}
@@ -127,7 +223,7 @@ export default function ChartsPage() {
           headers={['Atributo', 'Efeito']}
           rows={[
             {
-              name: 'data-eds-chart="bar|line|area|donut|sparkline"',
+              name: 'data-eds-chart="bar|line|area|donut|sparkline|pie|combo|scatter|radar|gauge|funnel|waterfall|heatmap|treemap"',
               effect: 'Tipo; liga o gráfico.',
             },
             {
@@ -139,7 +235,37 @@ export default function ChartsPage() {
               name: 'data-eds-chart-orientation="horizontal"',
               effect: 'Barra com as categorias no eixo vertical.',
             },
-            { name: 'data-eds-chart-stacked', effect: 'Barra e área empilhadas.' },
+            {
+              name: 'data-eds-chart-stacked / ="percent"',
+              effect:
+                'Barra e área empilhadas; "percent" empilha até 100% (a dica mostra valor e participação).',
+            },
+            {
+              name: 'data-eds-chart-target',
+              effect: 'Indicador: a meta (também aceita no JSON, junto com "bands").',
+            },
+            {
+              name: 'data-eds-chart-x-label / -y-label',
+              effect:
+                'Dispersão: nome dos eixos. Formato do eixo x: -x-currency, -x-percent, -x-unit, -x-decimals.',
+            },
+            {
+              name: 'data-eds-chart-selectable',
+              effect: 'Clique, Enter ou Espaço numa marca emitem eds:chart-select.',
+            },
+            {
+              name: 'th[data-eds-kind="bar|line"]',
+              effect: 'Combinado, na tabela de origem: como a série é desenhada.',
+            },
+            {
+              name: 'tr[data-eds-total]',
+              effect: 'Cascata, na tabela de origem: a linha é saldo, não variação.',
+            },
+            {
+              name: '<script data-eds-chart-data> extras',
+              effect:
+                'Além de categories e series: referenceLines [{ value, label }], bands [{ from, to, label, tone }], totals [índices], target, min e max. Dispersão: series [{ name, points: [{ x, y, size?, label? }] }].',
+            },
             {
               name: 'data-eds-chart-currency="BRL" / -percent / -unit="kilogram" / -decimals="2"',
               effect: 'Formato dos valores (Intl.NumberFormat).',
@@ -176,7 +302,7 @@ export default function ChartsPage() {
 
       <Section title="API React">
         <PropsTable
-          caption="Props comuns de BarChart, LineChart, AreaChart e DonutChart"
+          caption="Props comuns de BarChart, LineChart, AreaChart, DonutChart, PieChart, ComboChart, ScatterChart, RadarChart, GaugeChart, FunnelChart, WaterfallChart, Heatmap e TreemapChart"
           rows={[
             {
               name: 'title',
@@ -243,9 +369,43 @@ export default function ChartsPage() {
             },
             {
               name: 'stacked',
-              type: 'boolean',
+              type: "boolean | 'percent'",
               default: 'false',
-              description: 'Só BarChart e AreaChart.',
+              description: 'Só BarChart e AreaChart; "percent" empilha até 100%.',
+            },
+            {
+              name: 'referenceLines',
+              type: '{ value: number; label: string }[]',
+              description:
+                'BarChart, LineChart, AreaChart e ComboChart: linhas de limite com rótulo. Com min ou max fixos, a linha fora da faixa não é desenhada, só falada no resumo.',
+            },
+            {
+              name: 'onSelect',
+              type: '(detail: ChartSelectDetail) => void',
+              description:
+                'Liga a seleção de marcas. detail: { category, categoryIndex, series, seriesIndex, value, point? }.',
+            },
+            {
+              name: 'xLabel / yLabel / xFormat',
+              type: 'string / string / Intl.NumberFormatOptions',
+              description:
+                'Só ScatterChart: nome e formato dos eixos. series[].points = [{ x, y, size?, label? }].',
+            },
+            {
+              name: 'value / name / target / bands',
+              type: 'number / string / number / { from, to, label, tone }[]',
+              description:
+                'Só GaugeChart: valor, nome, meta e faixas (tone: success, warning, danger ou neutral).',
+            },
+            {
+              name: 'totals',
+              type: 'number[]',
+              description: 'Só WaterfallChart: índices das categorias que são saldo.',
+            },
+            {
+              name: 'series[].kind',
+              type: "'bar' | 'line'",
+              description: 'Só ComboChart: como cada série é desenhada.',
             },
             {
               name: 'valueLabels',
@@ -312,6 +472,27 @@ export default function ChartsPage() {
                 'Legenda com chave de forma (marcador na linha, retângulo com textura nas áreas).',
             },
             {
+              name: '.eds-chart-q1 … .eds-chart-q5 / .eds-chart-n1 … .eds-chart-n5',
+              effect:
+                'Degraus da escala sequencial (mapa de calor e de árvore) e da divergente, para valores negativos.',
+            },
+            {
+              name: '.eds-chart-cell / .eds-chart-tile / .eds-chart-tile-other',
+              effect: 'Célula do mapa de calor e retângulo do mapa de árvore ("Outros" neutro).',
+            },
+            {
+              name: '.eds-chart-reference / .eds-chart-connector',
+              effect: 'Linha de referência tracejada e conectores da cascata.',
+            },
+            {
+              name: '.eds-chart-band-success|warning|danger|neutral / .eds-chart-needle / .eds-chart-target',
+              effect: 'Faixas, ponteiro e marca da meta do indicador.',
+            },
+            {
+              name: '[data-selectable]',
+              effect: 'No .eds-chart: marcas clicáveis (cursor de ponteiro).',
+            },
+            {
               name: '[data-patterns]',
               effect:
                 'No .eds-chart: ativa texturas e tracejados (já valem em forced-colors e prefers-contrast: more).',
@@ -330,6 +511,11 @@ export default function ChartsPage() {
               name: '--eds-chart-1 … --eds-chart-8',
               effect:
                 'Paleta categórica: azul, laranja, verde-água, âmbar, magenta, verde, violeta e vermelho. Cada passo tem ≥ 3:1 contra o fundo em claro e em escuro e não muda com o tema de ação.',
+            },
+            {
+              name: '--eds-chart-seq / --eds-chart-seq-neg',
+              effect:
+                'Cor única das escalas sequencial e divergente (mapa de calor e de árvore); os 5 degraus misturam esta cor com o anel da superfície. Texto sobre o degrau usa tokens de texto e passa AA em claro e em escuro.',
             },
             {
               name: '--eds-chart-grid / --eds-chart-axis / --eds-chart-ring',
@@ -353,6 +539,16 @@ export default function ChartsPage() {
             <strong>Teclado:</strong> a área é focável; as setas percorrem categorias e séries (na
             barra horizontal, cima/baixo trocam de categoria), Home/End vão às pontas e Esc fecha a
             dica. O valor é anunciado em uma região <code>role=&quot;status&quot;</code>.
+          </li>
+          <li>
+            <strong>Tipos novos:</strong> uma única parada de Tab. Setas, Home e End percorrem as
+            marcas; o mapa de calor usa as quatro setas; dispersão e mapa de árvore seguem a ordem
+            da esquerda para a direita (e do maior valor). O indicador fala valor, faixa e meta.
+            Enter e Espaço só agem com <code>selectable</code> (evento <code>eds:chart-select</code>
+            , com <code>detail</code>{' '}
+            {'{ category, categoryIndex, series, seriesIndex, value, point? }'}); o gráfico não fala
+            a escolha, então anuncie o resultado na sua tela (um filtro aplicado, por exemplo). Esc
+            fecha a dica.
           </li>
           <li>
             <strong>Dica no toque e dispensa</strong> (a partir da 1.5.0): tocar numa marca mostra a

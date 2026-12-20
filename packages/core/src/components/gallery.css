@@ -8,17 +8,31 @@
      .eds-gallery-4x3 muda para 4:3. O item tem altura mínima de --eds-target-min (alvo de toque),
      hover com véu e anel de ação, foco pelo anel global. Serve também a <button class="eds-gallery-item">.
 
+   Variantes da grade (todas opcionais):
+   - .eds-gallery-mosaic: linhas de altura igual (a altura é a miniatura mínima) com a largura de cada
+     item pela proporção da imagem (use width e height no <img>); a ordem do DOM é a ordem visual.
+   - .eds-gallery-captions: legenda visível sob a miniatura (<p class="eds-gallery-caption"> depois do
+     link, dentro do <li>); o visualizador continua lendo data-eds-caption do link.
+   - .eds-gallery-sm / .eds-gallery-lg: miniatura mínima menor (1,5 x space-9) ou maior (3 x space-9).
+   - data-eds-gallery-limit="8": o JS oculta (hidden) os <li> depois do N-ésimo e põe no último visível
+     <span class="eds-gallery-more">+12</span>; sem JS aparecem todos.
+
    Lightbox (criado pelo JS):
      <dialog class="eds-modal eds-lightbox" data-mode="dark" aria-label="Fotos da obra">
        <header class="eds-lightbox-header">
          <span class="eds-lightbox-counter">3 de 12</span>
+         <div class="eds-lightbox-tools">botões de zoom (aria-disabled nos limites) e Baixar (opcional)</div>
          <button class="eds-button eds-button-ghost eds-button-icon" aria-label="Fechar">…</button>
        </header>
        <div class="eds-lightbox-stage" [data-state="loading|error"]><img src="…" alt="…" /></div>
        <button class="eds-lightbox-prev" aria-label="Foto anterior">…</button>
        <button class="eds-lightbox-next" aria-label="Próxima foto">…</button>
        <p class="eds-lightbox-caption">Fachada norte</p>
+       <ul class="eds-lightbox-thumbs"><li><button class="eds-lightbox-thumb" aria-current="true">…</button></li></ul>
      </dialog>
+   - Zoom: o JS escreve --_lightbox-zoom (1 a 4), --_lightbox-x e --_lightbox-y (com unidade) no stage;
+     data-zoomed liga o cursor de arrastar e data-dragging desliga a transição.
+   - Tira de miniaturas (quarta linha da grade): some em contêiner estreito (< 40rem) e em janela baixa.
    - Fundo escuro: nenhum token de scrim opaco existe (bg-overlay é translúcido). O visualizador usa
      bg-page e text-*, e fica ESCURO quando o <dialog> leva data-mode="dark" (o JS deve escrevê-lo;
      os tokens do modo escuro valem na subárvore). Sem o atributo ele segue o modo da página
@@ -48,6 +62,88 @@
 
   .eds-gallery-4x3 {
     --_gallery-ratio: 4 / 3;
+  }
+
+  .eds-gallery-sm {
+    --_gallery-min: calc(var(--eds-space-9) * 1.5);
+  }
+
+  .eds-gallery-lg {
+    --_gallery-min: calc(var(--eds-space-9) * 3);
+  }
+
+  .eds-gallery > li[hidden] {
+    display: none;
+  }
+
+  /* Mosaico: flex em linhas; a largura natural (altura x proporção) cresce igual, e o object-fit
+     absorve a diferença. O pseudo-elemento final impede que a última linha se estique. */
+  .eds-gallery-mosaic {
+    display: flex;
+    flex-wrap: wrap;
+
+    & > li {
+      flex: 1 1 auto;
+      block-size: var(--_gallery-min);
+    }
+
+    & .eds-gallery-item {
+      inline-size: auto;
+      block-size: 100%;
+      aspect-ratio: auto;
+
+      & > img {
+        inline-size: auto;
+        min-inline-size: 100%;
+        block-size: 100%;
+      }
+    }
+
+    &::after {
+      content: '';
+      flex-grow: 999;
+      flex-basis: 0;
+    }
+
+    &.eds-gallery-captions > li {
+      block-size: auto;
+
+      & .eds-gallery-item {
+        block-size: var(--_gallery-min);
+      }
+    }
+  }
+
+  /* Legenda visível sob a miniatura. */
+  .eds-gallery-captions > li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--eds-space-1);
+  }
+
+  .eds-gallery-caption {
+    margin: 0;
+    color: var(--eds-color-text-secondary);
+    font-size: var(--eds-font-size-small);
+    line-height: var(--eds-line-height-small);
+    overflow-wrap: anywhere;
+  }
+
+  /* "+12": a última miniatura visível leva a contagem das ocultas. */
+  .eds-gallery-more {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    /* Véu sobre foto: escuro nos dois modos, porque o elemento leva data-mode="dark". */
+    background: var(--eds-color-bg-overlay);
+    color: var(--eds-color-text-primary);
+    font-size: var(--eds-font-size-h3);
+    font-weight: 600;
+    line-height: var(--eds-line-height-h3);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
   }
 
   .eds-gallery-item {
@@ -122,7 +218,7 @@
 
     /* Grade fixa; o que muda entre largo e estreito é a célula de cada filho. */
     grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
 
     /* display só em [open], como no Modal: o dialog fechado segue com display:none do navegador. */
     &[open] {
@@ -141,6 +237,8 @@
   }
 
   .eds-lightbox-counter {
+    flex: none;
+    white-space: nowrap;
     color: var(--eds-color-text-secondary);
     font-size: var(--eds-font-size-label);
     line-height: var(--eds-line-height-label);
@@ -197,6 +295,100 @@
     }
   }
 
+  .eds-lightbox-tools {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--eds-space-1);
+  }
+
+  /* Neutros como as setas: sobre o fundo escuro, a cor de ação destoaria da imagem. */
+  .eds-lightbox-header .eds-button {
+    color: var(--eds-color-text-primary);
+  }
+
+  /* Botões de zoom e Baixar: ghost de ícone; nos limites ficam aria-disabled e guardam o foco. */
+  .eds-lightbox-header .eds-button[aria-disabled='true'] {
+    color: var(--eds-color-text-muted);
+    cursor: not-allowed;
+  }
+
+  .eds-lightbox-stage {
+    touch-action: none;
+
+    & > img {
+      transform-origin: center;
+      transform: translate(var(--_lightbox-x, 0px), var(--_lightbox-y, 0px))
+        scale(var(--_lightbox-zoom, 1));
+      transition:
+        opacity var(--eds-motion-duration-base) var(--eds-motion-easing-standard),
+        transform var(--eds-motion-duration-fast) var(--eds-motion-easing-standard);
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    &[data-zoomed] > img {
+      cursor: grab;
+    }
+
+    &[data-dragging] > img {
+      cursor: grabbing;
+      transition: none;
+    }
+  }
+
+  /* Tira de miniaturas: uma parada de Tab, setas dentro. */
+  .eds-lightbox-thumbs {
+    display: flex;
+    grid-area: 4 / 1 / 5 / 4;
+    gap: var(--eds-space-2);
+    justify-content: safe center;
+    margin: 0;
+    padding: var(--eds-inset-sm) var(--eds-inset-md);
+    overflow-x: auto;
+    list-style: none;
+  }
+
+  .eds-lightbox-thumb {
+    display: block;
+    box-sizing: border-box;
+    inline-size: calc(var(--eds-target-min) * 1.25);
+    block-size: calc(var(--eds-target-min) * 1.25);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: var(--eds-border-width-strong) solid transparent;
+    border-radius: var(--eds-radius-sm);
+    background: var(--eds-color-bg-subtle);
+    cursor: pointer;
+    opacity: var(--eds-opacity-dim);
+
+    & > img {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+    }
+
+    &[aria-current='true'] {
+      border-color: var(--eds-color-action-primary);
+      opacity: 1;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        opacity: 1;
+      }
+    }
+  }
+
+  @media (max-height: 40rem) {
+    .eds-lightbox-thumbs {
+      display: none;
+    }
+  }
+
   /* Botões anterior/próximo: redondos, sobre a imagem; dois seletores de classe vencem .eds-button. */
   .eds-lightbox :is(.eds-lightbox-prev, .eds-lightbox-next) {
     position: relative;
@@ -207,6 +399,7 @@
     inline-size: var(--_lightbox-nav-size);
     block-size: var(--_lightbox-nav-size);
     margin: 0;
+    margin-inline: var(--eds-space-3);
     padding: 0;
     border: var(--eds-border-width) solid var(--_lightbox-nav-border);
     border-radius: 50%;
@@ -279,6 +472,10 @@
       grid-area: 3 / 2;
       padding-inline: var(--eds-space-1);
     }
+
+    .eds-lightbox-thumbs {
+      display: none;
+    }
   }
 
   @keyframes eds-lightbox-spin {
@@ -314,6 +511,18 @@
         border-color: GrayText;
         color: GrayText;
       }
+    }
+
+    .eds-lightbox-thumb {
+      border-color: ButtonText;
+
+      &[aria-current='true'] {
+        border-color: Highlight;
+      }
+    }
+
+    .eds-lightbox-header .eds-button[aria-disabled='true'] {
+      color: GrayText;
     }
 
     .eds-lightbox-stage[data-state='loading']::after {

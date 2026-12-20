@@ -23,7 +23,10 @@
      texto segue acessível (visually-hidden); o nome nunca some para leitor de tela.
    - A caixa precisa de largura definida pelo pai (bloco, grid ou flex com largura): no estado de
      erro ela vira contêiner de inline-size.
-   - Figure: a legenda usa small/text-secondary; o crédito, text-muted. */
+   - Figure: a legenda usa small/text-secondary; o crédito, text-muted.
+   - Zoom: <a class="eds-image" href="grande.jpg" data-eds-image-zoom data-eds-caption="…"><img …></a>
+     abre a imagem sozinha no visualizador da galeria (sem JS o link abre a imagem grande). Cursor de
+     ampliar; o foco usa o anel global. */
 @layer eds.components {
   .eds-image {
     --_image-radius: var(--eds-radius-md);
@@ -205,6 +208,12 @@
   .eds-figure-credit {
     margin-inline-start: var(--eds-space-1);
     color: var(--eds-color-text-muted);
+  }
+
+  a.eds-image:is([data-eds-image-zoom], [data-zoomable]) {
+    color: inherit;
+    cursor: zoom-in;
+    text-decoration: none;
   }
 
   @media (prefers-reduced-motion: reduce) {

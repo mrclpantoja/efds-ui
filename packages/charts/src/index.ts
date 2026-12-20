@@ -2,14 +2,26 @@ export { chart, createChartFromElement, initCharts } from './auto';
 export { createChart, getChart } from './chart';
 export { createFormatter, parseIsoDate, type Formatter } from './format';
 export { configure, defaultMessages, resetMessages, type ChartConfig } from './messages';
-export { MAX_SERIES, normalizeData, parseNumber, readJson, readTable } from './model';
+export {
+  MAX_SERIES,
+  normalizeData,
+  parseNumber,
+  readJson,
+  readJsonOptions,
+  readTable,
+  readTableTotals,
+} from './model';
 export { niceScale, type NiceScale } from './scale';
 export type {
   CategoryFormat,
+  ChartBand,
   ChartData,
   ChartInstance,
   ChartOptions,
   ChartOrientation,
+  ChartPoint,
+  ChartReferenceLine,
+  ChartSelectDetail,
   ChartSeries,
   ChartTableMode,
   ChartTexts,

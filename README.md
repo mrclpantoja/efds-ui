@@ -4,7 +4,7 @@
 
 ## O conjunto
 
-O efDS.ui não é só CSS. São seis pacotes npm, publicados juntos com a mesma versão:
+O efDS.ui não é só CSS. São nove pacotes npm, publicados juntos com a mesma versão:
 
 | Pacote                                   | O que é                                                             | Use quando                               |
 | ---------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------- |
@@ -14,6 +14,9 @@ O efDS.ui não é só CSS. São seis pacotes npm, publicados juntos com a mesma 
 | [`@efds-ui/react`](packages/react)       | Componentes React em TypeScript sobre as classes do core            | apps React 18 ou 19                      |
 | [`@efds-ui/icons`](packages/icons)       | Ícones SVG como componentes React                                   | apps React                               |
 | [`@efds-ui/editor`](packages/editor)     | Editor de conteúdo (ProseMirror), em HTML e React                   | campos de texto rico                     |
+| [`@efds-ui/charts`](packages/charts)     | Gráficos em SVG próprio, em HTML e React                            | painéis e relatórios                     |
+| [`@efds-ui/datagrid`](packages/datagrid) | Grade virtualizada, em HTML e React                                 | milhares de linhas                       |
+| [`@efds-ui/vue`](packages/vue)           | Componentes Vue sobre o behavior (experimental)                     | apps Vue 3                               |
 
 Dependências: `core` <- `themes`, `core` <- `react` <- `icons`; `behavior` não depende de ninguém.
 

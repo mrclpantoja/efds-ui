@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { DataGrid } from './DataGrid';
-import type { DataGridColumn, SortCriterion } from '../types';
+import type { DataGridColumn, SavedView, SortCriterion } from '../types';
 
 const columns: DataGridColumn[] = [
   { key: 'nome', label: 'Nome', editable: true },
@@ -234,5 +234,294 @@ describe('<DataGrid> agrupamento, totais e filtros', () => {
   it('mostra a linha de total por padrão', () => {
     const { container } = render(<DataGrid columns={grouped} rows={data} />);
     expect(container.querySelector('.eds-datagrid-foot')?.textContent).toContain('21');
+  });
+});
+
+describe('<DataGrid> lote e edição por linha', () => {
+  const editColumns: DataGridColumn[] = [
+    { key: 'nome', label: 'Nome', editable: true },
+    { key: 'valor', label: 'Valor', type: 'number', editable: true },
+  ];
+  const actions = [{ id: 'a', label: 'Arquivar' }];
+  const type = (input: HTMLInputElement, value: string) =>
+    act(() => {
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  const openRow = (container: HTMLElement) => {
+    const cell = container.querySelector('[data-index="0"] [data-col="0"]') as HTMLElement;
+    cell.focus();
+    press(cell, 'Enter');
+    return container.querySelector('[data-index="0"] [data-col="0"] input') as HTMLInputElement;
+  };
+
+  it('onRowEdit devolvendo uma Promise espera o servidor e resolve grava', async () => {
+    let done!: () => void;
+    const onRowEdit = vi.fn(() => new Promise<void>((r) => (done = r)));
+    const { container } = render(
+      <DataGrid columns={editColumns} rows={rows} editMode="row" onRowEdit={onRowEdit} />,
+    );
+    const input = openRow(container);
+    type(input, 'Maria');
+    press(input, 'Enter');
+    expect(onRowEdit).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('.eds-datagrid-edit')).toHaveAttribute('aria-busy', 'true');
+    await act(async () => done());
+    expect(container.querySelector('.eds-datagrid-edit')).toBeNull();
+    expect(container.querySelector('[data-index="0"] [data-col="0"]')?.textContent).toBe('Maria');
+  });
+
+  it('onRowEdit com Promise rejeitada mostra o erro por campo', async () => {
+    const onRowEdit = () =>
+      Promise.reject(Object.assign(new Error('x'), { errors: { nome: ['Já existe.'] } }));
+    const { container } = render(
+      <DataGrid columns={editColumns} rows={rows} editMode="row" onRowEdit={onRowEdit} />,
+    );
+    const input = openRow(container);
+    type(input, 'Maria');
+    press(input, 'Enter');
+    await act(async () => {
+      await Promise.resolve();
+    });
+    await vi.waitFor(() =>
+      expect(container.querySelector('.eds-datagrid-edit li button')?.textContent).toBe(
+        'Nome: Já existe.',
+      ),
+    );
+  });
+
+  it('onRowEdit devolvendo false mantém a linha em edição', () => {
+    const { container } = render(
+      <DataGrid columns={editColumns} rows={rows} editMode="row" onRowEdit={() => false} />,
+    );
+    const input = openRow(container);
+    type(input, 'Maria');
+    press(input, 'Enter');
+    expect(container.querySelector('.eds-datagrid-edit')).not.toBeNull();
+    expect(container.querySelector('[data-index="0"] [data-col="0"] input')).toHaveValue('Maria');
+  });
+
+  it('onCellEdit aceita Promise', async () => {
+    let done!: () => void;
+    const { container } = render(
+      <DataGrid
+        columns={editColumns}
+        rows={rows}
+        onCellEdit={() => new Promise<void>((r) => (done = r))}
+      />,
+    );
+    const input = openRow(container);
+    type(input, 'Maria');
+    press(input, 'Enter');
+    expect(input.readOnly).toBe(true);
+    await act(async () => done());
+    expect(container.querySelector('[data-index="0"] [data-col="0"]')?.textContent).toBe('Maria');
+  });
+
+  it('onBulkAction: false cancela, Promise vira respondWith, resolver com false só destrava', async () => {
+    let result: unknown = false;
+    const onBulkAction = vi.fn(() => result as boolean);
+    const onSelectionChange = vi.fn();
+    const { container } = render(
+      <DataGrid
+        columns={editColumns}
+        rows={rows}
+        selectable
+        bulkActions={actions}
+        onBulkAction={onBulkAction}
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    (container.querySelector('[data-index="0"] input') as HTMLInputElement).click();
+    expect(onSelectionChange).toHaveBeenLastCalledWith({ scope: 'ids', ids: ['1'], count: 1 });
+    const run = () =>
+      (container.querySelector('.eds-table-bulk-actions button') as HTMLElement).click();
+    run();
+    expect(container.querySelector('.eds-datagrid-bulk')).not.toHaveAttribute('aria-busy');
+    // Promise resolvida com false: destrava e mantém a seleção.
+    result = Promise.resolve(false);
+    await act(async () => run());
+    await vi.waitFor(() =>
+      expect(container.querySelector('.eds-datagrid-bulk')).not.toHaveAttribute('aria-busy'),
+    );
+    expect((container.querySelector('[data-index="0"] input') as HTMLInputElement).checked).toBe(
+      true,
+    );
+    // Promise resolvida: limpa a seleção.
+    result = Promise.resolve();
+    await act(async () => run());
+    await vi.waitFor(() =>
+      expect((container.querySelector('[data-index="0"] input') as HTMLInputElement).checked).toBe(
+        false,
+      ),
+    );
+    expect(onSelectionChange).toHaveBeenLastCalledWith({ scope: 'ids', ids: [], count: 0 });
+  });
+
+  it('trocar a identidade de bulkActions e validateRow a cada render não recria a grade nem perde edição ou seleção', () => {
+    const view = (extra: number) => (
+      <DataGrid
+        columns={editColumns}
+        rows={rows}
+        selectable
+        editMode="row"
+        bulkActions={[{ id: 'a', label: 'Arquivar' }]}
+        validateRow={() => (extra > 99 ? { nome: 'x' } : null)}
+        onRowEdit={() => false}
+      />
+    );
+    const { container, rerender } = render(view(1));
+    const host = container.firstElementChild as HTMLElement;
+    const grid = container.querySelector('.eds-datagrid-grid');
+    (container.querySelector('[data-index="1"] input') as HTMLInputElement).click();
+    const cell = container.querySelector('[data-index="0"] [data-col="1"]') as HTMLElement;
+    cell.focus();
+    press(cell, 'Enter');
+    const input = container.querySelector(
+      '[data-index="0"] [data-col="1"] input',
+    ) as HTMLInputElement;
+    type(input, 'Rascunho');
+    const button = container.querySelector('.eds-table-bulk-actions button');
+    rerender(view(2));
+    rerender(view(3));
+    expect(container.firstElementChild).toBe(host);
+    expect(container.querySelector('.eds-datagrid-grid')).toBe(grid);
+    expect(container.querySelector('[data-index="0"] [data-col="1"] input')).toBe(input);
+    expect(input).toHaveValue('Rascunho');
+    expect(container.querySelector('[data-index="1"]')).toHaveAttribute('aria-selected', 'true');
+    expect(container.querySelector('.eds-table-bulk-actions button')).toBe(button);
+  });
+
+  it('validateRow mais recente é o usado', () => {
+    const { container, rerender } = render(
+      <DataGrid columns={editColumns} rows={rows} editMode="row" validateRow={() => null} />,
+    );
+    rerender(
+      <DataGrid
+        columns={editColumns}
+        rows={rows}
+        editMode="row"
+        validateRow={() => ({ nome: 'Bloqueado.' })}
+      />,
+    );
+    const input = openRow(container);
+    type(input, 'Maria');
+    press(input, 'Enter');
+    expect(container.querySelector('.eds-datagrid-edit li button')?.textContent).toBe(
+      'Nome: Bloqueado.',
+    );
+  });
+
+  it('o conteúdo de bulkActions trocado atualiza os botões', () => {
+    const { container, rerender } = render(
+      <DataGrid columns={editColumns} rows={rows} selectable bulkActions={actions} />,
+    );
+    (container.querySelector('[data-index="0"] input') as HTMLInputElement).click();
+    rerender(
+      <DataGrid
+        columns={editColumns}
+        rows={rows}
+        selectable
+        bulkActions={[{ id: 'b', label: 'Outra' }]}
+      />,
+    );
+    expect(container.querySelector('.eds-table-bulk-actions button')?.textContent).toBe('Outra');
+  });
+});
+
+describe('<DataGrid> linha nova e visões', () => {
+  const addCols: DataGridColumn[] = [
+    { key: 'nome', label: 'Nome', editable: true },
+    { key: 'cidade', label: 'Cidade', editableOnAdd: true, defaultValue: 'Pelotas' },
+  ];
+  const type = (input: HTMLInputElement, value: string) =>
+    act(() => {
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  const addInputs = (c: HTMLElement) =>
+    Array.from(c.querySelectorAll<HTMLInputElement>('.eds-datagrid-add-row .eds-datagrid-editor'));
+
+  it('addRow mostra o botão e onRowAdd recebe os valores; false mantém a linha aberta', () => {
+    const onRowAdd = vi.fn(() => false);
+    const { container } = render(
+      <DataGrid columns={addCols} rows={rows} addRow onRowAdd={onRowAdd} />,
+    );
+    const button = container.querySelector('.eds-datagrid-add-btn') as HTMLButtonElement;
+    expect(button.hidden).toBe(false);
+    act(() => button.click());
+    const [nome, cidade] = addInputs(container);
+    expect(cidade?.value).toBe('Pelotas');
+    type(nome as HTMLInputElement, 'Ana');
+    press(nome as Element, 'Enter');
+    expect(onRowAdd).toHaveBeenCalledTimes(1);
+    expect((onRowAdd.mock.calls[0] as unknown[])[0]).toMatchObject({
+      values: { nome: 'Ana', cidade: 'Pelotas' },
+    });
+    expect(container.querySelector('.eds-datagrid-add-row')).not.toBeNull();
+  });
+
+  it('onRowAdd devolvendo Promise espera e resolver inclui a linha', async () => {
+    const { container } = render(
+      <DataGrid
+        columns={addCols}
+        rows={rows}
+        addRow
+        onRowAdd={() => Promise.resolve({ id: 'novo-1' })}
+      />,
+    );
+    act(() => (container.querySelector('.eds-datagrid-add-btn') as HTMLButtonElement).click());
+    type(addInputs(container)[0] as HTMLInputElement, 'Zoe');
+    press(addInputs(container)[0] as Element, 'Enter');
+    await vi.waitFor(() => expect(container.querySelector('.eds-datagrid-add-row')).toBeNull());
+    expect(container.querySelector('[role="grid"]')).toHaveAttribute('aria-rowcount', '202');
+  });
+
+  it('validateRow recebe null na linha nova', () => {
+    const validateRow = vi.fn(() => null);
+    const { container } = render(
+      <DataGrid columns={addCols} rows={rows} addRow validateRow={validateRow} />,
+    );
+    act(() => (container.querySelector('.eds-datagrid-add-btn') as HTMLButtonElement).click());
+    press(addInputs(container)[0] as Element, 'Enter');
+    expect(validateRow).toHaveBeenCalledWith(expect.objectContaining({ cidade: 'Pelotas' }), null);
+  });
+
+  it('views: onViewChange avisa e a lista controlada vence a da grade', () => {
+    const onViewChange = vi.fn();
+    const onChange = vi.fn();
+    function Host() {
+      const [list, setList] = useState<SavedView[]>([{ name: 'A', state: { search: 'Pessoa 1' } }]);
+      return (
+        <>
+          <button
+            type="button"
+            data-testid="troca"
+            onClick={() => setList([{ name: 'B', state: {} }])}
+          />
+          <DataGrid
+            columns={addCols}
+            rows={rows}
+            views={{
+              list,
+              onChange: (next, detail) => {
+                onChange(next, detail);
+                setList(next);
+              },
+            }}
+            onViewChange={onViewChange}
+          />
+        </>
+      );
+    }
+    const { container, getByTestId } = render(<Host />);
+    act(() => (container.querySelector('.eds-datagrid-views-btn') as HTMLButtonElement).click());
+    expect(container.querySelector('[data-view="A"]')).not.toBeNull();
+    act(() => (container.querySelector('[data-view="A"]') as HTMLElement).click());
+    expect(onViewChange.mock.lastCall?.[0]).toMatchObject({ name: 'A', reason: 'apply' });
+    act(() => getByTestId('troca').click());
+    act(() => (container.querySelector('.eds-datagrid-views-btn') as HTMLButtonElement).click());
+    expect(container.querySelector('[data-view="A"]')).toBeNull();
+    expect(container.querySelector('[data-view="B"]')).not.toBeNull();
   });
 });

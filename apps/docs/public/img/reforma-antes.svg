@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="Fachada fictícia antes da reforma">
+  <rect width="1600" height="900" fill="#d9dde3"/>
+  <rect y="700" width="1600" height="200" fill="#a7adb7"/>
+  <rect x="300" y="240" width="1000" height="460" fill="#b9a58c"/>
+  <polygon points="260,240 800,90 1340,240" fill="#7a6a58"/>
+  <rect x="380" y="330" width="170" height="190" fill="#6f7782"/>
+  <rect x="715" y="330" width="170" height="190" fill="#6f7782"/>
+  <rect x="1050" y="330" width="170" height="190" fill="#6f7782"/>
+  <rect x="715" y="560" width="170" height="140" fill="#6b5a48"/>
+  <path d="M400 360 L480 480 M520 340 L430 500" stroke="#4d535c" stroke-width="6" fill="none"/>
+  <path d="M340 260 L420 300 M1160 270 L1240 300" stroke="#8c7b69" stroke-width="10" fill="none"/>
+</svg>

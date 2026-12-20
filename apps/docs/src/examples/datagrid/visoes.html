@@ -1,0 +1,35 @@
+<div
+  id="pedidos-visoes"
+  data-eds-datagrid
+  data-eds-label="Pedidos, visões salvas"
+  data-eds-row-id="id"
+  data-eds-views="docs-datagrid-visoes-html"
+  data-eds-views-include="filters,sort,group,columns"
+>
+  <script type="application/json">
+    {
+      "columns": [
+        { "key": "id", "label": "Pedido", "width": 130 },
+        { "key": "cliente", "label": "Cliente", "width": 220 },
+        { "key": "situacao", "label": "Situação", "width": 140 },
+        { "key": "total", "label": "Total", "type": "currency", "width": 150 }
+      ],
+      "rows": [
+        { "id": "PED-00001", "cliente": "Ana Exemplo", "situacao": "Pago", "total": 1280.5 },
+        { "id": "PED-00002", "cliente": "Bruno Modelo", "situacao": "Aberto", "total": 312.9 },
+        { "id": "PED-00003", "cliente": "Carla Teste", "situacao": "Pago", "total": 4590 }
+      ],
+      "views": {
+        "presets": [
+          {
+            "name": "Pagos, maiores primeiro",
+            "state": {
+              "filters": { "situacao": "Pago" },
+              "sort": [{ "key": "total", "direction": "descending" }]
+            }
+          }
+        ]
+      }
+    }
+  </script>
+</div>

@@ -1,0 +1,24 @@
+<div
+  id="pedidos-intervalo"
+  data-eds-datagrid
+  data-eds-label="Pedidos, seleção por intervalo"
+  data-eds-row-id="id"
+  data-eds-selectable
+>
+  <script type="application/json">
+    {
+      "columns": [
+        { "key": "id", "label": "Pedido", "width": 130 },
+        { "key": "cliente", "label": "Cliente", "width": 220 },
+        { "key": "total", "label": "Total", "type": "currency", "width": 150 }
+      ],
+      "rows": [
+        { "id": "PED-00001", "cliente": "Ana Exemplo", "total": 1280.5 },
+        { "id": "PED-00002", "cliente": "Bruno Modelo", "total": 312.9 },
+        { "id": "PED-00003", "cliente": "Carla Teste", "total": 4590 },
+        { "id": "PED-00004", "cliente": "Diego Amostra", "total": 87.1 },
+        { "id": "PED-00005", "cliente": "Elisa Ficção", "total": 650 }
+      ]
+    }
+  </script>
+</div>

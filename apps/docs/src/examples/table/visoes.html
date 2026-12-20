@@ -1,0 +1,32 @@
+<!-- Visões salvas: guardam busca, filtros, ordenação e colunas com um nome (data-eds-table-views="chave"
+     liga e guarda no localStorage; sem a chave nada é guardado). Filtros e busca podem ter dado
+     pessoal: data-eds-views-include="sort,columns" deixa a busca e os filtros de fora. O botão e o
+     painel (popover) vêm do autor; o JS preenche o painel. Só no eds-behavior.js completo. -->
+<div class="eds-table-toolbar">
+  <input type="search" class="eds-input eds-input-sm" id="visoes-busca" data-eds-table-filter="contratos-visoes" aria-label="Buscar contrato" placeholder="Buscar" />
+  <button type="button" class="eds-button eds-button-secondary eds-button-sm" popovertarget="visoes-painel" data-eds-views-for="contratos-visoes">Visões</button>
+  <div class="eds-popover eds-table-views" id="visoes-painel" popover role="dialog" aria-label="Visões salvas">
+    <script type="application/json" data-eds-views-presets>
+      [{ "name": "Só vigentes", "state": { "search": "vigente" } }]
+    </script>
+  </div>
+</div>
+
+<div class="eds-table-wrap" role="region" tabindex="0" aria-labelledby="contratos-visoes-cap">
+  <table class="eds-table" id="contratos-visoes" data-eds-table-views="exemplo-visoes">
+    <caption id="contratos-visoes-cap" class="eds-table-caption eds-visually-hidden">Contratos e vigências, com visões salvas</caption>
+    <thead>
+      <tr>
+        <th scope="col" data-eds-col="contrato" aria-sort="none"><button type="button" class="eds-table-sort">Contrato</button></th>
+        <th scope="col" data-eds-col="fornecedor" aria-sort="none"><button type="button" class="eds-table-sort">Fornecedor</button></th>
+        <th scope="col" data-eds-col="situacao" aria-sort="none"><button type="button" class="eds-table-sort">Situação</button></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">CT-2026-0001</th><td>Papelaria Exemplo</td><td>Vigente</td></tr>
+      <tr><th scope="row">CT-2026-0002</th><td>Transportes Modelo</td><td>A vencer</td></tr>
+      <tr><th scope="row">CT-2026-0003</th><td>Serviços Fictícios</td><td>Vigente</td></tr>
+      <tr><th scope="row">CT-2026-0004</th><td>Gráfica Amostra</td><td>Encerrado</td></tr>
+    </tbody>
+  </table>
+</div>

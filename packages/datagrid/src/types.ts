@@ -6,10 +6,21 @@ import type {
   FilterConditions,
   FilterOperator,
   FilterValue,
+  SavedView,
   SortCriterion,
   TableQuery,
+  ViewChangeDetail,
+  ViewsConfig,
 } from '@efds-ui/behavior/export';
 
+export type {
+  SavedView,
+  ViewChangeDetail,
+  ViewChangeReason,
+  ViewPart,
+  ViewState,
+  ViewsConfig,
+} from '@efds-ui/behavior/export';
 export type {
   FilterCondition,
   FilterConditions,
@@ -60,10 +71,16 @@ export interface DataGridColumn {
   resizable?: boolean;
   /** Começa oculta (o painel "Colunas" a mostra). */
   hidden?: boolean;
+  /** Com `rowHeight: 'auto'`, deixa o texto da coluna quebrar em várias linhas. */
+  wrap?: boolean;
   /** Fixa a coluna no início ou no fim ao rolar na horizontal. */
   pin?: 'start' | 'end';
   /** Permite editar a célula (Enter/F2). */
   editable?: boolean;
+  /** Edita a coluna só na linha nova (`addRow`), mesmo não sendo `editable`. */
+  editableOnAdd?: boolean;
+  /** Valor inicial da coluna na linha nova: um valor ou uma função que o devolve. */
+  defaultValue?: unknown;
   /** Controle de edição; padrão pelo tipo (`number` para números, `date` para datas). */
   editor?: DataGridEditor;
   /** Opções do editor `select`. */
@@ -118,6 +135,7 @@ export interface DataGridTexts {
   copiedPartial: string;
   copyFailed: string;
   copiedCell: string;
+  selectedCountOne: string;
   selectedCount: string;
   /** Há linhas marcadas fora do filtro ou da busca ({count} visíveis, {total} no total). */
   selectedInView: string;
@@ -218,6 +236,74 @@ export interface DataGridTexts {
   clearFilters: string;
   invalidNumber: string;
   invalidDate: string;
+  // Seleção, lote e edição por linha
+  /** Caixa da linha de grupo ({label} do grupo, {rows} = "34 linhas"). */
+  selectGroup: string;
+  selectAllResults: string;
+  allSelected: string;
+  allSelectedExcept: string;
+  /** Fala única quando a barra passa a oferecer todos os resultados. */
+  selectAllOffer: string;
+  selectionReset: string;
+  /** Idem, quando o app chamou `refresh()`. */
+  selectionResetReload: string;
+  selectionCleared: string;
+  bulkWorking: string;
+  editRowHint: string;
+  clearSelection: string;
+  bulkLabel: string;
+  bulkDone: string;
+  bulkFailed: string;
+  editingRow: string;
+  save: string;
+  cancel: string;
+  saving: string;
+  rowSaved: string;
+  saveFailed: string;
+  editPending: string;
+  editLost: string;
+  editCancelled: string;
+  fieldError: string;
+  // Seleção por intervalo
+  /** Fala do intervalo remoto com linhas ainda não carregadas ({count} marcadas, {missing} faltam). */
+  rangeGap: string;
+  // Linha nova
+  addRow: string;
+  newRow: string;
+  newRowHint: string;
+  rowAdded: string;
+  rowAddedHidden: string;
+  addCancelled: string;
+  // Visões salvas
+  views: string;
+  viewsTitle: string;
+  viewsEmpty: string;
+  viewsStored: string;
+  /** Conforme `views.include`: só filtros, só busca ou nenhum dos dois. */
+  viewsStoredFilters: string;
+  viewsStoredSearch: string;
+  viewsStoredPlain: string;
+  viewCurrent: string;
+  viewModified: string;
+  viewFixed: string;
+  viewApply: string;
+  viewSave: string;
+  viewUpdate: string;
+  viewRename: string;
+  viewDelete: string;
+  viewReset: string;
+  viewName: string;
+  viewNameHint: string;
+  viewNameEmpty: string;
+  viewNameLong: string;
+  viewNameDuplicate: string;
+  viewConfirmDelete: string;
+  viewSaved: string;
+  viewUpdated: string;
+  viewRenamed: string;
+  viewDeleted: string;
+  viewApplied: string;
+  viewResetDone: string;
 }
 
 export interface DataGridPage {
@@ -230,6 +316,21 @@ export interface DataGridPage {
 
 /** Fonte remota: recebe a consulta (página base 1) e o sinal de cancelamento. */
 export type DataGridSource = (query: TableQuery, signal: AbortSignal) => Promise<DataGridPage>;
+
+/** Ação da barra de lote; a grade só mostra o botão e emite `eds:datagrid-bulk-action`. */
+export interface DataGridBulkAction {
+  id: string;
+  label: string;
+  tone?: 'danger';
+}
+
+/**
+ * Seleção da grade. `ids`: linhas marcadas uma a uma. `all`: todos os resultados da consulta (só
+ * no modo remoto, com `total` conhecido), menos `excluded`.
+ */
+export type DataGridSelection =
+  | { scope: 'ids'; ids: string[]; count: number }
+  | { scope: 'all'; excluded: string[]; count: number; query: TableQuery };
 
 export interface DataGridOptions {
   columns: DataGridColumn[];
@@ -251,8 +352,16 @@ export interface DataGridOptions {
   exportFormats?: ExportFormat[];
   /** Opções do arquivo exportado (nome, título…). */
   exportOptions?: ExportOptions;
-  /** Altura da linha em px; sem ela vale o token de densidade (`--eds-table-row-height`). */
-  rowHeight?: number;
+  /**
+   * Altura da linha em px; sem ela vale o token de densidade (`--eds-table-row-height`). `'auto'` deixa a
+   * linha crescer com o conteúdo (colunas com `wrap`): as alturas são medidas e guardadas por id.
+   */
+  rowHeight?: number | 'auto';
+  /**
+   * Desenha só as colunas da janela horizontal (e as fixas, a ativa e as em edição). Padrão: liga sozinha
+   * acima de 30 colunas visíveis; `true` e `false` forçam.
+   */
+  virtualColumns?: boolean;
   /** Linhas extras renderizadas acima e abaixo da janela (padrão 6). */
   overscan?: number;
   /** Nome da caixa de seleção da linha ("Selecionar {rótulo}"); padrão: o valor da primeira coluna visível. */
@@ -277,6 +386,30 @@ export interface DataGridOptions {
   exportTotals?: boolean;
   /** Chips dos filtros ativos abaixo da barra (padrão `true`). */
   filterChips?: boolean;
+  /** Barra de ações em lote (aparece com a seleção). Sem elas, nada muda. */
+  bulkActions?: DataGridBulkAction[];
+  /** Oferece "Selecionar todas as {total}" (remoto com total conhecido); padrão: ligado se houver `bulkActions`. */
+  selectAllResults?: boolean;
+  /** `cell` (padrão): edita uma célula por vez. `row`: edita todas as colunas editáveis da linha e grava junto. */
+  editMode?: 'cell' | 'row';
+  /**
+   * Validação da linha (`editMode: 'row'`), depois do `validate` de cada coluna. Recebe a linha
+   * completa já com os valores novos e a linha original; devolve `{ coluna: mensagem }` ou vazio se vale.
+   */
+  validateRow?: (
+    values: DataGridRow,
+    row: DataGridRow | null,
+  ) => Record<string, string> | null | undefined;
+  /** Mostra o botão "Nova linha" e abre a linha nova fixa no topo (também com `editMode: 'cell'`). */
+  addRow?: boolean;
+  /** Identificador da linha incluída no modo local, quando não há `respondWith`; sem ele a grade cria um temporário. */
+  createRowId?: () => string;
+  /**
+   * Visões salvas (botão "Visões"): `storageKey` guarda no navegador, `list` + `onChange` deixam o
+   * app guardar. Desligado por padrão: filtro e busca podem conter dado pessoal (LGPD); `include`
+   * deixa partes de fora.
+   */
+  views?: ViewsConfig;
   /** Guarda larguras, ordem e visibilidade no `localStorage` com esta chave. */
   preferencesKey?: string;
   texts?: Partial<DataGridTexts>;
@@ -303,6 +436,55 @@ export interface DataGridEditDetail {
   value: unknown;
   previous: unknown;
   row: DataGridRow;
+  /**
+   * Gravação assíncrona: a célula fica travada até a promessa terminar. Resolver grava (um objeto
+   * devolvido é mesclado na linha); rejeitar mantém a edição, com `error.errors` por campo.
+   */
+  respondWith(promise: Promise<unknown>): void;
+}
+
+/** `eds:datagrid-row-edit` (cancelável): gravação da edição por linha. */
+export interface DataGridRowEditDetail {
+  rowId: string;
+  /** Só as colunas alteradas. */
+  values: Record<string, unknown>;
+  previous: Record<string, unknown>;
+  row: DataGridRow;
+  respondWith(promise: Promise<unknown>): void;
+}
+
+/** `eds:datagrid-row-add` (cancelável): a linha nova foi confirmada. */
+export interface DataGridRowAddDetail {
+  /** Valores iniciais com o que foi digitado por cima. */
+  values: DataGridRow;
+  /**
+   * Gravação assíncrona (resolver inclui; um objeto devolvido é mesclado e precisa trazer o id;
+   * rejeitar mantém a linha aberta, com `error.errors` por campo).
+   */
+  respondWith(promise: Promise<unknown>): void;
+}
+
+/** `eds:datagrid-view-change`: a visão atual ou a lista mudou. */
+export type DataGridViewChangeDetail = ViewChangeDetail;
+
+/** `eds:datagrid-bulk-action` (cancelável): a grade não executa nem confirma nada. */
+export interface DataGridBulkActionDetail {
+  /** `id` da ação. */
+  action: string;
+  selection: DataGridSelection;
+  /** Linhas marcadas e carregadas (local: todas as marcadas). */
+  rows: DataGridRow[];
+  /** Resolver com `false` = desistiu (destrava, mantém a seleção, sem fala); rejeitar = erro na barra. */
+  respondWith(promise: Promise<unknown>): void;
+}
+
+/** `eds:datagrid-select-change`. */
+export interface DataGridSelectChangeDetail {
+  /** Ids marcados um a um; `[]` em `scope: 'all'`. */
+  selected: string[];
+  count: number;
+  total: number;
+  selection: DataGridSelection;
 }
 
 /** `eds:datagrid-group`: o agrupamento mudou. */
@@ -341,8 +523,31 @@ export interface DataGrid {
   setGroupBy(keys: string[]): void;
   expandAll(): void;
   collapseAll(): void;
+  /** Ids marcados um a um; `[]` quando a seleção é "todos os resultados" (use `getSelectionState`). */
   getSelection(): string[];
+  /** Marca estas linhas (sempre `scope: 'ids'`). */
   setSelection(ids: readonly string[]): void;
+  getSelectionState(): DataGridSelection;
+  /** Desmarca tudo, sem emitir evento. */
+  clearSelection(): void;
+  /** Marca todos os resultados da consulta (remoto com total conhecido e `selectAllResults` ligado). */
+  selectAllResults(): void;
+  /** Troca as ações da barra de lote. */
+  setBulkActions(actions: DataGridBulkAction[]): void;
+  /** Abre a linha nova (`false` se não há coluna editável na inclusão ou a grade está ocupada). */
+  startAddRow(values?: Record<string, unknown>): boolean;
+  /** Presets e visões da pessoa (vazio sem `views`). */
+  getViews(): SavedView[];
+  /** Nome da visão aplicada (`null` = padrão). */
+  getCurrentView(): string | null;
+  /** Aplica a visão (`null` volta ao padrão). `false` se não existe. */
+  applyView(name: string | null): boolean;
+  /** Guarda o estado atual com este nome e passa a ser a visão atual. */
+  saveView(name: string): boolean;
+  renameView(from: string, to: string): boolean;
+  removeView(name: string): boolean;
+  /** Troca a lista da pessoa (modo controlado), sem chamar `onChange`. */
+  setViews(list: readonly SavedView[]): void;
   getState(): DataGridState;
   /** Rola até a linha (posição na vista atual, base 0). */
   scrollToRow(index: number): void;

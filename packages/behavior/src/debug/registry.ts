@@ -405,9 +405,8 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
   spec('cropper-shape', 'cropper', 'Formato do quadro de corte.', { values: ['rect', 'circle'] }),
   spec('cropper-format', 'cropper', 'Tipo MIME do arquivo final (padrão image/webp).'),
   spec('cropper-quality', 'cropper', 'Qualidade do arquivo final, de 0 a 1.', { number: true }),
-  spec('cropper-preview', 'cropper', 'Seletor da <img> que mostra o resultado.', {
+  spec('cropper-preview', 'cropper', 'Seletor da <img> da prévia, ou de quem a contém.', {
     ref: 'selector',
-    refTag: 'img',
   }),
   spec('cropper-action', 'cropper', 'Botão do cortador (apply, cancel, zoom...).', {
     internal: true,
@@ -477,6 +476,38 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
   spec('filter-value', 'filter-bar', 'Valor do filtro removido pelo chip.', { internal: true }),
   spec('gallery', 'gallery', 'Galeria de imagens com visualizador.'),
   spec('caption', 'gallery', 'Legenda da imagem na galeria.'),
+  spec('gallery-limit', 'gallery', 'Quantas miniaturas mostrar; a última leva "+N" e abre nela.', {
+    number: true,
+  }),
+  spec('gallery-thumbs', 'gallery', 'Tira de miniaturas no visualizador.', { boolean: true }),
+  spec('gallery-download', 'gallery', 'Botão "Baixar imagem" no visualizador.', { boolean: true }),
+  spec('gallery-more', 'gallery', 'Marca o "+N" criado pelo limite da galeria.', {
+    internal: true,
+  }),
+  spec('image-zoom', 'image', 'No link .eds-image: abre a imagem ampliada no visualizador.', {
+    boolean: true,
+  }),
+  spec('carousel', 'carousel', 'Carrossel de itens com rolagem e controles.'),
+  spec('carousel-loop', 'carousel', 'Da última volta à primeira.', { boolean: true }),
+  spec(
+    'carousel-autoplay',
+    'carousel',
+    'Avanço automático em ms (mínimo 5000); desligado por padrão.',
+    {
+      number: true,
+    },
+  ),
+  spec(
+    'carousel-indicators',
+    'carousel',
+    'Indicadores: pontos (até 8 páginas), contagem ou nenhum.',
+    {
+      values: ['dots', 'count', 'none'],
+    },
+  ),
+  spec('image-compare', 'image-compare', 'Comparação antes e depois com controle deslizante.'),
+  spec('before', 'image-compare', 'Rótulo do lado "antes" (texto no canto).'),
+  spec('after', 'image-compare', 'Rótulo do lado "depois" (texto no canto).'),
 
   // ---- Tabela ------------------------------------------------------------------------------
   spec('select-all', 'table', 'Caixa que marca todas as linhas da tabela.'),
@@ -581,6 +612,22 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
     },
   ),
   spec(
+    'table-views',
+    'table',
+    'Liga as visões salvas da tabela; o valor é a chave no localStorage (desligadas sem ela).',
+  ),
+  spec('views-for', 'table', 'Botão do painel de visões; o valor é o id da tabela.', {
+    ref: 'id',
+    refTag: 'table',
+  }),
+  spec(
+    'views-include',
+    'table, datagrid',
+    'Partes que a visão guarda: search, filters, sort, group e/ou columns.',
+  ),
+  spec('views-initial', 'table, datagrid', 'Nome da visão aplicada ao iniciar.'),
+  spec('views-presets', 'table', 'JSON das visões fixas dentro do painel de visões.'),
+  spec(
     'table-prefs',
     'table',
     'Guarda as preferências da tabela; o valor é a chave no localStorage.',
@@ -669,7 +716,22 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
 
   // ---- Gráficos e DataGrid ---------------------------------------------------------------------
   spec('chart', 'charts', 'Gráfico SVG; o valor é o tipo.', {
-    values: ['bar', 'line', 'area', 'donut', 'sparkline'],
+    values: [
+      'bar',
+      'line',
+      'area',
+      'donut',
+      'sparkline',
+      'pie',
+      'combo',
+      'scatter',
+      'radar',
+      'gauge',
+      'funnel',
+      'waterfall',
+      'heatmap',
+      'treemap',
+    ],
   }),
   spec('chart-data', 'charts', 'Marca o <script type="application/json"> com os dados.'),
   spec('chart-title', 'charts', 'Título do gráfico.', { dynamic: true }),
@@ -682,7 +744,10 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
     dynamic: true,
     values: ['vertical', 'horizontal'],
   }),
-  spec('chart-stacked', 'charts', 'Séries empilhadas.', { dynamic: true, boolean: true }),
+  spec('chart-stacked', 'charts', 'Séries empilhadas; percent empilha até 100%.', {
+    dynamic: true,
+    values: ['', 'true', 'false', 'percent'],
+  }),
   spec('chart-locale', 'charts', 'Idioma dos números e datas (ex.: pt-BR).', { dynamic: true }),
   spec('chart-category', 'charts', 'Formato das categorias.', {
     dynamic: true,
@@ -704,11 +769,50 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
   }),
   spec('chart-min', 'charts', 'Valor mínimo do eixo.', { dynamic: true, number: true }),
   spec('chart-max', 'charts', 'Valor máximo do eixo.', { dynamic: true, number: true }),
+  spec('chart-target', 'charts', 'Gauge: meta, no mesmo eixo do valor.', {
+    dynamic: true,
+    number: true,
+  }),
+  spec('chart-x-label', 'charts', 'Dispersão: nome do eixo x.', { dynamic: true }),
+  spec('chart-y-label', 'charts', 'Dispersão: nome do eixo y.', { dynamic: true }),
+  spec('chart-x-currency', 'charts', 'Dispersão: moeda do eixo x (ex.: BRL).', { dynamic: true }),
+  spec('chart-x-unit', 'charts', 'Dispersão: unidade do eixo x.', { dynamic: true }),
+  spec('chart-x-decimals', 'charts', 'Dispersão: casas decimais do eixo x.', {
+    dynamic: true,
+    number: true,
+  }),
+  spec('chart-x-percent', 'charts', 'Dispersão: eixo x em porcentagem.', {
+    dynamic: true,
+    boolean: true,
+  }),
+  spec('chart-selectable', 'charts', 'Clique, Enter ou Espaço numa marca emite eds:chart-select.', {
+    dynamic: true,
+    boolean: true,
+  }),
+  spec('kind', 'charts', 'No th da tabela de um combo: como a série é desenhada.', {
+    values: ['bar', 'line'],
+  }),
+  spec('total', 'charts', 'No tr da tabela de uma cascata: a linha é saldo, não variação.', {
+    boolean: true,
+  }),
   spec('datagrid', 'datagrid', 'DataGrid (grade de dados virtualizada).'),
   spec('datagrid-ready', 'datagrid', 'Marca o DataGrid já ligado.', { internal: true }),
   spec('page-size', 'datagrid', 'Linhas por página.', { number: true }),
   spec('selectable', 'datagrid', 'Coluna de seleção de linhas.', { boolean: true }),
   spec('toolbar', 'datagrid', 'Barra de ferramentas (ligada por padrão).', { boolean: true }),
+  spec('add-row', 'datagrid', 'Botão "Nova linha" e inclusão pela própria grade.', {
+    boolean: true,
+  }),
+  spec('row-height', 'datagrid', 'Altura das linhas: auto deixa a linha crescer com o conteúdo.', {
+    values: ['auto'],
+  }),
+  spec(
+    'virtual-columns',
+    'datagrid',
+    'Desenha só as colunas da janela horizontal (liga sozinha acima de 30 colunas).',
+    { boolean: true },
+  ),
+  spec('views', 'datagrid', 'Visões salvas do DataGrid; o valor é a chave no localStorage.'),
   spec('preferences', 'datagrid', 'Chave do localStorage das preferências das colunas.'),
   spec('group-by', 'datagrid', 'Colunas de agrupamento (até 3), separadas por vírgula.'),
   spec('groups-collapsed', 'datagrid', 'Começa com os grupos fechados.', { boolean: true }),
@@ -724,6 +828,20 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
   spec('filter-chips', 'datagrid', 'Chips dos filtros ativos (ligados por padrão).', {
     boolean: true,
   }),
+  spec(
+    'edit-mode',
+    'datagrid',
+    'Edição: cell (uma célula por vez, padrão) ou row (a linha toda).',
+    {
+      values: ['cell', 'row'],
+    },
+  ),
+  spec(
+    'select-all-results',
+    'datagrid',
+    'Oferece "Selecionar todos os N" (remoto com total; ligado se houver ações em lote).',
+    { boolean: true },
+  ),
 ];
 
 /** Índice por nome. */

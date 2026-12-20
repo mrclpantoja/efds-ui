@@ -3,10 +3,18 @@ import type { ExportFormat, ExportOptions } from '@efds-ui/behavior/export';
 import { createDataGrid } from '../grid';
 import type {
   DataGrid as DataGridInstance,
+  DataGridBulkAction,
+  DataGridBulkActionDetail,
   DataGridColumn,
   DataGridCopyDetail,
   DataGridEditDetail,
   DataGridRow,
+  DataGridRowAddDetail,
+  DataGridRowEditDetail,
+  DataGridSelection,
+  DataGridViewChangeDetail,
+  ViewsConfig,
+  DataGridSelectChangeDetail,
   DataGridSource,
   DataGridTexts,
   FilterValue,
@@ -37,7 +45,9 @@ export interface DataGridProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onC
   toolbar?: boolean;
   exportFormats?: ExportFormat[];
   exportOptions?: ExportOptions;
-  rowHeight?: number;
+  rowHeight?: number | 'auto';
+  /** Desenha só as colunas visíveis na janela horizontal; padrão: automático acima de 30 colunas. */
+  virtualColumns?: boolean;
   overscan?: number;
   locale?: string;
   currency?: string;
@@ -65,8 +75,42 @@ export interface DataGridProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onC
   /** Ids das linhas selecionadas (controlado). */
   selectedIds?: readonly string[];
   onSelectedIdsChange?: (ids: string[]) => void;
-  /** Edição confirmada; devolver `false` recusa a gravação (a linha volta ao valor anterior). */
-  onCellEdit?: (detail: DataGridEditDetail) => void | boolean;
+  /** Seleção (`ids` ou "todos os resultados"); `selectedIds` só controla o escopo `ids`. */
+  onSelectionChange?: (selection: DataGridSelection) => void;
+  /** Ações da barra de lote (aparece com a seleção). */
+  bulkActions?: DataGridBulkAction[];
+  /** "Selecionar todas as {total}" (remoto com total conhecido); padrão: ligado se houver `bulkActions`. */
+  selectAllResults?: boolean;
+  /**
+   * Ação em lote. `false` síncrono cancela; uma Promise vira o `respondWith` (a barra espera;
+   * resolver com `false` = desistiu, rejeitar mostra o erro). A grade não confirma nada.
+   */
+  onBulkAction?: (detail: DataGridBulkActionDetail) => void | boolean | Promise<unknown>;
+  /** `row`: edita todas as colunas editáveis da linha e grava junto (Enter/F2 abre, Enter grava, Esc cancela). */
+  editMode?: 'cell' | 'row';
+  /** Validação da linha, depois do `validate` de cada coluna: `{ coluna: mensagem }` ou vazio. Não recria a grade. */
+  validateRow?: (
+    values: DataGridRow,
+    row: DataGridRow | null,
+  ) => Record<string, string> | null | undefined;
+  /** Botão "Nova linha": abre a linha nova fixa no topo (colunas `editable` ou `editableOnAdd`; `validateRow` recebe `null` como linha original). */
+  addRow?: boolean;
+  /** Identificador da linha incluída quando não há Promise (modo local). */
+  createRowId?: () => string;
+  /** Inclusão confirmada. `false` mantém a linha aberta; uma Promise espera o servidor (rejeitar mostra `error.errors` por campo). */
+  onRowAdd?: (detail: DataGridRowAddDetail) => void | boolean | Promise<unknown>;
+  /**
+   * Visões salvas: `storageKey` guarda no navegador (filtros e busca podem ter dado pessoal; use
+   * `include` para deixá-los de fora), `list` + `onChange` deixam o app guardar. `list` é
+   * sincronizada a cada mudança (modo controlado); `presets`, `include` e `initial` valem na criação.
+   */
+  views?: ViewsConfig;
+  /** A visão atual ou a lista mudou. */
+  onViewChange?: (detail: DataGridViewChangeDetail) => void;
+  /** Gravação da linha. `false` mantém a edição; uma Promise espera o servidor (rejeitar mostra `error.errors` por campo). */
+  onRowEdit?: (detail: DataGridRowEditDetail) => void | boolean | Promise<unknown>;
+  /** Edição de célula confirmada; `false` recusa; uma Promise espera o servidor. */
+  onCellEdit?: (detail: DataGridEditDetail) => void | boolean | Promise<unknown>;
   /** Antes de copiar; devolver `false` cancela. Reescrever `detail.text` altera o que vai à área de transferência. */
   onBeforeCopy?: (detail: DataGridCopyDetail) => void | boolean;
   onColumnChange?: (detail: { action: string; key: string; [extra: string]: unknown }) => void;
@@ -75,6 +119,18 @@ export interface DataGridProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onC
 }
 
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** `false` síncrono cancela o evento; uma Promise vira o `respondWith` (valor não objeto é ignorado pela grade). */
+function settleResult(
+  result: unknown,
+  event: Event,
+  respond: (promise: Promise<unknown>) => void,
+): void {
+  if (result === false) event.preventDefault();
+  else if (result !== null && typeof result === 'object' && 'then' in result) {
+    respond(Promise.resolve(result));
+  }
+}
 
 /**
  * Grade de dados com virtualização de linhas e o padrão APG Grid. Não tem visual próprio: o
@@ -96,6 +152,7 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     exportFormats,
     exportOptions,
     rowHeight,
+    virtualColumns,
     overscan,
     locale,
     currency,
@@ -114,6 +171,18 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     onFiltersChange,
     selectedIds,
     onSelectedIdsChange,
+    onSelectionChange,
+    bulkActions,
+    selectAllResults,
+    onBulkAction,
+    editMode,
+    validateRow,
+    addRow,
+    createRowId,
+    onRowAdd,
+    views,
+    onViewChange,
+    onRowEdit,
     onCellEdit,
     onBeforeCopy,
     onColumnChange,
@@ -138,11 +207,20 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     exportOptions,
     rowId,
     rowLabel,
+    bulkActions,
+    validateRow,
+    createRowId,
+    views,
     handlers: {
       onSortChange,
       onFiltersChange,
       onGroupByChange,
       onSelectedIdsChange,
+      onSelectionChange,
+      onBulkAction,
+      onRowAdd,
+      onViewChange,
+      onRowEdit,
       onCellEdit,
       onBeforeCopy,
       onColumnChange,
@@ -162,11 +240,20 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     exportOptions,
     rowId,
     rowLabel,
+    bulkActions,
+    validateRow,
+    createRowId,
+    views,
     handlers: {
       onSortChange,
       onFiltersChange,
       onGroupByChange,
       onSelectedIdsChange,
+      onSelectionChange,
+      onBulkAction,
+      onRowAdd,
+      onViewChange,
+      onRowEdit,
       onCellEdit,
       onBeforeCopy,
       onColumnChange,
@@ -176,6 +263,8 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
   };
 
   useImperativeHandle(ref, () => grid.current as DataGridHandle, []);
+  const viewsEnabled = views !== undefined;
+  const viewsKey = views?.storageKey;
 
   // Criação: só as props estruturais recriam a grade.
   useEffect(() => {
@@ -197,6 +286,7 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
       exportFormats: now.exportFormats,
       exportOptions: now.exportOptions,
       rowHeight,
+      virtualColumns,
       overscan,
       locale,
       currency,
@@ -208,6 +298,24 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
       totals,
       exportTotals,
       filterChips,
+      bulkActions: now.bulkActions,
+      selectAllResults,
+      editMode,
+      addRow,
+      createRowId: now.createRowId
+        ? () => (latest.current.createRowId as () => string)()
+        : undefined,
+      // Estável: trocar a identidade da função a cada render não recria a grade.
+      validateRow: (values, row) => latest.current.validateRow?.(values, row),
+      views: viewsEnabled
+        ? {
+            ...now.views,
+            // O app é o dono da lista quando há `onChange`; as funções são estáveis.
+            onChange: now.views?.onChange
+              ? (list, detail) => latest.current.views?.onChange?.(list, detail)
+              : undefined,
+          }
+        : undefined,
     });
     grid.current = instance;
     if (now.sort) instance.setSort(now.sort);
@@ -233,14 +341,42 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
       ],
       [
         'eds:datagrid-select-change',
-        (e) =>
-          latest.current.handlers.onSelectedIdsChange?.(detail<{ selected: string[] }>(e).selected),
+        (e) => {
+          const d = detail<DataGridSelectChangeDetail>(e);
+          latest.current.handlers.onSelectedIdsChange?.(d.selected);
+          latest.current.handlers.onSelectionChange?.(d.selection);
+        },
+      ],
+      [
+        'eds:datagrid-bulk-action',
+        (e) => {
+          const d = detail<DataGridBulkActionDetail>(e);
+          settleResult(latest.current.handlers.onBulkAction?.(d), e, d.respondWith);
+        },
+      ],
+      [
+        'eds:datagrid-row-add',
+        (e) => {
+          const d = detail<DataGridRowAddDetail>(e);
+          settleResult(latest.current.handlers.onRowAdd?.(d), e, d.respondWith);
+        },
+      ],
+      [
+        'eds:datagrid-view-change',
+        (e) => latest.current.handlers.onViewChange?.(detail<DataGridViewChangeDetail>(e)),
+      ],
+      [
+        'eds:datagrid-row-edit',
+        (e) => {
+          const d = detail<DataGridRowEditDetail>(e);
+          settleResult(latest.current.handlers.onRowEdit?.(d), e, d.respondWith);
+        },
       ],
       [
         'eds:datagrid-edit',
         (e) => {
-          const result = latest.current.handlers.onCellEdit?.(detail<DataGridEditDetail>(e));
-          if (result === false) e.preventDefault();
+          const d = detail<DataGridEditDetail>(e);
+          settleResult(latest.current.handlers.onCellEdit?.(d), e, d.respondWith);
         },
       ],
       [
@@ -281,6 +417,7 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     position,
     toolbar,
     rowHeight,
+    virtualColumns,
     overscan,
     locale,
     currency,
@@ -290,7 +427,38 @@ export const DataGrid = forwardRef<DataGridHandle | null, DataGridProps>(functio
     totals,
     exportTotals,
     filterChips,
+    selectAllResults,
+    editMode,
+    addRow,
+    viewsEnabled,
+    viewsKey,
   ]);
+
+  // Visões em modo controlado: a lista do app vence a da grade.
+  const viewsList = views?.list;
+  useEffect(() => {
+    const current = grid.current;
+    if (!current || !viewsList) return;
+    const own = current.getViews().filter((v) => !v.preset);
+    const next = viewsList.map((v) => ({ name: v.name, state: v.state }));
+    if (
+      !sameJson(
+        own.map((v) => ({ name: v.name, state: v.state })),
+        next,
+      )
+    ) {
+      current.setViews(viewsList);
+    }
+  }, [viewsList]);
+
+  // Ações do lote: só troca quando o conteúdo muda (a identidade do array pode mudar a cada render).
+  const appliedBulk = useRef(JSON.stringify(bulkActions ?? []));
+  useEffect(() => {
+    const json = JSON.stringify(bulkActions ?? []);
+    if (json === appliedBulk.current) return;
+    appliedBulk.current = json;
+    grid.current?.setBulkActions(bulkActions ?? []);
+  }, [bulkActions]);
 
   // Sincronização das props de dados, na ordem: colunas, linhas, estado controlado.
   const firstColumns = useRef(true);

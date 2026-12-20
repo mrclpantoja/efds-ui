@@ -788,9 +788,11 @@ export default function GuiaBootstrap() {
             densidade).
           </li>
           <li>
-            <strong>Componentes sem correspondente no efDS.ui:</strong> Carousel, ScrollSpy, List
-            group, Jumbotron e Floating labels. A{' '}
-            <a href={toHref('/componentes/gallery')}>Galeria</a> com Lightbox não é um carrossel.
+            <strong>Componentes sem correspondente no efDS.ui:</strong> ScrollSpy, List group,
+            Jumbotron e Floating labels. O <code>Carousel</code> do Bootstrap corresponde ao{' '}
+            <a href={toHref('/componentes/carousel')}>Carrossel</a> (rolagem por encaixe, sem efeito
+            de transição); a <a href={toHref('/componentes/gallery')}>Galeria</a> com visualizador é
+            outra coisa.
           </li>
           <li>
             <strong>Sass:</strong> mixins, mapas e funções. A personalização é por variáveis CSS e

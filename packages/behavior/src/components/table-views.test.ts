@@ -134,6 +134,21 @@ describe('visões da Table avançada', () => {
     expect(button().textContent).toBe('Visão: Beta (alterada)');
   });
 
+  it('filtrar não recria o texto do botão (no Safari o clique em andamento se perderia)', async () => {
+    build();
+    await start();
+    const text = button().firstChild;
+    search('a');
+    tableController(T())?.setState({ filters: { situacao: 'Pago' } });
+    await flush();
+    expect(button().firstChild).toBe(text);
+    saveAs('Pagos');
+    search('b');
+    await flush();
+    expect(button().textContent).toBe('Visão: Pagos (alterada)');
+    expect(button().firstChild).toBe(text);
+  });
+
   it('recusa nome vazio, repetido e longo, com erro visível', async () => {
     build();
     await start();

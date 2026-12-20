@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { abrirExemplo, camadas } from '../support/docs.ts';
+import { abrir, abrirExemplo, camadas } from '../support/docs.ts';
 
 /**
  * DataGrid grande: altura de linha variável e colunas virtuais (docs/architecture/datagrid.md,
@@ -13,15 +13,19 @@ for (const camada of camadas) {
     test('as linhas têm alturas diferentes e as posições acompanham a medida', async ({ page }) => {
       const bloco = await abrirExemplo(page, ROTA, 'Altura de linha variável', camada);
       await expect(bloco.locator('.eds-datagrid[data-row-height="auto"]')).toBeVisible();
-      const alturas = await bloco
-        .locator('.eds-datagrid-body > .eds-datagrid-row')
-        .evaluateAll((linhas) => linhas.map((l) => Math.round(l.getBoundingClientRect().height)));
+      // Sem `evaluateAll`: o Firefox do Playwright derruba a aba ("Page crashed").
+      await expect(bloco.locator('.eds-datagrid-body > .eds-datagrid-row').nth(1)).toBeAttached();
+      const alturas = await bloco.evaluate((el) =>
+        [...el.querySelectorAll('.eds-datagrid-body > .eds-datagrid-row')].map((l) =>
+          Math.round(l.getBoundingClientRect().height),
+        ),
+      );
       expect(new Set(alturas).size).toBeGreaterThan(1);
       // Uma linha começa onde a anterior termina.
-      const colados = await bloco
-        .locator('.eds-datagrid-body > .eds-datagrid-row')
-        .evaluateAll((linhas) =>
-          linhas.slice(0, 6).every((linha, i, todas) => {
+      const colados = await bloco.evaluate((el) =>
+        [...el.querySelectorAll('.eds-datagrid-body > .eds-datagrid-row')]
+          .slice(0, 6)
+          .every((linha, i, todas) => {
             if (i === 0) return true;
             const anterior = todas[i - 1] as HTMLElement;
             return (
@@ -30,7 +34,7 @@ for (const camada of camadas) {
               ) <= 1
             );
           }),
-        );
+      );
       expect(colados).toBe(true);
     });
 
@@ -87,11 +91,12 @@ test.describe('DataGrid, colunas virtuais (react)', () => {
     const celulas = bloco.locator('.eds-datagrid-body [data-index="0"] [role="gridcell"]');
     const total = await celulas.count();
     expect(total).toBeLessThan(120);
-    const confere = await celulas.evaluateAll((lista) =>
-      lista.every(
-        (c) =>
-          c.getAttribute('aria-colindex') === String(Number((c as HTMLElement).dataset.col) + 1),
-      ),
+    const confere = await bloco.evaluate((el) =>
+      [
+        ...el.querySelectorAll<HTMLElement>(
+          '.eds-datagrid-body [data-index="0"] [role="gridcell"]',
+        ),
+      ].every((c) => c.getAttribute('aria-colindex') === String(Number(c.dataset.col) + 1)),
     );
     expect(confere).toBe(true);
   });
@@ -133,7 +138,7 @@ test.describe('DataGrid, colunas virtuais (react)', () => {
 
 test('End e Home rolam a grade até a coluna, mesmo sem colunas virtuais', async ({ page }) => {
   await page.setViewportSize({ width: 500, height: 800 });
-  await page.goto(ROTA);
+  await abrir(page, ROTA);
   const grade = page.locator('.eds-datagrid:not([data-virtual-cols])').first();
   await grade.locator('.eds-datagrid-body [role="gridcell"]').first().focus();
   const visivel = () =>

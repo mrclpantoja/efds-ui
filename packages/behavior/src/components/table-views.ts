@@ -165,14 +165,25 @@ export const tableViewsBehavior: Behavior = {
       }
     };
 
+    /**
+     * Troca o rótulo sem recriar o nó de texto: o filtro chama isto enquanto a pessoa clica, e o Safari
+     * descarta o clique quando o nó apertado sai do DOM antes de soltar.
+     */
+    const setLabel = (text: string): void => {
+      if (button.textContent === text) return;
+      const only = button.childNodes.length === 1 ? button.firstChild : null;
+      if (only?.nodeType === Node.TEXT_NODE) only.nodeValue = text;
+      else button.textContent = text;
+    };
+
     const syncButton = (): void => {
       const name = model.current();
       if (!name) {
-        button.textContent = originalLabel;
+        setLabel(originalLabel);
         return;
       }
       const label = format(m().tableViewCurrent, { name });
-      button.textContent = modified() ? format(m().tableViewModified, { name: label }) : label;
+      setLabel(modified() ? format(m().tableViewModified, { name: label }) : label);
       refreshOpenList();
     };
 

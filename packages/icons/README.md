@@ -15,7 +15,7 @@
 | **`@efds-ui/icons`** (este)                                            | Ícones SVG para React                              |
 | [`@efds-ui/editor`](https://www.npmjs.com/package/@efds-ui/editor)     | Editor de conteúdo (HTML e React)                  |
 
-O pacote só depende do `react` (peer, 18 ou 19). Não depende de `@efds-ui/core` nem de `@efds-ui/react`. Quem usa só HTML copia o SVG pelo catálogo da documentação.
+O pacote só depende do `react` (peer, 18 ou 19). Não depende de `@efds-ui/core` nem de `@efds-ui/react`. Quem usa só HTML copia o SVG pelo catálogo da documentação ou usa o arquivo único `dist/sprite.svg`.
 
 ## Instalação
 
@@ -33,7 +33,17 @@ import { SearchIcon } from '@efds-ui/icons';
 <SearchIcon title="Buscar" />;
 ```
 
-Exports nomeados: só os ícones importados entram no bundle (`sideEffects: false`).
+São 125 ícones: ações, sistema, situação, arquivos, comunicação, financeiro, dados e setor público. Exports nomeados: só os ícones importados entram no bundle (`sideEffects: false`).
+
+## Só com HTML
+
+Copie `node_modules/@efds-ui/icons/dist/sprite.svg` para os arquivos estáticos do sistema (mesmo domínio da página) e chame pelo nome em minúsculas, com hífen e sem "Icon":
+
+```html
+<svg width="1em" height="1em" aria-hidden="true" focusable="false">
+  <use href="/efds/sprite.svg#print"></use>
+</svg>
+```
 
 ## Acessibilidade e testes
 

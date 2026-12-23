@@ -37,6 +37,7 @@ const REQUIRED: Record<string, string[]> = {
   editor: ['dist/eds-editor.js', 'dist/allowed-html.json'],
   charts: ['dist/eds-charts.js'],
   datagrid: ['dist/eds-datagrid.js'],
+  icons: ['dist/sprite.svg'],
 };
 /** Versão esperada: a do core (todos os pacotes sobem juntos). */
 const EXPECTED_VERSION = (

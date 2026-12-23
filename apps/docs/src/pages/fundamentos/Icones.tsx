@@ -9,6 +9,7 @@ import { Section } from '../../components/Section';
 import Uso from '../../examples/icones/uso';
 import usoHtml from '../../examples/icones/uso.html?raw';
 import usoSource from '../../examples/icones/uso.tsx?raw';
+import { iconTerms } from './icones-termos';
 
 /** Todos os ícones exportados pelo pacote, em ordem alfabética. */
 const all = Object.entries(icons)
@@ -28,6 +29,13 @@ const importacao = `import { SearchIcon, PlusIcon } from '@efds-ui/icons';
 
 <SearchIcon />                         // decorativo: aria-hidden
 <SearchIcon title="Buscar" />          // com nome: role="img" + <title>`;
+
+const sprite = `<button class="eds-button eds-button-secondary" type="button">
+  <svg width="1em" height="1em" aria-hidden="true" focusable="false">
+    <use href="/efds/sprite.svg#print"></use>
+  </svg>
+  Imprimir
+</button>`;
 
 /** SVG pronto para HTML puro: só os atributos de desenho, decorativo por padrão. */
 function svgForHtml(svg: SVGSVGElement): string {
@@ -79,8 +87,14 @@ export default function Icones() {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const shown = useMemo(() => {
-    const q = normalize(query.trim());
-    return q ? all.filter(([name]) => normalize(name.replace(/Icon$/, '')).includes(q)) : all;
+    // Cada palavra digitada precisa aparecer no nome ou nos termos em português.
+    const words = normalize(query).split(/\s+/).filter(Boolean);
+    return all.filter(([name]) => {
+      const text = normalize(
+        `${name.replace(/Icon$/, '')} ${iconTerms[name as keyof typeof iconTerms]}`,
+      );
+      return words.every((word) => text.includes(word));
+    });
   }, [query]);
 
   const copy = async (text: string, what: string) => {
@@ -112,7 +126,10 @@ export default function Icones() {
       </p>
 
       <Section title="Catálogo">
-        <Field label="Buscar ícone" helper="Digite parte do nome, em inglês (ex.: arrow, user).">
+        <Field
+          label="Buscar ícone"
+          helper="Em português ou pelo nome em inglês (ex.: imprimir, contas a pagar, arrow)."
+        >
           <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
         </Field>
         <p className="eds-visually-hidden" role="status">
@@ -130,7 +147,7 @@ export default function Icones() {
             ))}
           </ul>
         ) : (
-          <p>Nenhum ícone com esse nome.</p>
+          <p>Nenhum ícone com esse termo.</p>
         )}
         <p className="docs-muted">
           “React” copia a linha de importação; “SVG” copia o desenho pronto para HTML puro.
@@ -154,7 +171,21 @@ export default function Icones() {
         <CodeBlock code={importacao} label="Importação dos ícones" />
         <p>
           Cada ícone é um export nomeado: o bundler leva só os que você importar. Em HTML puro não
-          há pacote a instalar: copie o SVG pelo botão do catálogo.
+          há pacote a instalar: copie o SVG pelo botão do catálogo ou use o arquivo único, abaixo.
+        </p>
+      </Section>
+
+      <Section title="Arquivo único para HTML">
+        <p>
+          <code>@efds-ui/icons/dist/sprite.svg</code> traz todos os ícones num arquivo só. Copie-o
+          para os arquivos estáticos do seu sistema e chame cada um pelo nome em minúsculas, com
+          hífen e sem “Icon” (<code>ChevronDownIcon</code> vira <code>chevron-down</code>).
+        </p>
+        <CodeBlock code={sprite} label="Ícone do arquivo único em HTML" />
+        <p>
+          O arquivo precisa estar no mesmo domínio da página: os navegadores recusam{' '}
+          <code>&lt;use&gt;</code> apontando para outra origem, então o endereço de CDN não serve
+          aqui.
         </p>
       </Section>
 

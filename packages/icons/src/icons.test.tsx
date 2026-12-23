@@ -6,8 +6,13 @@ import * as icons from './index';
 const all = Object.entries(icons).filter(([name]) => name.endsWith('Icon'));
 
 describe('@efds-ui/icons', () => {
-  it('exporta o conjunto mínimo', () => {
-    expect(all.length).toBe(26);
+  it('exporta o conjunto inteiro, sem desenho repetido', () => {
+    expect(all.length).toBe(125);
+    const drawings = all.map(([, Icon]) => {
+      const { container } = render(<Icon />);
+      return container.querySelector('path')!.getAttribute('d');
+    });
+    expect(new Set(drawings).size).toBe(all.length);
   });
 
   it('por padrão é decorativo, 1em e currentColor', () => {

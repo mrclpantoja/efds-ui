@@ -18,6 +18,8 @@ Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `
 - **Editor: "Abrir em nova aba"** no diálogo de link (grava `target="_blank"` e `rel="noopener noreferrer"`).
 - **Editor Completo: coluna de cabeçalho**, no menu Tabela. O cabeçalho da linha sai com `scope="row"`; **libere esse valor no filtro do servidor** (`allowed-html.json` já traz).
 - **Editor Completo: envio de imagem**. O diálogo mostra o motivo da recusa que o servidor mandar (`{ "error": "…" }`, e nas respostas 4xx também `errors`, `detail` e `message`), sempre como texto puro. O token de `<meta name="csrf-token">` vai sozinho para a mesma origem, e `data-eds-editor-upload-headers` acrescenta cabeçalhos. No envio próprio, `ImageUploadError` leva o motivo até a pessoa.
+- **Ícones: 99 novos** (de 26 para 125): ações e controles, sistema e acesso, situação, arquivos, comunicação, financeiro e comércio, dados e setor público. Todos desenhados pelo projeto, no mesmo traço; o app só carrega os que importar.
+- **Ícones para HTML**: `@efds-ui/icons/sprite.svg` reúne todos num arquivo só, para usar com `<use>`. O catálogo da documentação passa a aceitar busca em português ("imprimir", "contas a pagar").
 - **Core**: `.eds-prose` estiliza os elementos novos.
 
 ### Corrigido

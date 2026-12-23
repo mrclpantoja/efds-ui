@@ -343,8 +343,10 @@ for (const camada of camadas) {
       await expect(tamanho.getByLabel('Linhas')).toBeFocused();
       await tamanho.getByLabel('Colunas').fill('4');
       await tamanho.getByRole('button', { name: 'Inserir' }).click();
-      await expect(area.locator('table').last().locator('th')).toHaveCount(4);
-      const celulas = area.locator('table').last().locator('th');
+      // A tabela nova pode ficar antes ou depois da que já existe: o Ctrl+End varia por navegador.
+      const nova = area.locator('table').filter({ hasNotText: 'Metas do trimestre' });
+      const celulas = nova.locator('th');
+      await expect(celulas).toHaveCount(4);
       await celulas.nth(0).click();
       await celulas.nth(1).click({ modifiers: ['Shift'] });
       await bloco.getByRole('button', { name: 'Tabela', exact: true }).click();

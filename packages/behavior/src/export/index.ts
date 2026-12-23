@@ -13,6 +13,7 @@ export type {
   ExportColumnType,
   ExportData,
   ExportFormat,
+  ExportMerge,
   ExportOptions,
 } from './types';
 

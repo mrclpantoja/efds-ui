@@ -9,6 +9,7 @@ import {
   type SortCriterion,
   type SortDirection,
 } from '../core/data';
+import { gridColumn } from '../core/table-grid';
 import {
   columnLabel,
   headerOf,
@@ -50,7 +51,7 @@ function sortMode(table: HTMLElement): SortMode {
 const sortLabel = (button: Element): string => columnLabel(button);
 
 const keyOf = (th: HTMLTableCellElement): string =>
-  th.getAttribute('data-eds-col') ?? String(th.cellIndex);
+  th.getAttribute('data-eds-col') ?? String(gridColumn(th));
 
 /** Cabeçalhos ordenáveis (têm `.eds-table-sort`). */
 const sortHeaders = (table: HTMLTableElement): HTMLTableCellElement[] =>
@@ -188,7 +189,7 @@ export const tableBehavior: Behavior = {
       if (!body || sort.length === 0) return;
       const rows = Array.from(body.rows).filter((row) => !row.querySelector('.eds-table-empty'));
       const index = new Map<string, number>();
-      for (const th of sortHeaders(table)) index.set(keyOf(th), th.cellIndex);
+      for (const th of sortHeaders(table)) index.set(keyOf(th), gridColumn(th));
       // Uma única inserção: as linhas vão para um fragmento e voltam de uma vez.
       const fragment = body.ownerDocument.createDocumentFragment();
       const ordered = sortByCriteria(
@@ -248,7 +249,7 @@ export const tableBehavior: Behavior = {
         reason = primary?.key === key ? 'toggle' : 'replace';
       }
       const detail = {
-        column: th.cellIndex,
+        column: gridColumn(th),
         label,
         direction: (next.find((c) => c.key === key) ?? { direction }).direction,
         th,

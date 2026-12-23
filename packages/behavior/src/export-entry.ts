@@ -9,6 +9,7 @@ export type {
   ExportColumnType,
   ExportData,
   ExportFormat,
+  ExportMerge,
   ExportOptions,
 } from './export';
 // Textos pt-BR do anúncio (os mesmos do `configure({ messages })` do behavior).
@@ -28,6 +29,8 @@ export {
   sortByCriteria,
   sortValues,
 } from './core/data';
+export { mergeRuns } from './core/merge';
+export type { MergeRun, MergeRunsInput } from './core/merge';
 export { describeColumnFilter } from './core/filter-text';
 export type { DescribeFilterOptions, FilterTextType } from './core/filter-text';
 export type {

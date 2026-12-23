@@ -1,5 +1,13 @@
 import { HELVETICA, HELVETICA_BOLD, winAnsiCode } from './afm';
-import { cellText, formatNow, msg, normalize, resolveLocale } from './model';
+import {
+  cellText,
+  formatNow,
+  msg,
+  normalize,
+  resolveLocale,
+  resolveMerges,
+  type ResolvedMerge,
+} from './model';
 import type { ExportData, ExportOptions } from './types';
 
 /**
@@ -125,6 +133,8 @@ interface Layout {
 
 interface RowLayout {
   lines: Codes[][];
+  /** Linhas de texto que a altura comporta. */
+  count: number;
   height: number;
 }
 
@@ -185,8 +195,21 @@ export function toPdf(data: ExportData, options: ExportOptions = {}): Uint8Array
   );
 
   const heads = columns.map((c) => paragraphs(c.label.replace(/\s+/g, ' '))[0] ?? []);
-  const texts = rows.map((row) =>
-    row.map((cell, c) => paragraphs(cellText(cell, columns[c]?.type ?? 'text', 'view', locale))),
+  const merges = resolveMerges(data);
+  /** Mescla que ocupa cada posição `linha:coluna`. */
+  const mergeAt = new Map<string, ResolvedMerge>();
+  for (const m of merges) {
+    for (let r = m.row; r < m.row + m.rowSpan; r += 1) {
+      for (let c = m.column; c < m.column + m.colSpan; c += 1) mergeAt.set(`${r}:${c}`, m);
+    }
+  }
+  const textAt = (r: number, c: number): Codes[] =>
+    paragraphs(
+      cellText(rows[r]?.[c] ?? { kind: 'empty' }, columns[c]?.type ?? 'text', 'view', locale),
+    );
+  // Texto que ocupa mais de uma coluna não entra no cálculo das larguras.
+  const texts = rows.map((row, r) =>
+    row.map((_, c) => ((mergeAt.get(`${r}:${c}`)?.colSpan ?? 1) > 1 ? [[]] : textAt(r, c))),
   );
 
   // Escolha de orientação: paisagem se a largura natural passa da útil do retrato.
@@ -249,11 +272,36 @@ export function toPdf(data: ExportData, options: ExportOptions = {}): Uint8Array
     Math.floor((bodyBottom - bodyTop - headH - 2 * PAD_Y) / lineH),
   );
 
-  const laid: RowLayout[] = texts.map((row) => {
+  const spanW = (c: number, colSpan: number) =>
+    layout.colW.slice(c, c + colSpan).reduce((a, b) => a + b, 0);
+  /** Linhas de texto das mescladas: desenhadas à parte, por trecho de página. */
+  const mergeLines = new Map<ResolvedMerge, Codes[]>(
+    merges.map((m) => [
+      m,
+      textAt(m.row, m.column).flatMap((p) =>
+        wrap(p, spanW(m.column, m.colSpan) - 2 * PAD_X, false, size),
+      ),
+    ]),
+  );
+  /** Linhas a mais na última linha de uma mescla cujo texto não cabe nas linhas que ela cobre. */
+  const extra = new Map<number, ResolvedMerge[]>();
+  for (const m of merges) {
+    const last = m.row + m.rowSpan - 1;
+    extra.set(last, [...(extra.get(last) ?? []), m]);
+  }
+
+  const laid: RowLayout[] = [];
+  texts.forEach((row, r) => {
     const lines = row.map((paras, c) =>
-      paras.flatMap((p) => wrap(p, (layout.colW[c] ?? 0) - 2 * PAD_X, false, size)),
+      mergeAt.has(`${r}:${c}`)
+        ? []
+        : paras.flatMap((p) => wrap(p, (layout.colW[c] ?? 0) - 2 * PAD_X, false, size)),
     );
     let count = Math.max(1, ...lines.map((l) => l.length));
+    for (const m of extra.get(r) ?? []) {
+      const above = laid.slice(m.row, r).reduce((sum, it) => sum + it.count, 0);
+      count = Math.max(count, (mergeLines.get(m)?.length ?? 0) - above);
+    }
     if (count > maxLinesPerPage) {
       // Linha maior que uma página: corta e termina com reticências (0x85).
       count = maxLinesPerPage;
@@ -265,7 +313,7 @@ export function toPdf(data: ExportData, options: ExportOptions = {}): Uint8Array
         }
       }
     }
-    return { lines, height: count * lineH + 2 * PAD_Y };
+    laid.push({ lines, count, height: count * lineH + 2 * PAD_Y });
   });
 
   // ---- Paginação ---------------------------------------------------------------------------
@@ -286,6 +334,49 @@ export function toPdf(data: ExportData, options: ExportOptions = {}): Uint8Array
     page.bottom += row.height;
   });
   if (rows.length === 0) page.bottom += lineH + 2 * PAD_Y;
+
+  // ---- Mescladas: um trecho por página -----------------------------------------------------
+  interface Segment {
+    merge: ResolvedMerge;
+    top: number;
+    bottom: number;
+    lines: Codes[];
+  }
+  /** Até onde o texto de cada mescla já foi desenhado nas páginas anteriores. */
+  const drawn = new Map<ResolvedMerge, number>();
+  const segments = pages.map((pg): Segment[] => {
+    const found = new Map<ResolvedMerge, Segment>();
+    for (const item of pg.items) {
+      const bottom = item.top + (laid[item.row]?.height ?? 0);
+      for (let c = 0; c < cols; c += 1) {
+        const merge = mergeAt.get(`${item.row}:${c}`);
+        if (!merge) continue;
+        const segment = found.get(merge);
+        if (segment) segment.bottom = bottom;
+        else found.set(merge, { merge, top: item.top, bottom, lines: [] });
+      }
+    }
+    for (const segment of found.values()) {
+      const all = mergeLines.get(segment.merge) ?? [];
+      const fits = Math.max(
+        1,
+        Math.floor((segment.bottom - segment.top - 2 * PAD_Y) / lineH + 0.001),
+      );
+      // Continuação do texto; se ele já saiu inteiro, repete no topo da página seguinte.
+      const done = drawn.get(segment.merge) ?? 0;
+      const from = done < all.length ? done : 0;
+      segment.lines = all.slice(from, from + fits);
+      const until = from + segment.lines.length;
+      drawn.set(segment.merge, until);
+      const ends = pg.items.some((it) => it.row === segment.merge.row + segment.merge.rowSpan - 1);
+      if (ends && until < all.length) {
+        // Texto maior que uma página: termina com reticências, como nas outras células.
+        const last = segment.lines[segment.lines.length - 1] ?? [];
+        segment.lines[segment.lines.length - 1] = [...last.slice(0, -1), 0x85];
+      }
+    }
+    return [...found.values()];
+  });
 
   // ---- Fluxo de conteúdo de cada página ----------------------------------------------------
   const total = pages.length;
@@ -327,6 +418,17 @@ export function toPdf(data: ExportData, options: ExportOptions = {}): Uint8Array
       }
     }
 
+    // A mesclada tem fundo próprio: a zebra das linhas não a atravessa.
+    const boxes = (segments[pageIndex] ?? []).map((segment) => ({
+      ...segment,
+      x: colX[segment.merge.column] ?? MARGIN,
+      w: spanW(segment.merge.column, segment.merge.colSpan),
+    }));
+    for (const box of boxes) {
+      const h = box.bottom - box.top;
+      ops.push(`1 g ${num(box.x)} ${num(y(box.bottom))} ${num(box.w)} ${num(h)} re f`);
+    }
+
     // Grade fina.
     ops.push('0.78 G 0.4 w');
     const hLines = [
@@ -334,12 +436,28 @@ export function toPdf(data: ExportData, options: ExportOptions = {}): Uint8Array
       pg.tableTop + headH,
       ...pg.items.map((it) => it.top + (laid[it.row]?.height ?? 0)),
     ];
-    for (const top of hLines)
-      ops.push(`${num(MARGIN)} ${num(y(top))} m ${num(MARGIN + tableW)} ${num(y(top))} l S`);
+    const line = (x1: number, y1: number, x2: number, y2: number) =>
+      ops.push(`${num(x1)} ${num(y(y1))} m ${num(x2)} ${num(y(y2))} l S`);
+    for (const top of hLines) {
+      // A linha é interrompida por dentro das mescladas.
+      let from = MARGIN;
+      const crossed = boxes.filter((b) => top > b.top + 0.01 && top < b.bottom - 0.01);
+      for (const box of crossed.sort((a, b) => a.x - b.x)) {
+        if (box.x > from + 0.01) line(from, top, box.x, top);
+        from = box.x + box.w;
+      }
+      if (from < MARGIN + tableW - 0.01) line(from, top, MARGIN + tableW, top);
+    }
     const vBottom = pg.bottom;
     for (let c = 0; c <= cols; c += 1) {
       const x = c === cols ? MARGIN + tableW : (colX[c] ?? MARGIN);
-      ops.push(`${num(x)} ${num(y(pg.tableTop))} m ${num(x)} ${num(y(vBottom))} l S`);
+      let from = pg.tableTop;
+      const crossed = boxes.filter((b) => x > b.x + 0.01 && x < b.x + b.w - 0.01);
+      for (const box of crossed.sort((a, b) => a.top - b.top)) {
+        if (box.top > from + 0.01) line(x, from, x, box.top);
+        from = box.bottom;
+      }
+      if (from < vBottom - 0.01) line(x, from, x, vBottom);
     }
 
     // Cabeçalho.
@@ -369,9 +487,17 @@ export function toPdf(data: ExportData, options: ExportOptions = {}): Uint8Array
         });
       });
     }
+    for (const { merge, top, lines: own, x: left, w: width } of boxes) {
+      const right =
+        numeric[merge.column] === true && rows[merge.row]?.[merge.column]?.kind === 'number';
+      own.forEach((codes, j) => {
+        const x = right ? left + width - PAD_X - points(codes, false, size) : left + PAD_X;
+        text(1, size, 0.12, x, top + PAD_Y + size * 0.82 + j * lineH, codes);
+      });
+    }
     if (rows.length === 0) {
-      const line = wrapText(msg('exportNoRows'), tableW - 2 * PAD_X, false, size)[0] ?? [];
-      text(1, size, 0.35, MARGIN + PAD_X, pg.tableTop + headH + PAD_Y + size * 0.82, line);
+      const message = wrapText(msg('exportNoRows'), tableW - 2 * PAD_X, false, size)[0] ?? [];
+      text(1, size, 0.35, MARGIN + PAD_X, pg.tableTop + headH + PAD_Y + size * 0.82, message);
     }
 
     // Rodapé.

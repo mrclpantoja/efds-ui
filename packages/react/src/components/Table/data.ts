@@ -3,8 +3,10 @@ import {
   formatMessage as format,
   getMessages,
   matchColumnFilter,
+  mergeRuns,
   normalizeText,
   sortByCriteria,
+  type ExportMerge,
   type FilterValue,
 } from '@efds-ui/behavior/export';
 import { mergeTexts } from '../../utils/texts';
@@ -80,6 +82,67 @@ export function filterTableData<T>(
         normalizeText(rowText(row, options).replace(/\s+/g, ' ')).includes(needle)) &&
       filters.every(([key, value]) => matchColumnFilter(getValue(row, key), value)),
   );
+}
+
+export interface MergeTableDataOptions<T> {
+  /** Valor da célula. Padrão: `row[column]`. */
+  getValue?: (row: T, column: string) => unknown;
+}
+
+/** Props para espalhar no `<TableCell>` de uma coluna mesclada. */
+export interface TableMergeCellProps {
+  rowSpan?: number;
+  'data-merge'?: 'lead' | 'covered';
+  'data-merge-last'?: '';
+}
+
+export interface MergedTableData {
+  /** Props da célula: `<TableCell {...merged.cellProps(i, 'regiao')}>`. `rowIndex` é a posição em `rows`. */
+  cellProps: (rowIndex: number, column: string) => TableMergeCellProps;
+  /** As mesmas mesclas para `<TableExport data={{ columns, rows, merges }}>` (Excel e PDF). */
+  merges: ExportMerge[];
+}
+
+/**
+ * Junta as linhas vizinhas de valor igual nas colunas pedidas, como o `data-eds-table-merge` do
+ * HTML. A ordem de `columns` é a hierarquia: uma coluna não junta linhas separadas pela anterior.
+ * Passe as linhas já filtradas, ordenadas e paginadas (as que vão para a tela) e continue
+ * renderizando todas as células: a coberta fica no DOM, escondida. Vazio não se mescla.
+ */
+export function mergeTableData<T>(
+  rows: readonly T[],
+  columns: readonly string[],
+  options: MergeTableDataOptions<T> = {},
+): MergedTableData {
+  const getValue =
+    options.getValue ?? ((row: T, column: string) => (row as Record<string, unknown>)?.[column]);
+  const keys = columns.map((column) =>
+    rows.map((row) => {
+      const value = getValue(row, column);
+      return value instanceof Date ? String(value.getTime()) : String(value ?? '').trim();
+    }),
+  );
+  const cells = new Map<string, TableMergeCellProps>();
+  const merges: ExportMerge[] = [];
+  for (const run of mergeRuns({
+    rows: rows.length,
+    columns: columns.length,
+    keyAt: (r, c) => keys[c]?.[r] ?? '',
+    skip: (r, c) => keys[c]?.[r] === '',
+  })) {
+    const key = columns[run.column] as string;
+    merges.push({ row: run.row, key, rowSpan: run.rowSpan });
+    const last = run.row + run.rowSpan === rows.length;
+    cells.set(`${run.row}:${key}`, {
+      rowSpan: run.rowSpan,
+      'data-merge': 'lead',
+      ...(last && { 'data-merge-last': '' as const }),
+    });
+    for (let r = run.row + 1; r < run.row + run.rowSpan; r += 1) {
+      cells.set(`${r}:${key}`, { 'data-merge': 'covered' });
+    }
+  }
+  return { cellProps: (rowIndex, column) => cells.get(`${rowIndex}:${column}`) ?? {}, merges };
 }
 
 export interface TableFilterTexts {

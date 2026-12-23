@@ -1424,6 +1424,10 @@
       "description": "Campo de busca local; o valor é o id da tabela.\n\nefDS.ui (table) · O valor é o id de outro elemento."
     },
     {
+      "name": "data-eds-table-merge",
+      "description": "Mescla células do corpo: vazio respeita rowspan/colspan; com colunas, junta também valores iguais.\n\nefDS.ui (table)"
+    },
+    {
       "name": "data-eds-table-pagination",
       "description": "Navegação de páginas; o valor é o id da tabela.\n\nefDS.ui (table) · O valor é o id de outro elemento."
     },

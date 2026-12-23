@@ -16,9 +16,27 @@ export interface ExportColumn {
   type?: ExportColumnType;
 }
 
+/**
+ * Célula mesclada no arquivo. As linhas cobertas continuam com o valor em `rows`: o CSV e o JSON o
+ * repetem; o Excel e o PDF mostram uma célula só. Se os valores cobertos não forem todos iguais
+ * (linha retirada em `eds:table-beforeexport`, por exemplo), a mescla encolhe ou é ignorada.
+ */
+export interface ExportMerge {
+  /** Primeira linha, na ordem de `rows` (base 0). */
+  row: number;
+  /** `key` da primeira coluna. */
+  key: string;
+  /** Linhas ocupadas. Padrão: 1. */
+  rowSpan?: number;
+  /** Colunas ocupadas. Padrão: 1. */
+  colSpan?: number;
+}
+
 export interface ExportData {
   columns: ExportColumn[];
   rows: Record<string, unknown>[];
+  /** Células mescladas do corpo (Excel e PDF). */
+  merges?: ExportMerge[];
 }
 
 export interface ExportOptions {

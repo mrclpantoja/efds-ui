@@ -280,6 +280,24 @@ function checkMarkup(el: Element, out: DebugIssue[]): void {
     });
   }
 
+  if (
+    el.matches('table.eds-table:not([data-eds-table-merge])') &&
+    el.querySelector('tbody [rowspan]:not([rowspan="1"])') &&
+    (el.querySelector('.eds-table-sort, [data-eds-column-filter]') ||
+      (el.id !== '' &&
+        el.ownerDocument.querySelector(
+          ['data-eds-table-filter', 'data-eds-export-target']
+            .map((name) => `[${name}="${CSS.escape(el.id)}"]`)
+            .join(','),
+        )))
+  ) {
+    out.push({
+      code: 'markup',
+      element: el,
+      message: `${where}: tabela com rowspan no corpo e busca, ordenação ou exportação. Acrescente data-eds-table-merge, senão as colunas são lidas na posição errada.`,
+    });
+  }
+
   if (el.matches('input.eds-input, select.eds-select, textarea.eds-textarea')) {
     const field = el as HTMLInputElement;
     const type = field.type;

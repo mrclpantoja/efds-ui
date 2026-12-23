@@ -2,7 +2,9 @@ import { format, getMessages } from '../core/config';
 import { emit, flag, hidePopover } from '../core/dom';
 import { bindAll, type Behavior } from '../core/registry';
 import { createAnnouncer, type Announcer } from '../core/status';
+import { headerLeaves, headerPath } from '../core/table-grid';
 import { statusRegion } from '../core/table-hub';
+import { hasMerges, planMerges } from '../core/table-merge';
 import { MIME, downloadFile, generate } from '../export';
 import { datedFileName } from '../export/model';
 import type {
@@ -48,12 +50,6 @@ function dataRows(table: HTMLTableElement): HTMLTableRowElement[] {
     .filter((row) => !isEmptyRow(row) && !row.hasAttribute(IGNORE));
 }
 
-function headerCells(table: HTMLTableElement): HTMLTableCellElement[] {
-  const head = table.tHead?.rows;
-  const row = head && head.length > 0 ? head[head.length - 1] : table.rows[0];
-  return row ? Array.from(row.cells) : [];
-}
-
 /** Coluna de seleção ou de ações: nunca entra no arquivo. */
 const isAutoIgnored = (th: HTMLTableCellElement): boolean =>
   th.hasAttribute(IGNORE) ||
@@ -78,12 +74,19 @@ export function collectTable(
 ): CollectResult {
   // Colunas ocultas pelo usuário ficam de fora (`data-eds-export-hidden-columns` inclui tudo); a
   // ordem é a visual, porque reordenar move as células no DOM.
-  const ths = headerCells(table).filter(
-    (th) => !isAutoIgnored(th) && (includeHidden || !th.hidden),
-  );
+  const merging = hasMerges(table);
+  const ths = headerLeaves(table)
+    .map((th, index) => ({ th, index }))
+    .filter(({ th }) => !isAutoIgnored(th) && (includeHidden || !th.hidden));
   const used = new Set<string>();
-  const columns: (ExportColumn & { index: number })[] = ths.map((th, n) => {
-    const label = clean(th.textContent);
+  const columns: (ExportColumn & { index: number })[] = ths.map(({ th, index }, n) => {
+    // Cabeçalho agrupado numa tabela com mescla: "Valores - Previsto".
+    const label = merging
+      ? headerPath(table, index)
+          .map((el) => clean(el.textContent))
+          .filter(Boolean)
+          .join(' - ')
+      : clean(th.textContent);
     const typeAttr = th.getAttribute('data-type') as ExportColumnType | null;
     const type: ExportColumnType | undefined =
       typeAttr && TYPES.includes(typeAttr)
@@ -95,7 +98,7 @@ export function collectTable(
     let key = base;
     for (let i = 2; used.has(key); i += 1) key = `${base}-${i}`;
     used.add(key);
-    return { key, label, type, index: th.cellIndex };
+    return { key, label, type, index };
   });
 
   const all = dataRows(table);
@@ -127,8 +130,25 @@ export function collectTable(
     return record;
   });
 
+  const merges = planMerges(
+    table,
+    chosen,
+    columns.map((col) => col.index),
+  )
+    .filter((rect) => rect.rowSpan * rect.colSpan > 1)
+    .map(({ row, column, rowSpan, colSpan }) => ({
+      row,
+      key: columns[column]?.key ?? '',
+      rowSpan,
+      colSpan,
+    }));
+
   return {
-    data: { columns: columns.map(({ key, label, type }) => ({ key, label, type })), rows },
+    data: {
+      columns: columns.map(({ key, label, type }) => ({ key, label, type })),
+      rows,
+      ...(merges.length > 0 && { merges }),
+    },
     scope: effective,
   };
 }

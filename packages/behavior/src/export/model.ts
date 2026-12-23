@@ -164,6 +164,54 @@ export function normalize(data: ExportData): NormalizedData {
   return { columns, rows: cells.map((row) => row.map((c) => c ?? { kind: 'empty' })) };
 }
 
+/** Mescla conferida, em posições de `rows` e `columns` (base 0). */
+export interface ResolvedMerge {
+  row: number;
+  column: number;
+  rowSpan: number;
+  colSpan: number;
+}
+
+const comparable = (value: unknown): string =>
+  value instanceof Date ? String(value.getTime()) : String(value ?? '');
+
+/**
+ * Mesclas de `data.merges` que podem ser desenhadas: só cobrem valores iguais (nenhum dado some do
+ * arquivo) e nunca se sobrepõem (o Excel recusaria a planilha).
+ */
+export function resolveMerges(data: ExportData): ResolvedMerge[] {
+  const out: ResolvedMerge[] = [];
+  const taken = new Set<string>();
+  for (const merge of data.merges ?? []) {
+    const column = data.columns.findIndex((c) => c.key === merge.key);
+    const { row } = merge;
+    if (column < 0 || !data.rows[row]) continue;
+    const at = (r: number, c: number) => comparable(data.rows[r]?.[data.columns[c]?.key as string]);
+    const value = at(row, column);
+    const free = (r: number, c: number) =>
+      r < data.rows.length &&
+      c < data.columns.length &&
+      !taken.has(`${r}:${c}`) &&
+      at(r, c) === value;
+    let colSpan = 0;
+    while (colSpan < (merge.colSpan ?? 1) && free(row, column + colSpan)) colSpan += 1;
+    if (colSpan === 0) continue;
+    let rowSpan = 1;
+    while (
+      rowSpan < (merge.rowSpan ?? 1) &&
+      Array.from({ length: colSpan }, (_, i) => column + i).every((c) => free(row + rowSpan, c))
+    ) {
+      rowSpan += 1;
+    }
+    if (rowSpan * colSpan < 2) continue;
+    for (let r = row; r < row + rowSpan; r += 1) {
+      for (let c = column; c < column + colSpan; c += 1) taken.add(`${r}:${c}`);
+    }
+    out.push({ row, column, rowSpan, colSpan });
+  }
+  return out;
+}
+
 // ---- Formatação por locale (padrão pt-BR) ---------------------------------------------------
 
 interface LocaleFormat {

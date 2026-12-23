@@ -4,6 +4,7 @@ import {
   localeFormat,
   normalize,
   resolveLocale,
+  resolveMerges,
   type Cell,
   type NormalizedColumn,
 } from './model';
@@ -30,6 +31,9 @@ const STYLE = {
   dateTime: 8,
   percent: 9,
 } as const;
+
+/** `numFmtId` dos estilos de `integer` a `percent`, na ordem de `STYLE`. */
+const NUMBER_FORMATS = [3, 4, 167, 164, 165, 166, 10] as const;
 
 // Caracteres que o XML 1.0 não admite, incluindo substitutos soltos.
 const INVALID_XML =
@@ -107,7 +111,10 @@ function dateCode(locale: string): string {
     .join('');
 }
 
-function stylesXml(locale: string): string {
+/** Deslocamento dos estilos com alinhamento ao topo, usados nas células mescladas. */
+const MERGED_STYLE = 10;
+
+function stylesXml(locale: string, merged: boolean): string {
   const date = dateCode(locale);
   // Real: símbolo antes; euro (pt-PT): depois, como se escreve em Portugal.
   const money = defaultCurrency(locale) === 'EUR' ? '#,##0.00\\ "€"' : '"R$"\\ #,##0.00';
@@ -118,6 +125,7 @@ function stylesXml(locale: string): string {
     `${fillId ? ' applyFill="1"' : ''}${borderId ? ' applyBorder="1"' : ''}` +
     (extra ? ` applyAlignment="1">${extra}</xf>` : '/>');
   const right = '<alignment horizontal="right"/>';
+  const top = '<alignment vertical="top"/>';
   return (
     `${XML}<styleSheet xmlns="${NS}">` +
     `<numFmts count="4">${fmt(164, money)}${fmt(165, date)}` +
@@ -130,17 +138,13 @@ function stylesXml(locale: string): string {
     '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' +
     '<border><left/><right/><top/><bottom style="thin"><color rgb="FF94A3B8"/></bottom><diagonal/></border></borders>' +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-    '<cellXfs count="10">' +
+    `<cellXfs count="${merged ? 2 * MERGED_STYLE : MERGED_STYLE}">` +
     xf(0) +
     xf(0, '', 1, 2, 1) +
     xf(0, right, 1, 2, 1) +
-    xf(3) +
-    xf(4) +
-    xf(167) +
-    xf(164) +
-    xf(165) +
-    xf(166) +
-    xf(10) +
+    NUMBER_FORMATS.map((id) => xf(id)).join('') +
+    // Os mesmos formatos, no topo da célula (o cabeçalho não é mesclado: só ocupa a posição).
+    (merged ? [0, 0, 0, ...NUMBER_FORMATS].map((id) => xf(id, top)).join('') : '') +
     '</cellXfs>' +
     '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
     '</styleSheet>'
@@ -161,6 +165,17 @@ export function toXlsx(data: ExportData, options: ExportOptions = {}): Uint8Arra
   const locale = resolveLocale(options.locale);
   if (columns.length > MAX_COLS) throw new RangeError(`XLSX aceita no máximo ${MAX_COLS} colunas.`);
   if (rows.length + 1 > MAX_ROWS) throw new RangeError(`XLSX aceita no máximo ${MAX_ROWS} linhas.`);
+
+  const merges = resolveMerges(data);
+  /** Posição `linha:coluna` das células mescladas; `false` = coberta por outra. */
+  const merged = new Map<string, boolean>();
+  for (const m of merges) {
+    for (let r = m.row; r < m.row + m.rowSpan; r += 1) {
+      for (let c = m.column; c < m.column + m.colSpan; c += 1) {
+        merged.set(`${r}:${c}`, r === m.row && c === m.column);
+      }
+    }
+  }
 
   const strings = new Map<string, number>();
   let stringRefs = 0;
@@ -204,16 +219,22 @@ export function toXlsx(data: ExportData, options: ExportOptions = {}): Uint8Arra
       const col = columns[c];
       if (!col || cell.kind === 'empty') return;
       const at = `${columnLetters(c)}${ref}`;
+      const place = merged.get(`${r}:${c}`);
+      // A célula coberta guarda o texto e a data, para o autofiltro do Excel achar todas as linhas;
+      // o número não, para a soma da coluna não contar o mesmo valor mais de uma vez.
+      if (place === false && cell.kind === 'number') return;
+      const styled = (style: number) => style + (place === undefined ? 0 : MERGED_STYLE);
+      const attr = place === undefined ? '' : ` s="${styled(0)}"`;
       const view = cellText(cell, col.type, 'view', locale);
       const longest = Math.max(...view.split(/\r\n|\r|\n/).map((line) => Array.from(line).length));
       widths[c] = Math.max(widths[c] ?? 0, longest);
       if (cell.kind === 'number') {
-        cells.push(`<c r="${at}" s="${numberStyle[c] ?? 0}"><v>${cell.value}</v></c>`);
+        cells.push(`<c r="${at}" s="${styled(numberStyle[c] ?? 0)}"><v>${cell.value}</v></c>`);
       } else if (cell.kind === 'date' && excelSerial(cell) >= FIRST_SAFE_SERIAL) {
         const style = cell.time ? STYLE.dateTime : STYLE.date;
-        cells.push(`<c r="${at}" s="${style}"><v>${excelSerial(cell)}</v></c>`);
+        cells.push(`<c r="${at}" s="${styled(style)}"><v>${excelSerial(cell)}</v></c>`);
       } else {
-        cells.push(`<c r="${at}" t="s"><v>${shared(view)}</v></c>`);
+        cells.push(`<c r="${at}"${attr} t="s"><v>${shared(view)}</v></c>`);
       }
     });
     rowsXml.push(`<row r="${ref}">${cells.join('')}</row>`);
@@ -240,6 +261,15 @@ export function toXlsx(data: ExportData, options: ExportOptions = {}): Uint8Arra
     '<sheetFormatPr defaultRowHeight="15"/>' +
     `${colsXml}<sheetData>${rowsXml.join('')}</sheetData>` +
     (columns.length > 0 ? `<autoFilter ref="${range}"/>` : '') +
+    (merges.length > 0
+      ? `<mergeCells count="${merges.length}">${merges
+          .map((m) => {
+            const from = `${columnLetters(m.column)}${m.row + 2}`;
+            const to = `${columnLetters(m.column + m.colSpan - 1)}${m.row + m.rowSpan + 1}`;
+            return `<mergeCell ref="${from}:${to}"/>`;
+          })
+          .join('')}</mergeCells>`
+      : '') +
     '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>' +
     '</worksheet>';
 
@@ -293,7 +323,7 @@ export function toXlsx(data: ExportData, options: ExportOptions = {}): Uint8Arra
           '</Relationships>',
       ),
       file('xl/worksheets/sheet1.xml', sheet),
-      file('xl/styles.xml', stylesXml(locale)),
+      file('xl/styles.xml', stylesXml(locale, merges.length > 0)),
       file('xl/sharedStrings.xml', sharedXml),
     ],
     options.now ?? new Date(),

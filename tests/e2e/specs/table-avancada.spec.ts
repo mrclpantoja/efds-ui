@@ -48,6 +48,36 @@ async function esperarJuntoDe(gatilho: Locator, popover: Locator): Promise<void>
 
 for (const camada of camadas) {
   test.describe(`Table avançada (${camada})`, () => {
+    test('células mescladas: a busca encolhe a mescla e a ordenação a refaz', async ({ page }) => {
+      const bloco = await abrirExemplo(page, ROTA, 'Juntar valores iguais', camada);
+      const regiao = (nome: string) =>
+        bloco.locator('tbody td:visible').filter({ hasText: new RegExp(`^${nome}$`) });
+      await expect(regiao('Sul')).toHaveCount(1);
+      await expect(regiao('Sul')).toHaveAttribute('rowspan', '4');
+
+      const busca = bloco.getByRole('searchbox');
+      await busca.fill('sul');
+      await expect(linhasVisiveis(bloco)).toHaveCount(4);
+      await busca.fill('pelotas');
+      await expect(linhasVisiveis(bloco)).toHaveCount(1);
+      await expect(regiao('Sul')).toHaveCount(1);
+      await expect(regiao('Sul')).not.toHaveAttribute('rowspan', /[2-9]/);
+      await busca.fill('');
+      await expect(linhasVisiveis(bloco)).toHaveCount(7);
+
+      await bloco
+        .getByRole('columnheader', { name: /^Total/ })
+        .getByRole('button')
+        .click();
+      await expect(regiao('Norte')).toHaveCount(3);
+      await bloco
+        .getByRole('columnheader', { name: /^Região/ })
+        .getByRole('button')
+        .click();
+      await expect(regiao('Norte')).toHaveCount(1);
+      await expect(regiao('Norte')).toHaveAttribute('rowspan', '3');
+    });
+
     test('ordenação múltipla: Shift+clique e Shift+Enter acrescentam, só o primário leva aria-sort', async ({
       page,
     }) => {

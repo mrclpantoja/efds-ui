@@ -21,6 +21,7 @@ import {
   initTableColumns,
   tableColumnsBehavior,
 } from './components/table-columns';
+import { initTableMerge, tableMergeBehavior } from './components/table-merge';
 import { tableViewsBehavior } from './components/table-views';
 import { initTableEdit, tableEditBehavior } from './components/table-edit';
 // Sortable, Tree e Lookup
@@ -71,6 +72,8 @@ export function init(root: ParentNode = document, options?: BehaviorOptions): ()
     tableExportBehavior,
     columnFilterBehavior,
     tableChipsBehavior,
+    // Antes das colunas: completa as linhas com as células cobertas.
+    tableMergeBehavior,
     tableColumnsBehavior,
     columnsPanelBehavior,
     columnsResetBehavior,
@@ -103,10 +106,11 @@ export type {
   ExportColumnType,
   ExportData,
   ExportFormat,
+  ExportMerge,
   ExportOptions,
 } from './export';
 export type { ExportScope } from './components/table-export';
-export { initTableExport, initTableColumnFilter, initTableColumns, initTableEdit };
+export { initTableExport, initTableColumnFilter, initTableColumns, initTableEdit, initTableMerge };
 // Validação de formulários e validadores brasileiros
 export { initValidate };
 export {

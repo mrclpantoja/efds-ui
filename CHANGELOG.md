@@ -6,6 +6,9 @@ Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `
 
 ### Novidades
 
+- **Table: células mescladas** (experimental), com busca, ordenação e exportação corretas. `data-eds-table-merge` respeita os `rowspan` e `colspan` do HTML; `data-eds-table-merge="regiao uf"` também junta as linhas vizinhas de valor igual nessas colunas. A busca acha a linha pelo valor mesclado, e a célula encolhe para as linhas à mostra. React: `mergeTableData`. Só no script completo.
+- **Exportação: células mescladas** no Excel e no PDF (`ExportData.merges`). O CSV e o JSON repetem o valor em cada linha.
+- **Diagnóstico**: avisa da tabela com `rowspan` no corpo e busca, ordenação ou exportação sem `data-eds-table-merge`.
 - **Editor: citação** (`<blockquote>`, com autor opcional em `<cite>`), **linha divisória** (`<hr>`), **sobrescrito e subscrito** (`<sup>`, `<sub>`) e **início da lista numerada** (`<ol start>`), nas duas edições. Entram por botões da barra, pelo menu Inserir (que passa a existir também na Básica), por atalhos (Ctrl+Shift+9, Ctrl+. e Ctrl+,) e pela digitação (`> `, `---`, `3. `).
 - **Editor Completo: nota em letra menor** (`<p><small>`, no estilo do bloco) e **lista de termos** (`<dl>`, com mais de uma descrição por termo).
 - **Editor: lista oficial do HTML gerado**. `@efds-ui/editor/allowed-html.json` traz as tags, os atributos, os valores e as classes que cada edição grava, para montar o filtro do servidor. **Quem já filtra o HTML no servidor** precisa liberar `blockquote`, `cite`, `hr`, `sup`, `sub` e o atributo `start` do `ol` (e `small`, `dl`, `dt` e `dd` na Completa); sem isso, o filtro remove os formatos novos.
@@ -14,6 +17,7 @@ Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `
 
 ### Corrigido
 
+- **Table**: com cabeçalho em grupos (`thead` de duas linhas), a ordenação, o filtro por coluna, a edição e a exportação liam a coluna errada.
 - **Editor**: HTML com `<small>`, `<dl>`, `<blockquote>`, `<sup>`, `<sub>`, `<hr>` ou `<ol start>` aberto e regravado no editor perdia a marcação (e "m²" feito com `<sup>` virava "m2").
 - **Editor**: um parágrafo de Markdown começado por número ("3. texto") voltava com uma barra invertida.
 

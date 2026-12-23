@@ -526,6 +526,11 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
       values: ['', 'shift', 'add'],
     },
   ),
+  spec(
+    'table-merge',
+    'table',
+    'Mescla células do corpo: vazio respeita rowspan/colspan; com colunas, junta também valores iguais.',
+  ),
   spec('sort-max', 'table', 'Máximo de colunas na ordenação múltipla.', { number: true }),
   spec('sort-clear', 'table', 'Botão que limpa toda a ordenação.'),
   spec('table-filter', 'table', 'Campo de busca local; o valor é o id da tabela.', {

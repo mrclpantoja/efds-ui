@@ -492,3 +492,24 @@ Todos: foco visível ≥ 3:1 (`outline` inset onde o overflow cortaria, como o w
 1. **Onde fica o que** (orçamento): colunas redimensionáveis/reordenáveis, preferências e edição na célula entram no `eds-behavior-core.js` ou só no completo? Sugestão técnica: só no completo.
 2. **Selo experimental** na 1.0 para colunas (arrasto) e edição na célula, por terem a superfície de teclado mais nova (leitor de tela real ainda não testado)? Sugestão: sim.
 3. **Seleção entre páginas** ("Selecionar todos os N") fica como evento do app, sem persistência no behavior. Confirmar o escopo.
+
+## 15. Células mescladas (1.7)
+
+Opt-in por `table[data-eds-table-merge]`, só no IIFE completo. Módulo `components/table-merge.ts`; regras sem DOM em `core/merge.ts` (`mergeRuns`, usadas também pelo React).
+
+**Princípio: toda linha tem todas as células no DOM.** As posições cobertas são células de verdade, com o mesmo valor, marcadas com `data-merge="covered"` e escondidas pelo CSS. Assim, tudo que lê `row.cells[índice]` (busca, filtro por coluna, ordenação, colunas, exportação) não precisa saber que há mescla. Um `MutationObserver` refaz só a disposição depois de cada mudança, antes da pintura.
+
+| Marca (escrita pelo JS)                   | Onde                                                        |
+| ----------------------------------------- | ----------------------------------------------------------- |
+| `data-merge="lead"` + `rowspan`/`colspan` | Célula à mostra                                             |
+| `data-merge="covered"`                    | Célula coberta (`display: none`; volta na tabela empilhada) |
+| `data-merge-last`                         | Mescla que chega à última linha visível (sem borda embaixo) |
+
+- **Do HTML** (`rowspan`/`colspan` no `tbody`): cada mescla é um grupo com um conteúdo só. O conteúdo original fica numa célula visível (os nós são movidos, não recriados); se a ordenação parte o grupo, os outros trechos recebem uma cópia sem ids e sem campos.
+- **Por coluna** (`data-eds-table-merge="regiao uf"`): sequências de valor igual, comparando texto, `data-value` e `data-sort-value`. A ordem é a hierarquia. Vazio e célula editável não entram, e nenhuma mescla atravessa `tbody`.
+- **Colunas ocultas e reordenadas**: a mescla é sempre o produto de linhas por colunas, então cada trecho contínuo é um retângulo válido.
+- **Edição**: `td[data-merge]` não é editável.
+- **Cabeçalho em grupos**: o índice da coluna vem de `core/table-grid.ts` (`gridColumn`, `headerLeaves`), nunca de `th.cellIndex`. O painel de colunas não dá suporte a `thead` com mais de uma linha.
+- **Exportação**: `ExportData.merges` (`{ row, key, rowSpan, colSpan }`), conferidas por `resolveMerges`: só valores iguais e nunca sobrepostas. XLSX com `mergeCells`: a célula coberta guarda texto e data (autofiltro), não número (soma). PDF: um trecho por página, com o valor repetido.
+- **React**: `mergeTableData(rows, columns, { getValue })` devolve `cellProps(i, coluna)` e `merges`.
+- **Fora desta versão**: DataGrid (a virtualização remove linhas do DOM), editar a célula mesclada e exportar o cabeçalho em duas linhas.

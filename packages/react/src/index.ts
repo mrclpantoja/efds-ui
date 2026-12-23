@@ -166,6 +166,7 @@ export {
   TableLoadingRows,
   sortTableData,
   filterTableData,
+  mergeTableData,
   useTableFilter,
   describeColumnFilter,
   useTableColumns,
@@ -195,6 +196,9 @@ export type {
   TableColumnKind,
   SortTableDataOptions,
   FilterTableDataOptions,
+  MergeTableDataOptions,
+  MergedTableData,
+  TableMergeCellProps,
   TableFilterTexts,
   UseTableFilterOptions,
   UseTableFilterResult,
@@ -350,6 +354,7 @@ export type {
   ExportColumnType,
   ExportData,
   ExportFormat,
+  ExportMerge,
   ExportOptions,
 } from '@efds-ui/behavior/export';
 

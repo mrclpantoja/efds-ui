@@ -5,6 +5,7 @@
  */
 import { getMessages } from './config';
 import type { SortCriterion } from './data';
+import { gridColumn } from './table-grid';
 import { emptyTableQuery, type TableQuery, type TableQueryParams } from './table-query';
 import { createAnnouncer, type Announcer } from './status';
 
@@ -147,10 +148,10 @@ export function headerOf(table: HTMLTableElement, key: string): HTMLTableCellEle
   return null;
 }
 
-/** Índice (`cellIndex`) da coluna pelo id; também aceita o índice como texto. */
+/** Índice da coluna no corpo, pelo id; também aceita o índice como texto. */
 export function columnIndex(table: HTMLTableElement, key: string): number {
   const th = headerOf(table, key);
-  if (th) return th.cellIndex;
+  if (th) return gridColumn(th);
   const n = Number(key);
   return Number.isInteger(n) ? n : -1;
 }

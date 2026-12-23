@@ -16,6 +16,10 @@ import colunasSource from '../../examples/table/colunas.tsx?raw';
 import Visoes from '../../examples/table/visoes';
 import visoesHtml from '../../examples/table/visoes.html?raw';
 import visoesSource from '../../examples/table/visoes.tsx?raw';
+import Mesclada from '../../examples/table/mesclada';
+import mescladaHtml from '../../examples/table/mesclada.html?raw';
+import mescladaSource from '../../examples/table/mesclada.tsx?raw';
+import mescladaManualHtml from '../../examples/table/mesclada-manual.html?raw';
 import Lote from '../../examples/table/lote';
 import loteHtml from '../../examples/table/lote.html?raw';
 import loteSource from '../../examples/table/lote.tsx?raw';
@@ -32,10 +36,10 @@ export default function TableAvancadaPage() {
       <p className="eds-text-body-lg docs-muted">
         Recursos para listas grandes e telas de trabalho, todos opcionais e ligados por atributo:
         ordenação por mais de uma coluna, filtro por coluna, colunas fixas, redimensionáveis,
-        reordenáveis e ocultáveis, preferências salvas, ações em lote, consulta no servidor e edição
-        na célula. A tabela continua sendo uma <code>&lt;table&gt;</code> semântica, sem{' '}
-        <code>role=&quot;grid&quot;</code>: sem o atributo de um recurso, ela se comporta como a{' '}
-        <a href="/componentes/table">Table</a> de sempre.
+        reordenáveis e ocultáveis, preferências salvas, células mescladas, ações em lote, consulta
+        no servidor e edição na célula. A tabela continua sendo uma <code>&lt;table&gt;</code>{' '}
+        semântica, sem <code>role=&quot;grid&quot;</code>: sem o atributo de um recurso, ela se
+        comporta como a <a href="/componentes/table">Table</a> de sempre.
       </p>
 
       <UseCases
@@ -54,10 +58,10 @@ export default function TableAvancadaPage() {
       <Section title="Selos de estabilidade">
         <p>
           Esta página está marcada como <strong>experimental</strong> por causa do arranjo de
-          colunas (arrasto e teclado pela alça) e da edição na célula, que têm a superfície de
-          teclado mais nova e ainda não passaram por teste com leitor de tela real. A API pode mudar
-          numa versão menor, com guia de migração. O restante (ordenação múltipla, filtro por
-          coluna, lote e consulta remota) segue o SemVer como a Table.
+          colunas (arrasto e teclado pela alça), da mesclagem de células e da edição na célula, que
+          são os recursos mais novos e ainda não passaram por teste com leitor de tela real. A API
+          pode mudar numa versão menor, com guia de migração. O restante (ordenação múltipla, filtro
+          por coluna, lote e consulta remota) segue o SemVer como a Table.
         </p>
       </Section>
 
@@ -307,6 +311,78 @@ export default function TableAvancadaPage() {
         />
       </Section>
 
+      <Section title="Células mescladas">
+        <p>
+          Com <code>data-eds-table-merge</code>, a tabela junta linhas e colunas sem perder a busca,
+          a ordenação e a exportação. Toda linha continua com o valor de todas as colunas: buscar
+          por &quot;Norte&quot; acha todas as linhas do grupo, e a célula mesclada encolhe para as
+          linhas que ficaram à mostra. Ao ordenar, os grupos se desfazem e se refazem onde os
+          valores iguais ficarem juntos.
+        </p>
+        <Example
+          title="Juntar valores iguais"
+          description="Informe as colunas, da mais ampla para a mais específica. A UF não junta linhas de regiões diferentes. Busque, ordene por Total e exporte para conferir."
+          html={mescladaHtml}
+          react={{ Component: Mesclada, source: mescladaSource }}
+        />
+        <Example
+          title="rowspan e colspan do servidor"
+          description="Sem valor, o atributo respeita as mesclas escritas no HTML, na vertical e na horizontal, e aceita cabeçalho com grupos."
+          html={mescladaManualHtml}
+        />
+        <ClassTable
+          caption="Mesclagem de células"
+          headers={['Atributo ou função', 'Efeito']}
+          rows={[
+            {
+              name: 'table[data-eds-table-merge]',
+              effect:
+                'Respeita os rowspan e colspan do tbody. Só no script completo (eds-behavior.js).',
+            },
+            {
+              name: 'data-eds-table-merge="regiao uf"',
+              effect:
+                'Também junta as linhas vizinhas de valor igual nessas colunas (ids de data-eds-col ou posições a partir de 1). A ordem é a hierarquia. Células vazias não se juntam.',
+            },
+            {
+              name: 'mergeTableData(linhas, colunas, { getValue })',
+              effect:
+                'React. Devolve cellProps(i, coluna), para espalhar no TableCell, e merges, para o TableExport. Passe as linhas já filtradas, ordenadas e paginadas.',
+            },
+            {
+              name: 'ExportData: merges',
+              effect:
+                'Lista de { row, key, rowSpan, colSpan }. Só valem mesclas de valores iguais: se um ouvinte retirar linhas, a mescla encolhe ou é ignorada.',
+            },
+          ]}
+        />
+        <ul className="docs-list">
+          <li>
+            <strong>Exportação:</strong> o Excel e o PDF saem com as células mescladas (no PDF, o
+            valor se repete no topo de cada página). O CSV e o JSON repetem o valor em cada linha.
+            No Excel, o filtro acha todas as linhas do grupo, e um número mesclado entra uma vez só
+            na soma. Com cabeçalho em grupos, o nome da coluna sai como &quot;Valores - Pago&quot;.
+          </li>
+          <li>
+            <strong>Edição:</strong> célula mesclada não abre para edição, e célula editável não se
+            junta com as vizinhas.
+          </li>
+          <li>
+            <strong>Colunas:</strong> ocultar e reordenar funcionam com células mescladas. Com
+            cabeçalho em grupos, não use o painel de colunas.
+          </li>
+          <li>
+            <strong>Mescla partida:</strong> se a ordenação separa as linhas de um{' '}
+            <code>rowspan</code>, o conteúdo se repete em cada trecho, sem os ids e sem os campos de
+            formulário. Prefira links a botões com ouvinte próprio nessas células.
+          </li>
+          <li>
+            <strong>Tabela empilhada:</strong> em tela estreita, cada linha mostra o próprio valor,
+            sem mescla.
+          </li>
+        </ul>
+      </Section>
+
       <Section title="Lote">
         <Example
           title="Barra de ações em lote"
@@ -545,6 +621,12 @@ export default function TableAvancadaPage() {
                 'onCommit(valor) devolve void ou uma promessa; rejeitar com Error(mensagem) mostra o erro na célula.',
             },
             {
+              name: 'mergeTableData(linhas, colunas, { getValue })',
+              type: '{ cellProps, merges }',
+              description:
+                'Junta valores iguais em linhas vizinhas. Espalhe cellProps(i, coluna) no TableCell e passe merges ao TableExport.',
+            },
+            {
               name: 'useTableQuery({ initial, syncUrl, params, arrayFormat })',
               type: '{ query, setSort, setPage, setSize, setFilter, setQ, clearFilters, reset, searchParams }',
               description:
@@ -567,6 +649,11 @@ export default function TableAvancadaPage() {
           <li>
             Cada ação gera um único anúncio na região de status da tabela; nenhum controle novo cria
             região viva própria.
+          </li>
+          <li>
+            Célula mesclada usa <code>rowspan</code> e <code>colspan</code> nativos: o leitor de
+            tela diz o valor do grupo em cada linha que ele cobre. As células cobertas ficam fora da
+            árvore de acessibilidade.
           </li>
           <li>
             Visões: o botão mostra a visão atual por texto (&quot;Visão: nome&quot;,

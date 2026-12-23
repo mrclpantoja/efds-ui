@@ -31,6 +31,8 @@
      de largura (mede o contêiner, não a viewport). Use em colunas secundárias para a tabela caber
      sem rolar; a informação que só existe nessas colunas precisa estar disponível por outro caminho
      (display:none tira a coluna também do leitor de tela). Não combine com .eds-table-stack.
+   - Células mescladas (data-eds-table-merge, ou mergeTableData no React): o JS marca a célula que
+     aparece com data-merge="lead" (e rowspan/colspan) e as cobertas com data-merge="covered".
    Tabela avançada (th composto, ordenação múltipla, filtro por coluna, fixas no início e no fim,
    ações em lote): ver os comentários junto de cada regra. Colunas (alça, largura, painel) em
    table-columns.css; edição na célula em table-edit.css. Contrato: docs/architecture/table-avancada.md. */
@@ -155,6 +157,24 @@
   /* Opt-out do nowrap (descrições, textos longos): classe na célula. */
   .eds-table .eds-table-wrap-text {
     white-space: normal;
+  }
+
+  /* Mescladas: as cobertas continuam no DOM (busca, ordenação e exportação leem por elas) e só não
+     aparecem. Na tabela empilhada cada linha é um bloco próprio, e todas voltam a aparecer. */
+  .eds-table [data-merge='covered'] {
+    display: none;
+  }
+
+  /* No topo, alinhada à primeira linha do grupo, com fundo próprio: o realce do ponteiro vale para
+     a linha, não para o grupo inteiro. */
+  .eds-table tbody :is(td, th):where([data-merge='lead'][rowspan]) {
+    padding-block-start: calc((var(--eds-table-row-height) - var(--eds-line-height-body)) / 2);
+    background: var(--eds-color-bg-surface);
+    vertical-align: top;
+  }
+
+  .eds-table tbody [data-merge-last] {
+    border-block-end: 0;
   }
 
   .eds-table-num {

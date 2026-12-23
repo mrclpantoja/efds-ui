@@ -27,11 +27,20 @@ export type {
   TableTexts,
   TableColumnKind,
 } from './Table';
-export { sortTableData, filterTableData, useTableFilter, describeColumnFilter } from './data';
+export {
+  sortTableData,
+  filterTableData,
+  mergeTableData,
+  useTableFilter,
+  describeColumnFilter,
+} from './data';
 export type { DescribeFilterOptions, FilterTextType } from './data';
 export type {
   SortTableDataOptions,
   FilterTableDataOptions,
+  MergeTableDataOptions,
+  MergedTableData,
+  TableMergeCellProps,
   TableFilterTexts,
   UseTableFilterOptions,
   UseTableFilterResult,

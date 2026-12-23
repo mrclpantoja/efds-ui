@@ -3,6 +3,7 @@ import { format, getMessages } from '../core/config';
 import { bindAll, type Behavior } from '../core/registry';
 import { parseNumber } from '../core/data';
 import { formatBy } from '../core/format';
+import { headerLeaves } from '../core/table-grid';
 import { columnLabel, hubFor } from '../core/table-hub';
 import { isValidatorName, validateBy, VALIDATOR_MESSAGE_KEY } from '../core/validate';
 
@@ -21,7 +22,8 @@ const FORMAT_ALIAS: Record<string, string> = {
   telefone: 'phone',
 };
 
-const EDITABLE = 'td[data-eds-editable]:not([data-eds-editable="false"])';
+/** Célula mesclada fica de fora: ela vale para várias linhas, e a edição grava uma. */
+const EDITABLE = 'td[data-eds-editable]:not([data-eds-editable="false"], [data-merge])';
 
 const isField = (el: Element | null | undefined): el is Field =>
   el instanceof HTMLInputElement ||
@@ -63,8 +65,7 @@ export const tableEditBehavior: Behavior = {
     let session: Session | null = null;
 
     // ---- Dados da célula ---------------------------------------------------------------
-    const headerOf = (cell: HTMLTableCellElement) =>
-      table.tHead?.rows[table.tHead.rows.length - 1]?.cells[cell.cellIndex] ?? null;
+    const headerOf = (cell: HTMLTableCellElement) => headerLeaves(table)[cell.cellIndex] ?? null;
     const editorTemplate = (cell: HTMLTableCellElement): HTMLTemplateElement | null => {
       const id = headerOf(cell)?.getAttribute('data-eds-editor');
       const found = id ? doc.getElementById(id) : null;

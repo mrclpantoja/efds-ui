@@ -1,0 +1,83 @@
+<!-- data-eds-table-merge sem valor: respeita o rowspan e o colspan escritos no HTML. O cabeçalho pode
+     ter grupos; a ordenação e a exportação acham a coluna certa. -->
+<div class="eds-table-toolbar">
+  <input type="search" class="eds-input eds-input-sm" placeholder="Buscar" aria-label="Buscar parcela" aria-controls="parcelas" data-eds-table-filter="parcelas" />
+  <button type="button" class="eds-button eds-button-secondary eds-button-sm" data-eds-export="xlsx" data-eds-export-target="parcelas" data-eds-export-filename="parcelas">Excel</button>
+</div>
+
+<div class="eds-table-wrap">
+  <table class="eds-table" id="parcelas" data-eds-table-merge>
+    <caption class="eds-table-caption eds-visually-hidden">Parcelas por contrato, com células mescladas</caption>
+    <thead>
+      <tr>
+        <th scope="col" data-eds-col="contrato" rowspan="2" aria-sort="none">
+          <button type="button" class="eds-table-sort">
+            Contrato
+            <svg class="eds-table-sort-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path class="eds-table-sort-up" d="M4.5 6.5 8 3l3.5 3.5" />
+              <path class="eds-table-sort-down" d="M4.5 9.5 8 13l3.5-3.5" />
+            </svg>
+          </button>
+        </th>
+        <th scope="col" data-eds-col="parcela" rowspan="2" class="eds-table-num" data-type="number" aria-sort="none">
+          <button type="button" class="eds-table-sort">
+            Parcela
+            <svg class="eds-table-sort-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path class="eds-table-sort-up" d="M4.5 6.5 8 3l3.5 3.5" />
+              <path class="eds-table-sort-down" d="M4.5 9.5 8 13l3.5-3.5" />
+            </svg>
+          </button>
+        </th>
+        <th scope="colgroup" colspan="2">Valores</th>
+      </tr>
+      <tr>
+        <th scope="col" data-eds-col="previsto" class="eds-table-num" data-type="currency" aria-sort="none">
+          <button type="button" class="eds-table-sort">
+            Previsto
+            <svg class="eds-table-sort-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path class="eds-table-sort-up" d="M4.5 6.5 8 3l3.5 3.5" />
+              <path class="eds-table-sort-down" d="M4.5 9.5 8 13l3.5-3.5" />
+            </svg>
+          </button>
+        </th>
+        <th scope="col" data-eds-col="pago" class="eds-table-num" data-type="currency" aria-sort="none">
+          <button type="button" class="eds-table-sort">
+            Pago
+            <svg class="eds-table-sort-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path class="eds-table-sort-up" d="M4.5 6.5 8 3l3.5 3.5" />
+              <path class="eds-table-sort-down" d="M4.5 9.5 8 13l3.5-3.5" />
+            </svg>
+          </button>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td rowspan="3">CT-001 <span class="eds-badge eds-badge-success">Vigente</span></td>
+        <td class="eds-table-num">1</td>
+        <td class="eds-table-num" data-value="1500">R$ 1.500,00</td>
+        <td class="eds-table-num" data-value="1500">R$ 1.500,00</td>
+      </tr>
+      <tr>
+        <td class="eds-table-num">2</td>
+        <td class="eds-table-num" data-value="1800">R$ 1.800,00</td>
+        <td class="eds-table-num" data-value="900">R$ 900,00</td>
+      </tr>
+      <tr>
+        <td class="eds-table-num">3</td>
+        <td colspan="2">Sem movimento</td>
+      </tr>
+      <tr>
+        <td rowspan="2">CT-002 <span class="eds-badge eds-badge-warning">A vencer</span></td>
+        <td class="eds-table-num">1</td>
+        <td class="eds-table-num" data-value="700">R$ 700,00</td>
+        <td class="eds-table-num" data-value="700">R$ 700,00</td>
+      </tr>
+      <tr>
+        <td class="eds-table-num">2</td>
+        <td class="eds-table-num" data-value="700">R$ 700,00</td>
+        <td class="eds-table-num" data-value="350">R$ 350,00</td>
+      </tr>
+    </tbody>
+  </table>
+</div>

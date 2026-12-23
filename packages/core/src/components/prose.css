@@ -28,7 +28,7 @@
     }
 
     /* Blocos */
-    :where(p, ul, ol, table) {
+    :where(p, ul, ol, dl, table) {
       margin-block: 0 var(--_prose-gap);
     }
 
@@ -94,6 +94,54 @@
       color: var(--eds-color-text-secondary);
     }
 
+    /* Citação: a barra lateral marca o trecho; o autor (<cite> direto) fica na linha de baixo. */
+    :where(blockquote) {
+      margin-block: 0 var(--_prose-gap);
+      margin-inline: 0;
+      padding-inline-start: var(--eds-space-4);
+      border-inline-start: var(--eds-border-width-strong) solid var(--eds-color-border-strong);
+    }
+
+    :where(blockquote > :first-child, dd > :first-child) {
+      margin-block-start: 0;
+    }
+
+    :where(blockquote > :last-child, dd > :last-child) {
+      margin-block-end: 0;
+    }
+
+    :where(blockquote > cite) {
+      display: block;
+      color: var(--eds-color-text-secondary);
+      font-size: var(--eds-font-size-small);
+      font-style: normal;
+      line-height: var(--eds-line-height-small);
+    }
+
+    :where(blockquote > :not(cite) + cite) {
+      margin-block-start: calc(var(--eds-space-2) - var(--_prose-gap));
+    }
+
+    /* Lista de termos (edição Completa do editor). */
+    :where(dt) {
+      font-weight: var(--eds-font-weight-semibold);
+    }
+
+    :where(dd) {
+      margin-block: var(--eds-space-1) 0;
+      margin-inline: var(--eds-space-4) 0;
+    }
+
+    :where(dd + dt) {
+      margin-block-start: var(--eds-space-3);
+    }
+
+    :where(hr) {
+      margin-block: var(--eds-space-5);
+      border: 0;
+      border-block-start: var(--eds-border-width) solid var(--_prose-border);
+    }
+
     /* Texto em linha */
     :where(strong) {
       font-weight: var(--eds-font-weight-semibold);
@@ -110,6 +158,28 @@
 
     :where(s) {
       text-decoration: line-through;
+    }
+
+    /* Nota: fonte de tabela, observação. */
+    :where(small) {
+      color: var(--eds-color-text-secondary);
+      font-size: var(--eds-font-size-small);
+    }
+
+    /* Sem line-height: 0 a linha com índice ficaria mais alta que as outras. */
+    :where(sup, sub) {
+      position: relative;
+      font-size: 0.75em;
+      line-height: 0;
+      vertical-align: baseline;
+    }
+
+    :where(sup) {
+      inset-block-start: -0.5em;
+    }
+
+    :where(sub) {
+      inset-block-start: 0.25em;
     }
 
     :where(a) {
@@ -310,7 +380,7 @@
         break-after: avoid;
       }
 
-      :where(tr, li) {
+      :where(tr, li, blockquote) {
         break-inside: avoid;
       }
 

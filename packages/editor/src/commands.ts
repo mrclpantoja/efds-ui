@@ -13,6 +13,8 @@ const markType = (state: { schema: Schema }, name: string): MarkType =>
   state.schema.marks[name] as MarkType;
 
 export type BlockKind = 'paragraph' | 'h2' | 'h3' | 'h4';
+/** Estilo do bloco na barra: os tipos de bloco e, na edição Completa, a nota em letra menor. */
+export type BlockStyle = BlockKind | 'note';
 
 // ---------------------------------------------------------------------------
 // Consultas de estado (a barra usa para refletir a seleção)
@@ -32,7 +34,12 @@ function textblocksIn(state: EditorState): { node: PMNode; pos: number }[] {
   return found;
 }
 
-export function blockKindOf(node: PMNode): BlockKind {
+/** Blocos que têm estilo na barra; termo, autor da citação e legendas têm papel fixo. */
+const hasStyle = (node: PMNode): boolean =>
+  ['paragraph', 'heading', 'code_block'].includes(node.type.name);
+
+export function blockKindOf(node: PMNode): BlockKind | null {
+  if (!hasStyle(node)) return null;
   if (node.type.name === 'heading') return `h${node.attrs.level as 2 | 3 | 4}`;
   return 'paragraph';
 }
@@ -42,6 +49,10 @@ export function currentBlock(state: EditorState): BlockKind | null {
   const kinds = new Set(textblocksIn(state).map(({ node }) => blockKindOf(node)));
   return kinds.size === 1 ? ([...kinds][0] ?? null) : null;
 }
+
+/** O estilo do bloco se aplica a algum bloco da seleção. */
+export const canSetStyle = (state: EditorState): boolean =>
+  textblocksIn(state).some(({ node }) => hasStyle(node));
 
 export function currentAlign(state: EditorState): Align | null {
   const aligns = new Set(textblocksIn(state).map(({ node }) => node.attrs.align as Align));
@@ -168,7 +179,7 @@ export function setBlock(kind: BlockKind): Command {
     for (const { node, pos } of textblocksIn(state)) {
       const type = nodeType(state, kind === 'paragraph' ? 'paragraph' : 'heading');
       const level = kind === 'paragraph' ? undefined : Number(kind.slice(1));
-      if (!type) continue;
+      if (!type || !hasStyle(node)) continue;
       const $pos = tr.doc.resolve(tr.mapping.map(pos));
       const parent = $pos.parent;
       if (!parent.canReplaceWith($pos.index(), $pos.index() + 1, type)) continue;
@@ -179,6 +190,52 @@ export function setBlock(kind: BlockKind): Command {
     }
     if (!changed) return false;
     dispatch?.(tr.scrollIntoView());
+    return true;
+  };
+}
+
+/** Nota: parágrafos inteiros em letra menor (`<p><small>…</small></p>`). */
+export function isNote(state: EditorState): boolean {
+  const small = state.schema.marks.small;
+  const blocks = textblocksIn(state);
+  if (!small || blocks.length === 0) return false;
+  return blocks.every(({ node }) => {
+    if (node.type.name !== 'paragraph') return false;
+    if (node.content.size === 0) return blocks.length === 1 && !!small.isInSet(cursorMarks(state));
+    return node.content.content.every((child) => !!small.isInSet(child.marks));
+  });
+}
+
+export function currentStyle(state: EditorState): BlockStyle | null {
+  return isNote(state) ? 'note' : currentBlock(state);
+}
+
+/** Estilo do bloco pela barra: `note` põe o parágrafo em letra menor; os outros a tiram. */
+export function setStyle(style: BlockStyle): Command {
+  return (state, dispatch) => {
+    const small = state.schema.marks.small;
+    const kind = style === 'note' ? 'paragraph' : style;
+    if (!small || (style !== 'note' && !isNote(state))) return setBlock(kind)(state, dispatch);
+    if (!canSetStyle(state)) return false;
+    if (!dispatch) return true;
+    let tr = state.tr;
+    setBlock(kind)(state, (next) => {
+      tr = next;
+    });
+    const stored = cursorMarks(state);
+    for (const { node, pos } of textblocksIn(state)) {
+      // Trocar o tipo do bloco não muda posições.
+      const from = pos + 1;
+      const to = from + node.content.size;
+      if (style !== 'note') tr.removeMark(from, to, small);
+      else if (tr.doc.nodeAt(pos)?.type.name === 'paragraph') tr.addMark(from, to, small.create());
+    }
+    if (state.selection.empty) {
+      tr.setStoredMarks(
+        style === 'note' ? small.create().addToSet(stored) : small.removeFromSet(stored),
+      );
+    }
+    dispatch(tr.scrollIntoView());
     return true;
   };
 }
@@ -215,6 +272,9 @@ export const toggleBold = toggleMarkAll('strong');
 export const toggleItalic = toggleMarkAll('em');
 export const toggleUnderline = toggleMarkAll('underline');
 export const toggleStrike = toggleMarkAll('strike');
+/** Sobrescrito e subscrito se excluem: ligar um desliga o outro. */
+export const toggleSuperscript = toggleMarkAll('superscript');
+export const toggleSubscript = toggleMarkAll('subscript');
 
 /** Aplica a fonte (a "sem serifa" é a ausência de marca). */
 export function setFont(family: FontFamily | 'sans'): Command {
@@ -240,7 +300,7 @@ export function setFont(family: FontFamily | 'sans'): Command {
 /** Alinhamento dos blocos de texto tocados pela seleção. */
 export function setAlign(align: Align): Command {
   return (state, dispatch) => {
-    const blocks = textblocksIn(state);
+    const blocks = textblocksIn(state).filter(({ node }) => node.attrs.align !== undefined);
     if (blocks.length === 0) return false;
     if (dispatch) {
       const tr = state.tr;
@@ -268,7 +328,7 @@ export function toggleList(kind: ListKind): Command {
 
 /**
  * Limpar formatação: tira as marcas (exceto link), volta os blocos a parágrafo e o alinhamento
- * à esquerda. Listas e tabelas ficam.
+ * à esquerda. Listas, citações e tabelas ficam.
  */
 export const clearFormat: Command = (state, dispatch) => {
   if (!dispatch) return true;
@@ -296,7 +356,7 @@ export const clearFormat: Command = (state, dispatch) => {
       $pos.parent.canReplaceWith($pos.index(), $pos.index() + 1, paragraph)
     ) {
       tr.setNodeMarkup(mapped, paragraph, { align: 'left' });
-    } else if (node.attrs.align !== 'left') {
+    } else if (node.attrs.align !== undefined && node.attrs.align !== 'left') {
       tr.setNodeMarkup(mapped, undefined, { ...node.attrs, align: 'left' });
     }
   }
@@ -408,3 +468,15 @@ export {
   deleteTable,
   goToNextCell,
 } from 'prosemirror-tables';
+
+export {
+  editQuoteAuthor,
+  findListStart,
+  inQuote,
+  insertRule,
+  inTermList,
+  setListStart,
+  toggleQuote,
+  toggleTermList,
+  type ListStartInfo,
+} from './commands-quote';

@@ -35,6 +35,7 @@ function parseBody(html: string): HTMLElement {
 export function htmlToDoc(html: string, schema: Schema = basicSchema): PMNode {
   const body = parseBody(html);
   if (schema.nodes.figure) unwrapLoneImages(body);
+  unwrapInlineBlocks(body);
   return parserOf(schema).parse(body);
 }
 
@@ -48,10 +49,19 @@ function unwrapLoneImages(body: HTMLElement): void {
   }
 }
 
+/** Termo e autor da citação só têm texto: o `<p>` (ou título) dentro deles sai, o texto fica. */
+export function unwrapInlineBlocks(body: HTMLElement): void {
+  const inner = 'p, div, h1, h2, h3, h4, h5, h6';
+  for (const box of Array.from(body.querySelectorAll('dt, cite'))) {
+    for (const el of Array.from(box.querySelectorAll(inner))) unwrap(el);
+  }
+}
+
 /** O HTML (já limpo) como fatia do esquema, para inserir no cursor (modelos, Markdown). */
 export function htmlToSlice(html: string, schema: Schema) {
   const body = parseBody(html);
   if (schema.nodes.figure) unwrapLoneImages(body);
+  unwrapInlineBlocks(body);
   return parserOf(schema).parseSlice(body);
 }
 
@@ -63,16 +73,31 @@ function unwrap(p: Element): void {
   p.replaceWith(...Array.from(p.childNodes));
 }
 
+const isBlank = (el: Element): boolean =>
+  (el.textContent ?? '').trim() === '' && !el.querySelector('img, iframe, hr, table');
+
 /**
  * Deixa o HTML mais enxuto sem mudar o significado: `<li><p>x</p></li>` vira `<li>x</li>`
- * (também com sublista depois), `<td><p>x</p></td>` vira `<td>x</td>`, e a primeira linha só
- * de `<th>` vai para `<thead>` e ganha `scope="col"`. A leitura de volta (`htmlToDoc`) reconstrói os parágrafos.
+ * (também com sublista depois; vale para `dd`), `<td><p>x</p></td>` vira `<td>x</td>`, a linha
+ * de autor vazia da citação sai, como a citação, o termo e a descrição sem conteúdo, e a primeira linha só de `<th>` vai para `<thead>` e ganha
+ * `scope="col"`. A leitura de volta (`htmlToDoc`) reconstrói os parágrafos.
  */
 function tidy(root: HTMLElement): void {
-  for (const li of Array.from(root.querySelectorAll('li'))) {
+  for (const li of Array.from(root.querySelectorAll('li, dd'))) {
     const first = li.firstElementChild;
     const rest = Array.from(li.children).slice(1);
     if (isPlainParagraph(first) && rest.every((el) => /^(UL|OL)$/.test(el.tagName))) unwrap(first);
+  }
+  for (const cite of Array.from(root.querySelectorAll('blockquote > cite'))) {
+    if (cite.childNodes.length === 0) cite.remove();
+  }
+  for (const dd of Array.from(root.querySelectorAll('dd'))) if (isBlank(dd)) dd.remove();
+  // O termo vazio que ainda tem descrição fica: sem ele a descrição passaria ao termo anterior.
+  for (const dt of Array.from(root.querySelectorAll('dt'))) {
+    if (isBlank(dt) && dt.nextElementSibling?.tagName !== 'DD') dt.remove();
+  }
+  for (const box of Array.from(root.querySelectorAll('dl, blockquote'))) {
+    if (isBlank(box)) box.remove();
   }
   for (const cell of Array.from(root.querySelectorAll('td, th'))) {
     const only = cell.children.length === 1 ? cell.firstElementChild : null;
@@ -99,7 +124,7 @@ export function isDocEmpty(doc: PMNode): boolean {
   return !!first && first.type.name === 'paragraph' && first.content.size === 0;
 }
 
-/** Serializa o documento no HTML da edição Básica (sem `style=`). */
+/** Serializa o documento em HTML (sem `style=`). */
 export function docToHtml(doc: PMNode): string {
   if (isDocEmpty(doc)) return '';
   const holder = inertDocument().createElement('div');

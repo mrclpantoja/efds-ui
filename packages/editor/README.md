@@ -49,12 +49,14 @@ npm install @efds-ui/editor @efds-ui/core
 ```tsx
 import { Editor } from '@efds-ui/editor/react';
 
-<Editor label="Descrição" name="descricao" value={html} onChange={setHtml} rows={8} />;
+<Editor label="Descrição" name="descricao" value={html} onValueChange={setHtml} rows={8} />;
 ```
 
 ## Segurança
 
 **Sanitize o HTML no servidor antes de gravar e de exibir.** A limpeza do navegador (`sanitizeHtml`) não é fronteira de confiança.
+
+O que permitir está em `dist/allowed-html.json` (`@efds-ui/editor/allowed-html.json`): tags, atributos, valores e classes que cada edição grava, gerados do esquema do editor a cada versão. O formato está na [documentação](https://efds-ui.com.br/componentes/editor#html-gerado).
 
 ## Documentação
 

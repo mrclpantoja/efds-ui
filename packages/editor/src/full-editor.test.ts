@@ -39,12 +39,12 @@ function select(editor: EditorInstance, from: number, to = from) {
 }
 
 describe('barra da edição Completa', () => {
-  it('a Básica não ganha nenhum controle novo', () => {
+  it('a Básica fica sem as ferramentas e com um menu Inserir curto', () => {
     const host = document.createElement('div');
     document.body.append(host);
     instances.push(createEditor(host, { preset: 'basic' }));
     for (const name of [
-      'Inserir',
+      'Lista de termos',
       'Buscar e substituir',
       'Código-fonte',
       'Markdown',
@@ -52,6 +52,13 @@ describe('barra da edição Completa', () => {
     ]) {
       expect(screen.queryByRole('button', { name })).toBeNull();
     }
+    openMenu('Inserir');
+    const menu = document.getElementById(button('Inserir').getAttribute('aria-controls')!)!;
+    expect(
+      within(menu)
+        .getAllByRole('menuitem', { hidden: true })
+        .map((el) => el.textContent),
+    ).toEqual(['Linha divisória', 'Autor da citação', 'Início da numeração…']);
     expect(document.querySelector('.eds-editor-footer')).toBeNull();
   });
 
@@ -599,5 +606,51 @@ describe('colar', () => {
     const html = '<p class=MsoNormal>Colado<o:p></o:p></p><p class=MsoNormal><o:p>&nbsp;</o:p></p>';
     const cleaned = editor.view.someProp('transformPastedHTML', (f) => f(html, editor.view));
     expect(cleaned).toBe('<p class="MsoNormal">Colado</p>');
+  });
+});
+
+describe('formatos na barra', () => {
+  it('o estado ativo aparece: nota no estilo do bloco, citação e termos nos botões', () => {
+    const editor = mount({}, '<p><small>Fonte</small></p>');
+    expect(screen.getByRole('combobox', { name: 'Estilo do bloco' })).toHaveValue('note');
+    fireEvent.click(button('Citação'));
+    expect(button('Citação')).toHaveAttribute('aria-pressed', 'true');
+    expect(editor.getHTML()).toBe('<blockquote><p><small>Fonte</small></p></blockquote>');
+    fireEvent.click(button('Citação'));
+    fireEvent.click(button('Lista de termos'));
+    expect(button('Lista de termos')).toHaveAttribute('aria-pressed', 'true');
+    expect(editor.getHTML()).toBe('<dl><dt><small>Fonte</small></dt></dl>');
+  });
+
+  it('no autor da citação, o select fica sem valor e volta a ele se a escolha não vale', () => {
+    const source = '<blockquote><p>a</p><cite>Autora</cite></blockquote>';
+    const editor = mount({}, source);
+    editor.view.dispatch(
+      editor.view.state.tr.setSelection(TextSelection.create(editor.view.state.doc, 6)),
+    );
+    const style = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Estilo do bloco' });
+    expect(style.value).toBe('');
+    expect(style).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.change(style, { target: { value: 'h2' } });
+    expect(style.value).toBe('');
+    expect(editor.getHTML()).toBe(source);
+    for (const name of ['Lista com marcadores', 'Lista numerada', 'Centralizar']) {
+      expect(button(name)).toHaveAttribute('aria-disabled', 'true');
+    }
+  });
+
+  it('início da numeração: recusa texto e aplica o número', () => {
+    const editor = mount({}, '<ol><li>a</li></ol>');
+    openMenu('Inserir');
+    fireEvent.click(item('Início da numeração…'));
+    const input = within(dialog()).getByLabelText('Número do primeiro item');
+    expect(input).toHaveValue('1');
+    fireEvent.change(input, { target: { value: 'três' } });
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Aplicar', hidden: true }));
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(editor.getHTML()).toBe('<ol><li>a</li></ol>');
+    fireEvent.change(input, { target: { value: '3' } });
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Aplicar', hidden: true }));
+    expect(editor.getHTML()).toBe('<ol start="3"><li>a</li></ol>');
   });
 });

@@ -3,6 +3,7 @@
  * (estilos, classes, `script`…); aqui só se recupera estrutura que o Word e similares
  * escondem: itens de lista são `<p style="mso-list:…">` e não `<li>`.
  */
+import { unwrapInlineBlocks } from './html';
 import { BULLET_CHARS } from './paste-chars';
 
 function levelOf(style: string): number {
@@ -10,15 +11,18 @@ function levelOf(style: string): number {
   return match ? Number(match[1]) : 1;
 }
 
-/** Lista do Word: a marca ("1." ou "·") fica num `<span style="mso-list:Ignore">`. */
-function isOrdered(paragraph: Element): boolean {
+/**
+ * Lista do Word: a marca ("1." ou "·") fica num `<span style="mso-list:Ignore">`. Devolve o
+ * número da marca (1 quando é letra ou romano) ou `null` se a lista é de marcadores.
+ */
+function orderedMarker(paragraph: Element): number | null {
   const marker = Array.from(paragraph.querySelectorAll('span')).find((span) =>
     /mso-list:\s*ignore/i.test(span.getAttribute('style') ?? ''),
   );
   const text = (marker?.textContent ?? '').trim();
   if (marker) marker.remove();
-  if (BULLET_CHARS.test(text) || text === '') return false;
-  return /^(\d+|[a-zA-Z]|[ivxlcdm]+)[.)]$/i.test(text);
+  if (BULLET_CHARS.test(text) || !/^(\d+|[a-z]|[ivxlcdm]+)[.)]$/i.test(text)) return null;
+  return /^\d/.test(text) ? parseInt(text, 10) : 1;
 }
 
 function convertWordLists(root: HTMLElement): void {
@@ -32,11 +36,13 @@ function convertWordLists(root: HTMLElement): void {
     // Itens consecutivos formam uma lista; qualquer outro nó entre eles recomeça.
     if (p !== expectedNext) stack = [];
     const level = levelOf(p.getAttribute('style') ?? '');
-    const ordered = isOrdered(p);
+    const marker = orderedMarker(p);
     while (stack.length > 0 && (stack[stack.length - 1]?.level ?? 0) > level) stack.pop();
     let top = stack[stack.length - 1];
     if (!top || top.level < level) {
-      const list = doc.createElement(ordered ? 'ol' : 'ul');
+      const list = doc.createElement(marker === null ? 'ul' : 'ol');
+      // Lista interrompida por um parágrafo ou tabela: continua do número que o Word mostrava.
+      if (marker !== null && marker !== 1) list.setAttribute('start', String(marker));
       if (top) {
         const parentItem =
           top.list.lastElementChild ?? top.list.appendChild(doc.createElement('li'));
@@ -52,6 +58,21 @@ function convertWordLists(root: HTMLElement): void {
     top.list.append(li);
     expectedNext = p.nextElementSibling;
     p.remove();
+  }
+}
+
+/** Estilos "Citação" e "Citação Intensa" do Word: parágrafos seguidos formam uma citação. */
+function convertWordQuotes(root: HTMLElement): void {
+  for (const p of Array.from(root.querySelectorAll('p.MsoQuote, p.MsoIntenseQuote'))) {
+    const previous = p.previousElementSibling;
+    if (previous?.hasAttribute('data-word-quote')) {
+      previous.append(p);
+      continue;
+    }
+    const quote = root.ownerDocument.createElement('blockquote');
+    quote.setAttribute('data-word-quote', '');
+    p.before(quote);
+    quote.append(p);
   }
 }
 
@@ -105,5 +126,7 @@ export function prepareClipboardHtml(html: string, options: PasteOptions = {}): 
     el.remove();
   if (options.office && OFFICE.test(html)) cleanOffice(body);
   convertWordLists(body);
+  convertWordQuotes(body);
+  unwrapInlineBlocks(body);
   return body.innerHTML;
 }

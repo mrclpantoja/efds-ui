@@ -73,6 +73,44 @@ for (const camada of camadas) {
 }
 
 test.describe('Editor (HTML): valor enviado no formulário', () => {
+  test('citação com autor, divisória, sobrescrito e lista que começa no 3, só pelo teclado', async ({
+    page,
+  }) => {
+    const bloco = await abrirExemplo(page, '/componentes/editor', 'Editor básico', 'html');
+    const area = bloco.getByRole('textbox', { name: 'Descrição' });
+    await area.click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.press('Delete');
+
+    await page.keyboard.type('> Todos são iguais');
+    await expect(bloco.getByRole('button', { name: 'Citação' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.keyboard.press('Alt+F10');
+    await bloco.getByRole('button', { name: 'Inserir', exact: true }).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(bloco.getByRole('menuitem', { name: 'Linha divisória' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(area).toBeFocused();
+    await page.keyboard.type('Constituição');
+    await page.keyboard.press('Enter');
+
+    await page.keyboard.type('20 m');
+    await page.keyboard.press('Control+.');
+    await page.keyboard.type('2');
+    await page.keyboard.press('Control+.');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('---');
+    await page.keyboard.type('3. Terceiro');
+
+    await expect(bloco.locator('textarea[data-eds-editor]')).toHaveValue(
+      '<blockquote><p>Todos são iguais</p><cite>Constituição</cite></blockquote>' +
+        '<p>20 m<sup>2</sup></p><hr><ol start="3"><li>Terceiro</li></ol>',
+    );
+  });
+
   test('o textarea original recebe o HTML saneado do conteúdo', async ({ page }) => {
     const bloco = await abrirExemplo(page, '/componentes/editor', 'Editor básico', 'html');
     const area = bloco.getByRole('textbox', { name: 'Descrição' });
@@ -201,6 +239,32 @@ for (const camada of camadas) {
       await expect(campo).toHaveValue(/youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
       await expect(campo).toHaveValue(/sandbox="allow-scripts/);
       await expect(campo).toHaveValue(/title="Vídeo institucional"/);
+    });
+
+    test('nota em letra menor e lista de termos entram no HTML salvo', async ({ page }) => {
+      const { bloco, area } = await abrir(page);
+      await area.click();
+      await page.keyboard.press('Control+A');
+      await page.keyboard.press('Delete');
+      await page.keyboard.type('Cargo');
+      await bloco.getByRole('button', { name: 'Lista de termos' }).click();
+      await expect(area).toBeFocused();
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('Consultora');
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('Professora');
+      for (let i = 0; i < 3; i++) await page.keyboard.press('Enter');
+      await page.keyboard.type('Fonte');
+      const estilo = bloco.getByRole('combobox', { name: 'Estilo do bloco' });
+      await estilo.selectOption('note');
+      await expect(estilo).toHaveValue('note');
+      const campo =
+        camada === 'html'
+          ? bloco.locator('textarea[data-eds-editor]')
+          : bloco.locator('input[name="conteudo"]');
+      await expect(campo).toHaveValue(
+        '<dl><dt>Cargo</dt><dd>Consultora</dd><dd>Professora</dd></dl><p><small>Fonte</small></p>',
+      );
     });
 
     test('caracteres especiais: setas movem na grade e Enter insere o caractere', async ({

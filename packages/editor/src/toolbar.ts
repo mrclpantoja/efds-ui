@@ -9,25 +9,35 @@ import {
   addRowBefore,
   clearFormat,
   currentAlign,
-  currentBlock,
   currentFont,
   currentList,
+  canSetStyle,
+  currentStyle,
   deleteColumn,
   deleteRow,
   deleteTable,
+  editQuoteAuthor,
   findLink,
-  inTable,
+  findListStart,
+  inQuote,
+  insertRule,
   insertTable,
+  inTable,
+  inTermList,
   isMarkActive,
   setAlign,
-  setBlock,
   setFont,
+  setStyle,
   toggleBold,
   toggleItalic,
   toggleList,
+  toggleQuote,
   toggleStrike,
+  toggleSubscript,
+  toggleSuperscript,
+  toggleTermList,
   toggleUnderline,
-  type BlockKind,
+  type BlockStyle,
 } from './commands';
 import {
   findColumns,
@@ -74,6 +84,7 @@ export interface ToolbarContext {
   contentId: string;
   announce: (text: string) => void;
   openLinkDialog: () => void;
+  openListStart: () => void;
   /** Presente só na edição Completa. */
   full?: FullToolbar;
 }
@@ -111,6 +122,9 @@ const SHORTCUT = {
   link: 'Control+K',
   orderedList: 'Control+Shift+7',
   bulletList: 'Control+Shift+8',
+  quote: 'Control+Shift+9',
+  superscript: 'Control+.',
+  subscript: 'Control+,',
 } as const;
 
 export function createToolbar(ctx: ToolbarContext): Toolbar {
@@ -181,6 +195,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     options: [value: string, text: string][],
     value: (state: EditorState) => string,
     apply: (value: string) => void,
+    available?: (state: EditorState) => boolean,
   ): HTMLSelectElement => {
     const s = doc.createElement('select');
     s.className = 'eds-editor-select';
@@ -196,12 +211,14 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     });
     s.addEventListener('change', () => {
       apply(s.value);
+      // O comando pode não valer aqui: o select volta a mostrar o estado real.
+      s.value = value(view.state);
       // Com o mouse, o foco volta ao texto; com o teclado, fica no select (Esc volta ao conteúdo).
       if (pointerOnSelect) view.focus();
       pointerOnSelect = false;
     });
     el.append(s);
-    controls.push({ el: s, value });
+    controls.push({ el: s, value, available });
     return s;
   };
 
@@ -231,9 +248,11 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
       ['h2', t.heading2],
       ['h3', t.heading3],
       ['h4', t.heading4],
+      ...(ctx.full ? ([['note', t.note]] as [string, string][]) : []),
     ],
-    (s) => currentBlock(s) ?? '',
-    (v) => run(setBlock(v as BlockKind)),
+    (s) => currentStyle(s) ?? '',
+    (v) => run(setStyle(v as BlockStyle)),
+    canSetStyle,
   );
   select(
     t.font,
@@ -277,6 +296,20 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     command: toggleStrike,
     pressed: (s) => isMarkActive(s, 'strike'),
   });
+  button(text, {
+    icon: 'superscript',
+    label: t.superscript,
+    shortcut: SHORTCUT.superscript,
+    command: toggleSuperscript,
+    pressed: (s) => isMarkActive(s, 'superscript'),
+  });
+  button(text, {
+    icon: 'subscript',
+    label: t.subscript,
+    shortcut: SHORTCUT.subscript,
+    command: toggleSubscript,
+    pressed: (s) => isMarkActive(s, 'subscript'),
+  });
   separator();
 
   // --- Alinhamento
@@ -292,6 +325,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
       icon,
       label,
       command: setAlign(value),
+      available: (s) => setAlign(value)(s),
       pressed: (s) => currentAlign(s) === value,
     });
   }
@@ -304,6 +338,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     label: t.bulletList,
     shortcut: SHORTCUT.bulletList,
     command: toggleList('bullet'),
+    available: (s) => toggleList('bullet')(s),
     pressed: (s) => currentList(s) === 'bullet',
   });
   button(lists, {
@@ -311,7 +346,25 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     label: t.orderedList,
     shortcut: SHORTCUT.orderedList,
     command: toggleList('ordered'),
+    available: (s) => toggleList('ordered')(s),
     pressed: (s) => currentList(s) === 'ordered',
+  });
+  if (ctx.full) {
+    button(lists, {
+      icon: 'termList',
+      label: t.termList,
+      command: toggleTermList,
+      available: (s) => toggleTermList(s),
+      pressed: inTermList,
+    });
+  }
+  button(lists, {
+    icon: 'quote',
+    label: t.quote,
+    shortcut: SHORTCUT.quote,
+    command: toggleQuote,
+    available: (s) => toggleQuote(s),
+    pressed: inQuote,
   });
   separator();
 
@@ -518,7 +571,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     for (const m of menus) m.close(false);
   };
 
-  // --- Inserir: link, [menu Inserir], tabela, [modelos], limpar formatação
+  // --- Inserir: link, menu Inserir, tabela, [modelos], limpar formatação
   const insert = group(t.groupInsert);
   button(insert, {
     icon: 'link',
@@ -532,8 +585,8 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   });
 
   const full = ctx.full;
+  const more = createMenu(insert, 'insert', t.insertMenu, 'plus');
   if (full) {
-    const more = createMenu(insert, 'insert', t.insertMenu, 'plus');
     more.item({
       label: (s) => (findFigure(s) ? t.imageEdit : t.image),
       run: () => full.openImage(),
@@ -546,6 +599,17 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
         dialog: true,
       });
     }
+    more.separator();
+  }
+  more.item(command(t.rule, insertRule, t.ruleInserted, (s) => insertRule(s)));
+  more.item(command(t.quoteAuthor, editQuoteAuthor, t.quoteAuthorHint, inQuote));
+  more.item({
+    label: t.listStart,
+    run: () => ctx.openListStart(),
+    available: (s) => findListStart(s) !== null,
+    dialog: true,
+  });
+  if (full) {
     more.separator();
     more.item(command(t.codeBlock, toggleCodeBlock, '', (s) => !inTable(s)));
     more.item(
@@ -721,7 +785,6 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     for (const c of controls) {
       if (c.el instanceof HTMLSelectElement) {
         if (c.value) c.el.value = c.value(state);
-        continue;
       }
       if (c.available) {
         if (c.available(state)) c.el.removeAttribute('aria-disabled');

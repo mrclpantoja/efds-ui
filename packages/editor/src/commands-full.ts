@@ -7,66 +7,12 @@ import {
   NodeSelection,
   Selection,
   TextSelection,
-  type Transaction,
 } from 'prosemirror-state';
 import { findTable, setCellAttr } from 'prosemirror-tables';
+import { ensureTrailingParagraph, placeBlock, placeBlocks } from './blocks';
 import type { Align, EmbedRatio } from './schema';
 
 export { mergeCells, splitCell, toggleHeaderRow } from 'prosemirror-tables';
-
-// ---------------------------------------------------------------------------
-// Onde inserir um bloco
-// ---------------------------------------------------------------------------
-
-/**
- * Insere blocos no nível mais próximo que os aceita: troca um parágrafo vazio, ou entra depois
- * do bloco atual (dentro de uma coluna, fica na coluna). Devolve a transação e a posição do
- * primeiro bloco.
- */
-function placeBlocks(
-  state: EditorState,
-  content: Fragment,
-): { tr: Transaction; at: number } | null {
-  const { $from } = state.selection;
-  const tr = state.tr;
-  for (let d = $from.depth; d >= 1; d--) {
-    const parent = $from.node(d - 1);
-    const index = $from.index(d - 1);
-    const block = $from.node(d);
-    if (
-      block.isTextblock &&
-      block.content.size === 0 &&
-      parent.canReplace(index, index + 1, content)
-    ) {
-      const at = $from.before(d);
-      tr.replaceWith(at, $from.after(d), content);
-      return { tr, at };
-    }
-    if (parent.canReplace(index + 1, index + 1, content)) {
-      const at = $from.after(d);
-      tr.insert(at, content);
-      return { tr, at };
-    }
-  }
-  if (state.doc.canReplace(state.doc.childCount, state.doc.childCount, content)) {
-    const at = state.doc.content.size;
-    tr.insert(at, content);
-    return { tr, at };
-  }
-  return null;
-}
-
-const placeBlock = (state: EditorState, node: PMNode) => placeBlocks(state, Fragment.from(node));
-
-/** Garante um parágrafo depois de um bloco que ficou por último no pai (para continuar digitando). */
-function ensureTrailingParagraph(tr: Transaction, at: number): void {
-  const node = tr.doc.nodeAt(at);
-  if (!node) return;
-  const $at = tr.doc.resolve(at);
-  if ($at.parent.lastChild === node && $at.parent.type.name === 'doc') {
-    tr.insert(at + node.nodeSize, tr.doc.type.schema.nodes.paragraph!.create());
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Imagem (figure > image + figcaption?)

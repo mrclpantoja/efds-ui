@@ -5,11 +5,17 @@
  */
 import { addButton, addField, createDialogShell, createStack, createTextarea } from './dialogs';
 
+export interface TextDialogApi {
+  setValue: (text: string) => void;
+  /** Mostra o erro ligado ao campo e devolve o foco a ele. */
+  showError: (message: string) => void;
+}
+
 export interface TextDialogButton {
   label: string;
   kind?: 'primary' | 'secondary' | 'tertiary';
   /** Recebe o texto atual. Devolver `true` fecha o diálogo. */
-  run: (value: string, dialog: { setValue: (text: string) => void }) => boolean | void;
+  run: (value: string, dialog: TextDialogApi) => boolean | void;
   /** Vai para o lado esquerdo do rodapé. */
   extra?: boolean;
 }
@@ -25,6 +31,8 @@ export interface TextDialogOptions {
   mono?: boolean;
   /** Área de uma linha (legenda). */
   singleLine?: boolean;
+  /** Teclado do celular (ex.: `numeric`). */
+  inputMode?: string;
   buttons: TextDialogButton[];
   cancelLabel: string;
   /** Campos extras no corpo (ex.: escolher arquivo). */
@@ -55,16 +63,24 @@ export function openTextDialog(o: TextDialogOptions): void {
     if (o.mono) control.classList.add('eds-editor-source');
   }
   control.value = o.value;
-  addField(stack, o.label, control, o.note);
+  if (o.inputMode) control.setAttribute('inputmode', o.inputMode);
+  const field = addField(stack, o.label, control, o.note);
   const set = (text: string) => {
     control.value = text;
   };
   o.extraBody?.(stack, set);
+  const api: TextDialogApi = {
+    setValue: set,
+    showError(message) {
+      field.show(message);
+      control.focus();
+    },
+  };
 
   for (const button of o.buttons) {
     const parent = button.extra ? shell.extras : shell.actions;
     addButton(parent, button.label, button.kind ?? 'secondary', () => {
-      if (button.run(control.value, { setValue: set })) shell.close();
+      if (button.run(control.value, api)) shell.close();
     });
   }
   // A ordem "Cancelar, ação principal" fica na direita; Cancelar vai antes das ações.
@@ -76,7 +92,7 @@ export function openTextDialog(o: TextDialogOptions): void {
       if (event.key !== 'Enter') return;
       event.preventDefault();
       const primary = o.buttons.find((b) => b.kind === 'primary');
-      if (primary?.run(control.value, { setValue: set })) shell.close();
+      if (primary?.run(control.value, api)) shell.close();
     });
   }
   shell.open(control);

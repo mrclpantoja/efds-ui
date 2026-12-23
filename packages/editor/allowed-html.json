@@ -1,0 +1,357 @@
+{
+  "about": "HTML gravado pelo @efds-ui/editor, por edição. Use para montar o filtro do servidor: aceite só estas tags, atributos e valores. Só aceite iframe se o editor tem provedores de mídia liberados, e apenas dos hosts deles.",
+  "basic": {
+    "a": {
+      "href": {
+        "type": "url",
+        "schemes": [
+          "http",
+          "https",
+          "mailto",
+          "tel"
+        ],
+        "relative": true
+      },
+      "rel": {
+        "type": "values",
+        "values": [
+          "noopener noreferrer"
+        ]
+      },
+      "target": {
+        "type": "values",
+        "values": [
+          "_blank"
+        ]
+      }
+    },
+    "blockquote": {},
+    "br": {},
+    "cite": {},
+    "em": {},
+    "h2": {
+      "class": {
+        "type": "classes",
+        "values": [
+          "eds-prose-align-center",
+          "eds-prose-align-justify",
+          "eds-prose-align-right"
+        ]
+      }
+    },
+    "h3": {
+      "class": {
+        "type": "classes",
+        "values": [
+          "eds-prose-align-center",
+          "eds-prose-align-justify",
+          "eds-prose-align-right"
+        ]
+      }
+    },
+    "h4": {
+      "class": {
+        "type": "classes",
+        "values": [
+          "eds-prose-align-center",
+          "eds-prose-align-justify",
+          "eds-prose-align-right"
+        ]
+      }
+    },
+    "hr": {},
+    "li": {},
+    "ol": {
+      "start": {
+        "type": "integer"
+      }
+    },
+    "p": {
+      "class": {
+        "type": "classes",
+        "values": [
+          "eds-prose-align-center",
+          "eds-prose-align-justify",
+          "eds-prose-align-right"
+        ]
+      }
+    },
+    "s": {},
+    "span": {
+      "class": {
+        "type": "classes",
+        "values": [
+          "eds-prose-font-mono",
+          "eds-prose-font-serif"
+        ]
+      }
+    },
+    "strong": {},
+    "sub": {},
+    "sup": {},
+    "table": {},
+    "tbody": {},
+    "td": {},
+    "th": {
+      "scope": {
+        "type": "values",
+        "values": [
+          "col"
+        ]
+      }
+    },
+    "thead": {},
+    "tr": {},
+    "u": {},
+    "ul": {}
+  },
+  "full": {
+    "a": {
+      "href": {
+        "type": "url",
+        "schemes": [
+          "http",
+          "https",
+          "mailto",
+          "tel"
+        ],
+        "relative": true
+      },
+      "rel": {
+        "type": "values",
+        "values": [
+          "noopener noreferrer"
+        ]
+      },
+      "target": {
+        "type": "values",
+        "values": [
+          "_blank"
+        ]
+      }
+    },
+    "blockquote": {},
+    "br": {},
+    "caption": {},
+    "cite": {},
+    "code": {},
+    "dd": {},
+    "div": {
+      "class": {
+        "type": "classes",
+        "values": [
+          "eds-prose-column",
+          "eds-prose-columns",
+          "eds-prose-columns-2",
+          "eds-prose-columns-3",
+          "eds-prose-embed",
+          "eds-prose-embed-16x9",
+          "eds-prose-embed-1x1",
+          "eds-prose-embed-4x3"
+        ]
+      }
+    },
+    "dl": {},
+    "dt": {},
+    "em": {},
+    "figcaption": {},
+    "figure": {},
+    "h2": {
+      "class": {
+        "type": "classes",
+        "values": [
+          "eds-prose-align-center",
+          "eds-prose-align-justify",
+          "eds-prose-align-right"
+        ]
+      }
+    },
+    "h3": {
+      "class": {
+        "type": "classes",
+        "values": [
+          "eds-prose-align-center",
+          "eds-prose-align-justify",
+          "eds-prose-align-right"
+        ]
+      }
+    },
+    "h4": {
+      "class": {
+        "type": "classes",
+        "values": [
+          "eds-prose-align-center",
+          "eds-prose-align-justify",
+          "eds-prose-align-right"
+        ]
+      }
+    },
+    "hr": {},
+    "iframe": {
+      "allowfullscreen": {
+        "type": "values",
+        "values": [
+          ""
+        ]
+      },
+      "loading": {
+        "type": "values",
+        "values": [
+          "lazy"
+        ]
+      },
+      "referrerpolicy": {
+        "type": "values",
+        "values": [
+          "strict-origin-when-cross-origin"
+        ]
+      },
+      "sandbox": {
+        "type": "values",
+        "values": [
+          "allow-scripts allow-same-origin allow-presentation allow-popups"
+        ]
+      },
+      "src": {
+        "type": "url",
+        "schemes": [
+          "https"
+        ],
+        "relative": false,
+        "hosts": "embeds"
+      },
+      "title": {
+        "type": "text"
+      }
+    },
+    "img": {
+      "alt": {
+        "type": "text"
+      },
+      "decoding": {
+        "type": "values",
+        "values": [
+          "async"
+        ]
+      },
+      "height": {
+        "type": "integer",
+        "min": 1
+      },
+      "loading": {
+        "type": "values",
+        "values": [
+          "lazy"
+        ]
+      },
+      "sizes": {
+        "type": "text"
+      },
+      "src": {
+        "type": "url",
+        "schemes": [
+          "http",
+          "https"
+        ],
+        "relative": true
+      },
+      "srcset": {
+        "type": "srcset",
+        "schemes": [
+          "http",
+          "https"
+        ],
+        "relative": true
+      },
+      "width": {
+        "type": "integer",
+        "min": 1
+      }
+    },
+    "li": {},
+    "ol": {
+      "start": {
+        "type": "integer"
+      }
+    },
+    "p": {
+      "class": {
+        "type": "classes",
+        "values": [
+          "eds-prose-align-center",
+          "eds-prose-align-justify",
+          "eds-prose-align-right"
+        ]
+      }
+    },
+    "pre": {},
+    "s": {},
+    "small": {},
+    "span": {
+      "class": {
+        "type": "classes",
+        "values": [
+          "eds-prose-font-mono",
+          "eds-prose-font-serif"
+        ]
+      }
+    },
+    "strong": {},
+    "sub": {},
+    "sup": {},
+    "table": {},
+    "tbody": {},
+    "td": {
+      "class": {
+        "type": "classes",
+        "values": [
+          "eds-prose-align-center",
+          "eds-prose-align-justify",
+          "eds-prose-align-right"
+        ]
+      },
+      "colspan": {
+        "type": "integer",
+        "min": 1
+      },
+      "data-colwidth": {
+        "type": "integers"
+      },
+      "rowspan": {
+        "type": "integer",
+        "min": 1
+      }
+    },
+    "th": {
+      "class": {
+        "type": "classes",
+        "values": [
+          "eds-prose-align-center",
+          "eds-prose-align-justify",
+          "eds-prose-align-right"
+        ]
+      },
+      "colspan": {
+        "type": "integer",
+        "min": 1
+      },
+      "data-colwidth": {
+        "type": "integers"
+      },
+      "rowspan": {
+        "type": "integer",
+        "min": 1
+      },
+      "scope": {
+        "type": "values",
+        "values": [
+          "col"
+        ]
+      }
+    },
+    "thead": {},
+    "tr": {},
+    "u": {},
+    "ul": {}
+  }
+}

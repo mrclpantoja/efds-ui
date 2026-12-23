@@ -1,7 +1,7 @@
 import type { Node as PMNode } from 'prosemirror-model';
 import { EditorState, NodeSelection } from 'prosemirror-state';
 import { EditorView, type NodeView } from 'prosemirror-view';
-import { applyLink, findLink, removeLink } from './commands';
+import { applyLink, findLink, findListStart, removeLink, setListStart } from './commands';
 import {
   findEmbed,
   findFigure,
@@ -132,7 +132,10 @@ function embedNodeView(messages: EditorTexts) {
 
 /** Quebra de linha entre blocos, só para o código-fonte ficar legível. */
 const prettyHtml = (html: string) =>
-  html.replace(/(<\/(?:p|h[2-4]|ul|ol|li|table|thead|tbody|tr|figure|pre|div)>)(?=<)/g, '$1\n');
+  html.replace(
+    /(<\/(?:p|h[2-4]|ul|ol|li|dl|dt|dd|blockquote|table|thead|tbody|tr|figure|pre|div)>|<hr>)(?=<)/g,
+    '$1\n',
+  );
 
 function download(doc: Document, filename: string, type: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -371,6 +374,38 @@ export function mountEditor(
     });
   };
 
+  const openListStart = () => {
+    const found = editable() ? findListStart(view.state) : null;
+    if (!found) return;
+    openTextDialog({
+      host: root,
+      title: messages.listStartTitle,
+      label: messages.listStartLabel,
+      note: found.next === null ? undefined : fmt(messages.listStartHint, { n: found.next }),
+      value: String(found.start),
+      singleLine: true,
+      inputMode: 'numeric',
+      cancelLabel: messages.dialogCancel,
+      onClose: refocus,
+      buttons: [
+        {
+          label: messages.listStartApply,
+          kind: 'primary',
+          run(value, dialog) {
+            if (!/^\d{1,4}$/.test(value.trim())) {
+              dialog.showError(messages.listStartInvalid);
+              return false;
+            }
+            const start = Number(value);
+            setListStart(start)(view.state, view.dispatch);
+            say(fmt(messages.listStartUpdated, { n: start }));
+            return true;
+          },
+        },
+      ],
+    });
+  };
+
   const openTableCaption = () => {
     if (!editable()) return;
     openTextDialog({
@@ -465,6 +500,7 @@ export function mountEditor(
         openImage(files[0]);
         return true;
       },
+      authorPlaceholder: messages.quoteAuthor,
     },
     schema,
   );
@@ -533,6 +569,7 @@ export function mountEditor(
     contentId,
     announce: announcer.say,
     openLinkDialog: openLink,
+    openListStart,
     full: fullActions,
   });
   linkDialog = createLinkDialog(root, messages, {

@@ -41,10 +41,11 @@
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     },
-    "./eds-editor.js": "./dist/eds-editor.js"
+    "./eds-editor.js": "./dist/eds-editor.js",
+    "./allowed-html.json": "./dist/allowed-html.json"
   },
   "scripts": {
-    "build": "vite build && vite build --config vite.iife.config.ts && tsc -p tsconfig.build.json",
+    "build": "vite build && vite build --config vite.iife.config.ts && tsc -p tsconfig.build.json && node -e \"require('node:fs').copyFileSync('allowed-html.json','dist/allowed-html.json')\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -102,7 +103,8 @@
         "types": "./dist/react/index.d.ts",
         "default": "./dist/react/index.js"
       },
-      "./eds-editor.js": "./dist/eds-editor.js"
+      "./eds-editor.js": "./dist/eds-editor.js",
+      "./allowed-html.json": "./dist/allowed-html.json"
     }
   }
 }

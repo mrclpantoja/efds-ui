@@ -253,8 +253,10 @@
       cursor: inherit;
     }
 
-    /* Vazio: o JS põe data-empty e data-placeholder; o texto flutua sem ocupar altura. */
-    &[data-empty]::before {
+    /* Vazio: o JS põe data-empty e data-placeholder; o texto flutua sem ocupar altura. A linha do
+       autor da citação usa o mesmo recurso. */
+    &[data-empty]::before,
+    & :where(cite[data-placeholder])::before {
       content: attr(data-placeholder);
       float: inline-start;
       block-size: 0;

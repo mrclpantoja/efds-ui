@@ -20,6 +20,20 @@ import { cdn, cssTag, scriptTag as scriptTag_ } from '../../cdn';
 const scriptTag = `${cssTag(cdn.coreCss)}
 ${scriptTag_(cdn.editor)}`;
 
+const allowedHtml = `{
+  "basic": {
+    "a": {
+      "href": { "type": "url", "schemes": ["http", "https", "mailto", "tel"], "relative": true },
+      "rel": { "type": "values", "values": ["noopener noreferrer"] },
+      "target": { "type": "values", "values": ["_blank"] }
+    },
+    "blockquote": {},
+    "ol": { "start": { "type": "integer" } },
+    "p": { "class": { "type": "classes", "values": ["eds-prose-align-center", …] } }
+  },
+  "full": { … }
+}`;
+
 const scriptApi = `EDS.editor.initEditors(document);              // liga os textarea[data-eds-editor]
 const ed = EDS.editor.createEditor(textarea);  // um só; devolve a instância
 ed.getHTML(); ed.setHTML('<p>Novo</p>'); ed.focus(); ed.destroy();`;
@@ -29,11 +43,12 @@ export default function EditorPage() {
     <>
       <p className="eds-text-body-lg docs-muted">
         Editor de conteúdo rico em duas edições gratuitas. A <strong>Básica</strong> traz
-        parágrafos, títulos, negrito, itálico, sublinhado, tachado, listas, alinhamento, três
-        fontes, link e tabela simples. A <strong>Completa</strong> (<code>preset="full"</code>) soma
-        imagens, mídia incorporada, tabela avançada, código, busca e troca, modelos, colunas,
-        caracteres especiais, tela cheia, Markdown, contador e colar do Word com limpeza. É um
-        pacote à parte, <code>@efds-ui/editor</code>, sobre o ProseMirror, e entrega HTML limpo e
+        parágrafos, títulos, negrito, itálico, sublinhado, tachado, sobrescrito, subscrito, listas,
+        citação, linha divisória, alinhamento, três fontes, link e tabela simples. A{' '}
+        <strong>Completa</strong> (<code>preset="full"</code>) soma nota em letra menor, lista de
+        termos, imagens, mídia incorporada, tabela avançada, código, busca e troca, modelos,
+        colunas, caracteres especiais, tela cheia, Markdown, contador e colar do Word com limpeza. É
+        um pacote à parte, <code>@efds-ui/editor</code>, sobre o ProseMirror, e entrega HTML limpo e
         sem o atributo <code>style</code>.
       </p>
 
@@ -42,13 +57,9 @@ export default function EditorPage() {
           O HTML que o editor produz é limpo no navegador, mas{' '}
           <strong>o navegador não é fronteira de confiança</strong>: quem envia o formulário pode
           mandar qualquer texto. Antes de gravar, sanitize o HTML no servidor com a biblioteca da
-          sua linguagem (lista de tags permitidas:{' '}
-          <code>
-            p, h2, h3, h4, ul, ol, li, strong, em, u, s, a[href], br, table, thead, tbody, tr, th,
-            td, span
-          </code>{' '}
-          e as classes <code>eds-prose-*</code>) e só então exiba-o. O efDS.ui nunca injeta HTML por
-          conta própria.
+          sua linguagem e só então exiba-o. O que permitir está na{' '}
+          <a href="#html-gerado">lista oficial do HTML gerado</a>, publicada no pacote. O efDS.ui
+          nunca injeta HTML por conta própria.
         </p>
       </Alert>
 
@@ -84,7 +95,7 @@ export default function EditorPage() {
         />
         <Example
           title="Editor completo"
-          description="Edição Completa: menu Inserir (imagem, mídia, código, colunas, caracteres), tabela avançada, busca e troca (Ctrl+F e Ctrl+H), código-fonte, Markdown, tela cheia e contador. No exemplo em React, o envio de imagem é simulado e há modelos prontos; no HTML só o YouTube e o Vimeo estão liberados."
+          description="Edição Completa: nota em letra menor, lista de termos, menu Inserir (imagem, mídia, código, colunas, caracteres), tabela avançada, busca e troca (Ctrl+F e Ctrl+H), código-fonte, Markdown, tela cheia e contador. No exemplo em React, o envio de imagem é simulado e há modelos prontos; no HTML só o YouTube e o Vimeo estão liberados."
           html={completoHtml}
           react={{ Component: Completo, source: completoSource }}
         />
@@ -299,11 +310,86 @@ export default function EditorPage() {
           ]}
         />
         <p>
-          A saída usa só <code>p, h2–h4, ul, ol, li, strong, em, u, s, a[href], br</code> e tabela (
-          <code>thead</code>, <code>tbody</code>, <code>tr</code>, <code>th</code>, <code>td</code>
-          ). Alinhamento sai como <code>eds-prose-align-center|right|justify</code> e fonte como{' '}
+          A saída não tem <code>style</code>. Alinhamento sai como{' '}
+          <code>eds-prose-align-center|right|justify</code> e fonte como{' '}
           <code>span.eds-prose-font-serif|mono</code>. Links aceitam http, https, mailto, tel e
           caminhos relativos; <code>javascript:</code> é recusado.
+        </p>
+      </Section>
+
+      <Section title="HTML gerado" id="html-gerado">
+        <p>
+          O arquivo <code>@efds-ui/editor/allowed-html.json</code> (
+          <code>dist/allowed-html.json</code> no pacote) lista, para cada edição, todas as tags,
+          atributos, valores e classes que o editor grava. Ele é gerado do esquema do editor, então
+          acompanha cada versão. Use-o para montar o filtro do servidor em qualquer linguagem.
+        </p>
+        <CodeBlock code={allowedHtml} label="Trecho do allowed-html.json" />
+        <ClassTable
+          caption="Tipos de valor no allowed-html.json"
+          headers={['type', 'O que aceitar']}
+          rows={[
+            { name: 'values', effect: 'Só um dos valores de values.' },
+            {
+              name: 'classes',
+              effect: 'Classes separadas por espaço, cada uma presente em values.',
+            },
+            {
+              name: 'url / srcset',
+              effect:
+                'Endereço só com os esquemas de schemes; relative diz se vale caminho do próprio site. No iframe, hosts: "embeds" lembra de aceitar só os hosts dos provedores que você liberou.',
+            },
+            {
+              name: 'integer / integers',
+              effect: 'Número inteiro (com min, se houver), ou vários separados por vírgula.',
+            },
+            { name: 'text', effect: 'Texto livre, escapado ao gravar.' },
+          ]}
+        />
+        <p>
+          Tag, atributo ou valor fora da lista: remova. Conteúdo de <code>script</code> e{' '}
+          <code>style</code> sai junto com a tag; nas demais, o texto pode ficar.
+        </p>
+      </Section>
+
+      <Section title="Formatos de texto e bloco">
+        <ClassTable
+          caption="Citação, divisória, índices, numeração, nota e termos"
+          headers={['Formato', 'Como usar']}
+          rows={[
+            {
+              name: 'Citação',
+              effect:
+                'Botão da barra, Ctrl+Shift+9 ou "> " no começo da linha. Grava blockquote. Inserir > Autor da citação cria a linha do autor (cite). Enter num parágrafo vazio no fim, ou na linha do autor, sai da citação; Backspace no começo do primeiro parágrafo a desfaz.',
+            },
+            {
+              name: 'Linha divisória',
+              effect: 'Inserir > Linha divisória, ou --- num parágrafo vazio. Grava hr.',
+            },
+            {
+              name: 'Sobrescrito e subscrito',
+              effect: 'Botões da barra, Ctrl+. e Ctrl+, (m², CO₂). Gravam sup e sub.',
+            },
+            {
+              name: 'Início da numeração',
+              effect:
+                'Inserir > Início da numeração…, com o cursor na lista numerada; o diálogo sugere o número que continua a lista anterior. Digitar "3. " já começa no 3. Grava ol start.',
+            },
+            {
+              name: 'Nota (só na Completa)',
+              effect:
+                'Opção "Nota (letra menor)" do estilo do bloco, para fonte de tabela e observação. Grava p e small.',
+            },
+            {
+              name: 'Lista de termos (só na Completa)',
+              effect:
+                'Botão da barra: o parágrafo vira o termo. Enter passa do termo à descrição e de uma descrição a outra; Enter numa descrição vazia começa um termo novo, e num termo vazio sai da lista. Grava dl, dt e dd.',
+            },
+          ]}
+        />
+        <p>
+          Citação, divisória e lista de termos não entram em itens de lista nem em células de
+          tabela: ao ler um HTML assim, o texto fica e a marcação sai.
         </p>
       </Section>
 
@@ -322,8 +408,9 @@ export default function EditorPage() {
 
       <Section title="Edição Completa">
         <p>
-          Com <code>preset="full"</code> (ou <code>data-eds-editor="full"</code>) a barra ganha os
-          menus <strong>Inserir</strong> e <strong>Modelos</strong>, mais itens no menu{' '}
+          Com <code>preset="full"</code> (ou <code>data-eds-editor="full"</code>) a barra ganha o
+          menu <strong>Modelos</strong>, o botão <strong>Lista de termos</strong>, a opção{' '}
+          <strong>Nota</strong>, mais itens nos menus <strong>Inserir</strong> e{' '}
           <strong>Tabela</strong> e o grupo <strong>Ferramentas</strong>. Nenhuma chamada de rede
           acontece sem você configurar: o envio de imagem e a mídia incorporada vêm desligados.
         </p>
@@ -379,7 +466,7 @@ export default function EditorPage() {
             {
               name: 'Markdown',
               effect:
-                'Ferramentas > Markdown mostra o conteúdo como texto e importa de volta (colar, abrir .md, baixar .md). CommonMark com tabelas e tachado; sublinhado, alinhamento, fonte e colunas não existem em Markdown.',
+                'Ferramentas > Markdown mostra o conteúdo como texto e importa de volta (colar, abrir .md, baixar .md). CommonMark com tabelas, tachado e lista de termos (": descrição" abaixo do termo). O autor da citação vira a última linha dela. Sublinhado, alinhamento, fonte, colunas, nota, sobrescrito e subscrito não existem em Markdown.',
             },
             {
               name: 'Contador',
@@ -389,7 +476,7 @@ export default function EditorPage() {
             {
               name: 'Colar do Word',
               effect:
-                'Listas do Word viram listas; o lixo do Office (o:p, mso-*, classes Mso, parágrafos vazios de espaçamento, espaços não separáveis em sequência) é removido.',
+                'Listas do Word viram listas (as interrompidas mantêm a numeração) e os estilos Citação viram citação; o lixo do Office (o:p, mso-*, classes Mso, parágrafos vazios de espaçamento, espaços não separáveis em sequência) é removido.',
             },
           ]}
         />
@@ -399,10 +486,9 @@ export default function EditorPage() {
             a terceiros. A mídia só aceita provedores que você liberar; o YouTube é incorporado pelo
             domínio sem cookies, mas o visitante ainda fala com o provedor ao ver o conteúdo salvo,
             o que pode ser transferência internacional de dados: decida com a governança do órgão.
-            Sanitize o HTML no servidor também com as tags novas (
-            <code>figure, figcaption, img, pre, code, caption, div.eds-prose-*, iframe</code> só de
-            hosts permitidos e com os atributos acima) e valide o arquivo recebido (tipo real,
-            tamanho, varredura), nunca confiando no navegador.
+            Sanitize o HTML no servidor pela <a href="#html-gerado">lista da edição full</a> (iframe
+            só dos hosts permitidos) e valide o arquivo recebido (tipo real, tamanho, varredura),
+            nunca confiando no navegador.
           </p>
         </Alert>
       </Section>
@@ -422,7 +508,8 @@ export default function EditorPage() {
           <li>
             <strong>Atalhos:</strong> Ctrl/Cmd+B, I, U e Shift+X (tachado); K (link); Z, Y ou
             Shift+Z (desfazer e refazer); Ctrl+Alt+0 (parágrafo) e Ctrl+Alt+2, 3 e 4 (títulos);
-            Ctrl+Shift+7 e 8 (lista numerada e com marcadores). Shift+Enter quebra a linha.
+            Ctrl+Shift+7, 8 e 9 (lista numerada, com marcadores e citação); Ctrl+. e Ctrl+,
+            (sobrescrito e subscrito). Shift+Enter quebra a linha.
           </li>
           <li>
             <strong>Menus da barra (Inserir, Tabela, Modelos):</strong> padrão APG Menu Button (
@@ -432,8 +519,10 @@ export default function EditorPage() {
             última célula (ou fora da tabela) o Tab sai do editor.
           </li>
           <li>
-            <strong>Digitação rápida:</strong> <code>- </code> e <code>1. </code> criam listas;{' '}
-            <code>## </code>, <code>### </code> e <code>#### </code> criam títulos.
+            <strong>Digitação rápida:</strong> <code>- </code> e <code>1. </code> criam listas (
+            <code>3. </code> começa no 3); <code>&gt; </code> cria uma citação e <code>---</code>,
+            uma linha divisória; <code>## </code>, <code>### </code> e <code>#### </code> criam
+            títulos.
           </li>
           <li>
             <strong>Colar:</strong> o esquema descarta o que não conhece (cores, tamanhos, classes).
@@ -472,7 +561,7 @@ export default function EditorPage() {
             {
               name: '.eds-prose',
               effect:
-                'Tipografia do conteúdo rico (títulos, listas, links, tabela, alinhamento e fontes; na Completa, também figure, figcaption, pre, caption). Use também ao exibir o HTML salvo.',
+                'Tipografia do conteúdo rico (títulos, listas, citação, divisória, links, tabela, alinhamento e fontes; na Completa, também nota, lista de termos, figure, figcaption, pre, caption). Use também ao exibir o HTML salvo.',
             },
             {
               name: '.eds-prose-columns / -columns-2 / -columns-3 / .eds-prose-column',

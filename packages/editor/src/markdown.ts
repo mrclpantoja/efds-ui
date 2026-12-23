@@ -1,8 +1,9 @@
 /**
  * Markdown ↔ conteúdo do editor, sem dependência. Exporta o documento para Markdown (CommonMark +
- * tabelas GFM + tachado) e importa Markdown como HTML que o esquema lê em seguida (por isso o
+ * tabelas GFM + tachado + lista de termos com `: `) e importa Markdown como HTML que o esquema lê em seguida (por isso o
  * HTML escrito no Markdown é tratado como TEXTO, nunca como marcação). O que o Markdown não
- * expressa (sublinhado, alinhamento, fonte serifada, colunas) se perde na exportação.
+ * expressa (sublinhado, alinhamento, fonte serifada, colunas, letra menor, sobrescrito) se perde na
+ * exportação; o autor da citação vira a última linha dela, com travessão.
  */
 import type { Mark, Node as PMNode } from 'prosemirror-model';
 
@@ -13,7 +14,9 @@ import type { Mark, Node as PMNode } from 'prosemirror-model';
 const escapeText = (text: string): string =>
   text
     .replace(/[\\`*_[\]<>]/g, '\\$&')
-    .replace(/^(\s*)([#>+-]|\d+[.)])(\s)/, '$1\\$2$3')
+    .replace(/^(\s*)([#>+:-])(\s)/, '$1\\$2$3')
+    .replace(/^(\s*\d+)([.)])(\s)/, '$1\\$2$3')
+    .replace(/^(\s*)(-(?:\s*-){2,}\s*)$/, '$1\\$2')
     .replace(/\|/g, '\\|');
 
 function markOrder(mark: Mark): number {
@@ -83,8 +86,9 @@ function inlineToMarkdown(node: PMNode): string {
 function listToMarkdown(list: PMNode, depth: number): string {
   const ordered = list.type.name === 'ordered_list';
   const lines: string[] = [];
+  const start = ordered ? (list.attrs.start as number) : 1;
   list.forEach((item, _o, index) => {
-    const marker = ordered ? `${index + 1}. ` : '- ';
+    const marker = ordered ? `${start + index}. ` : '- ';
     const pad = ' '.repeat(marker.length);
     const parts: string[] = [];
     item.forEach((child) => {
@@ -127,6 +131,19 @@ function tableToMarkdown(table: PMNode): string {
   ].join('\n');
 }
 
+/** Primeira linha com `first`, as outras com `rest` (sem espaço sobrando nas linhas vazias). */
+const prefixLines = (text: string, first: string, rest: string): string =>
+  text
+    .split('\n')
+    .map((line, i) => (line === '' && i > 0 ? rest.trimEnd() : (i === 0 ? first : rest) + line))
+    .join('\n');
+
+function childrenToMarkdown(node: PMNode): string {
+  const parts: string[] = [];
+  node.forEach((child) => parts.push(blockToMarkdown(child)));
+  return parts.filter((part) => part !== '').join('\n\n');
+}
+
 function blockToMarkdown(node: PMNode): string {
   switch (node.type.name) {
     case 'paragraph':
@@ -136,6 +153,23 @@ function blockToMarkdown(node: PMNode): string {
     case 'bullet_list':
     case 'ordered_list':
       return listToMarkdown(node, 0);
+    case 'blockquote':
+      return prefixLines(childrenToMarkdown(node), '> ', '> ');
+    case 'quote_author':
+      return node.content.size > 0 ? `— ${inlineToMarkdown(node)}` : '';
+    case 'horizontal_rule':
+      return '---';
+    case 'term_list': {
+      let out = '';
+      node.forEach((item, _offset, index) => {
+        const isTerm = item.type.name === 'term';
+        const text = isTerm
+          ? inlineToMarkdown(item)
+          : prefixLines(childrenToMarkdown(item), ': ', '  ');
+        out += (index === 0 ? '' : isTerm ? '\n\n' : '\n') + text;
+      });
+      return out;
+    }
     case 'code_block':
       return `\`\`\`\n${node.textContent}\n\`\`\``;
     case 'table': {
@@ -190,7 +224,7 @@ function inlineToHtml(source: string): string {
     hold(`<code>${esc(code.trim())}</code>`),
   );
   // Escapes (\*) viram texto literal.
-  text = text.replace(/\\([\\`*_{}[\]()#+\-.!|<>~])/g, (_m, ch: string) => hold(esc(ch)));
+  text = text.replace(/\\([\\`*_{}[\]()#+\-.!|<>~:])/g, (_m, ch: string) => hold(esc(ch)));
   // Autolinks <https://...>.
   text = text.replace(/<((?:https?:\/\/|mailto:)[^\s<>]+)>/g, (_m, url: string) =>
     hold(`<a href="${esc(url)}">${esc(url)}</a>`),
@@ -225,10 +259,13 @@ function inlineToHtml(source: string): string {
 
 interface ListItem {
   indent: number;
-  ordered: boolean;
+  /** Número do marcador, ou `null` se a lista não é numerada. */
+  number: number | null;
   text: string;
 }
 
+const RULE_LINE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
+const DESCRIPTION_LINE = /^\s{0,3}:\s+(.*)$/;
 const LIST_LINE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
 
 function listToHtml(items: ListItem[]): string {
@@ -242,9 +279,10 @@ function listToHtml(items: ListItem[]): string {
   for (const item of items) {
     closeTo(item.indent);
     const top = stack[stack.length - 1];
-    const tag = item.ordered ? 'ol' : 'ul';
+    const tag = item.number === null ? 'ul' : 'ol';
     if (!top || top.indent < item.indent) {
-      html += `<${tag}>`;
+      html +=
+        item.number === null || item.number === 1 ? `<${tag}>` : `<ol start="${item.number}">`;
       stack.push({ indent: item.indent, tag });
     } else {
       html += '</li>';
@@ -288,7 +326,10 @@ export function markdownToHtml(markdown: string): string {
   let html = '';
   let i = 0;
   const startsBlock = (line: string) =>
-    /^\s{0,3}(#{1,6}\s|```|~~~)/.test(line) || LIST_LINE.test(line) || /^\s*>/.test(line);
+    /^\s{0,3}(#{1,6}\s|```|~~~)/.test(line) ||
+    LIST_LINE.test(line) ||
+    RULE_LINE.test(line) ||
+    /^\s*>/.test(line);
   while (i < lines.length) {
     const line = lines[i]!;
     if (line.trim() === '') {
@@ -311,8 +352,51 @@ export function markdownToHtml(markdown: string): string {
       i++;
       continue;
     }
-    if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) {
-      i++; // linha horizontal: sem equivalente no editor
+    if (RULE_LINE.test(line)) {
+      html += '<hr>';
+      i++;
+      continue;
+    }
+    // Citação: as linhas com `>` (e a continuação sem ele) são lidas de novo como Markdown.
+    if (/^\s*>/.test(line)) {
+      const body: string[] = [];
+      while (i < lines.length) {
+        const current = lines[i]!;
+        const quoted = /^\s*>\s?(.*)$/.exec(current);
+        const lazy =
+          body.length > 0 && body[body.length - 1]!.trim() !== '' && current.trim() !== '';
+        if (!quoted && (!lazy || startsBlock(current))) break;
+        body.push(quoted ? quoted[1]! : current);
+        i++;
+      }
+      html += `<blockquote>${markdownToHtml(body.join('\n'))}</blockquote>`;
+      continue;
+    }
+    // Lista de termos: uma linha com o termo e, logo abaixo, as descrições com `: `.
+    if (i + 1 < lines.length && !LIST_LINE.test(line) && DESCRIPTION_LINE.test(lines[i + 1]!)) {
+      html += '<dl>';
+      while (
+        i + 1 < lines.length &&
+        lines[i]!.trim() !== '' &&
+        DESCRIPTION_LINE.test(lines[i + 1]!)
+      ) {
+        html += `<dt>${inlineToHtml(lines[i++]!.trim())}</dt>`;
+        while (i < lines.length && DESCRIPTION_LINE.test(lines[i]!)) {
+          const body = [DESCRIPTION_LINE.exec(lines[i++]!)![1]!];
+          // A descrição continua nas linhas recuadas (e nas vazias entre elas).
+          while (
+            i < lines.length &&
+            (/^ {2,}\S/.test(lines[i]!) ||
+              (lines[i]!.trim() === '' && /^ {2,}\S/.test(lines[i + 1] ?? '')))
+          ) {
+            body.push(lines[i++]!.replace(/^ {2}/, ''));
+          }
+          html += `<dd>${markdownToHtml(body.join('\n'))}</dd>`;
+        }
+        // Uma linha vazia separa um termo do seguinte.
+        if (lines[i]?.trim() === '' && DESCRIPTION_LINE.test(lines[i + 2] ?? '')) i++;
+      }
+      html += '</dl>';
       continue;
     }
     // Tabela GFM: linha de cabeçalho seguida da linha de separação.
@@ -337,7 +421,7 @@ export function markdownToHtml(markdown: string): string {
         if (m) {
           items.push({
             indent: Math.floor(m[1]!.length / 2),
-            ordered: /\d/.test(m[2]!),
+            number: /\d/.test(m[2]!) ? parseInt(m[2]!, 10) : null,
             text: m[3]!,
           });
         } else if (current.trim() !== '' && /^\s+\S/.test(current) && items.length > 0) {
@@ -348,14 +432,14 @@ export function markdownToHtml(markdown: string): string {
       html += listToHtml(items);
       continue;
     }
-    // Parágrafo (e citação, que vira parágrafo): linhas seguidas até um branco ou outro bloco.
+    // Parágrafo: linhas seguidas até um branco ou outro bloco.
     const para: string[] = [];
     while (
       i < lines.length &&
       lines[i]!.trim() !== '' &&
       (para.length === 0 || !startsBlock(lines[i]!))
     ) {
-      para.push(lines[i++]!.replace(/^\s*>\s?/, ''));
+      para.push(lines[i++]!);
     }
     const text = para.join('\n').trim();
     const image = /^!\[([^\]]*)\]\(([^\s)]+)(?:\s+"([^"]*)")?\)$/.exec(text);

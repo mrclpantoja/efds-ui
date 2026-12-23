@@ -35,6 +35,18 @@ function headingRule(tag: string, level: number) {
   return { tag, getAttrs: (dom: HTMLElement) => ({ level, align: alignFromDom(dom) }) };
 }
 
+/** `start` de uma lista numerada; o que não for inteiro vale 1. */
+function listStart(value: string | null): number {
+  return value && /^-?\d{1,6}$/.test(value.trim()) ? Number(value) : 1;
+}
+
+/**
+ * Citação, linha divisória e lista de termos não cabem num item de lista nem numa célula: lá a
+ * marcação é ignorada e o texto fica (sem isto, o ProseMirror partiria a lista ou a tabela).
+ */
+const outsideItems = (dom: HTMLElement) =>
+  dom.parentElement?.closest('li, td, th, dt, caption, figcaption') ? false : null;
+
 const baseNodes: Record<string, NodeSpec> = {
   doc: { content: 'block+' },
   paragraph: {
@@ -76,14 +88,37 @@ const baseNodes: Record<string, NodeSpec> = {
   ordered_list: {
     content: 'list_item+',
     group: 'block content_block',
-    parseDOM: [{ tag: 'ol' }],
-    toDOM: () => ['ol', 0],
+    attrs: { start: { default: 1 } },
+    parseDOM: [{ tag: 'ol', getAttrs: (dom) => ({ start: listStart(dom.getAttribute('start')) }) }],
+    toDOM(node: PMNode): DOMOutputSpec {
+      const start = node.attrs.start as number;
+      return start === 1 ? ['ol', 0] : ['ol', { start: String(start) }, 0];
+    },
   },
   list_item: {
     content: '(paragraph | heading) (paragraph | heading | bullet_list | ordered_list)*',
     defining: true,
     parseDOM: [{ tag: 'li' }],
     toDOM: () => ['li', 0],
+  },
+  blockquote: {
+    content: '(content_block | quote_author)+',
+    group: 'block content_block',
+    defining: true,
+    parseDOM: [{ tag: 'blockquote', getAttrs: outsideItems }],
+    toDOM: () => ['blockquote', 0],
+  },
+  // Autor da citação: `<cite>` direto no `<blockquote>`. No meio do texto, `<cite>` é marca.
+  quote_author: {
+    content: 'inline*',
+    defining: true,
+    parseDOM: [{ tag: 'cite', context: 'blockquote/', priority: 60 }],
+    toDOM: () => ['cite', 0],
+  },
+  horizontal_rule: {
+    group: 'block content_block',
+    parseDOM: [{ tag: 'hr', getAttrs: outsideItems }],
+    toDOM: () => ['hr'],
   },
   text: { group: 'inline' },
   hard_break: {
@@ -99,7 +134,13 @@ const MONO_STYLE = /\b(courier|consolas|monaco|menlo|monospace|lucida console)\b
 
 const isBold = (value: string) => /^(bold(er)?|[5-9]\d{2,})$/.test(value);
 
+// A ordem das marcas é a do aninhamento na saída (a primeira fica por fora): `small` e `cite`
+// envolvem links e negritos; `sup` e `sub` ficam por dentro, para não partir um link em dois.
 const baseMarks: Record<string, MarkSpec> = {
+  cite: {
+    parseDOM: [{ tag: 'cite' }],
+    toDOM: () => ['cite', 0],
+  },
   link: {
     attrs: { href: {}, target: { default: null } },
     inclusive: false,
@@ -178,6 +219,26 @@ const baseMarks: Record<string, MarkSpec> = {
     ],
     toDOM: () => ['s', 0],
   },
+  superscript: {
+    excludes: 'superscript subscript',
+    // O Google Docs usa vertical-align no lugar de <sup> e <sub>.
+    parseDOM: [{ tag: 'sup' }, { style: 'vertical-align=super' }],
+    toDOM: () => ['sup', 0],
+  },
+  subscript: {
+    excludes: 'superscript subscript',
+    parseDOM: [{ tag: 'sub' }, { style: 'vertical-align=sub' }],
+    toDOM: () => ['sub', 0],
+  },
+};
+
+/** Só na edição Completa: nota em letra menor (fonte de tabela, observação). */
+const fullMarks: Record<string, MarkSpec> = {
+  small: {
+    parseDOM: [{ tag: 'small' }],
+    toDOM: () => ['small', 0],
+  },
+  ...baseMarks,
 };
 
 export type EditorPreset = 'basic' | 'full';
@@ -351,6 +412,28 @@ function fullNodes(policy: EmbedPolicy): Record<string, NodeSpec> {
         ];
       },
     },
+    // Lista de termos: um termo pode ter várias descrições.
+    term_list: {
+      content: '(term | description)+',
+      group: 'block content_block',
+      parseDOM: [{ tag: 'dl', getAttrs: outsideItems }],
+      toDOM: () => ['dl', 0],
+    },
+    term: {
+      content: 'inline*',
+      defining: true,
+      // Backspace e Delete genéricos não atravessam a borda (ver termDelete em commands-quote).
+      isolating: true,
+      parseDOM: [{ tag: 'dt', getAttrs: outsideItems }],
+      toDOM: () => ['dt', 0],
+    },
+    description: {
+      content: 'content_block+',
+      defining: true,
+      isolating: true,
+      parseDOM: [{ tag: 'dd', getAttrs: outsideItems }],
+      toDOM: () => ['dd', 0],
+    },
     code_block: {
       content: 'text*',
       marks: '',
@@ -400,7 +483,7 @@ export function createFullSchema(policy: EmbedPolicy = { hosts: [] }): Schema {
   if (!schema) {
     schema = new Schema({
       nodes: { ...baseNodes, ...fullNodes(policy), ...fullTable() },
-      marks: baseMarks,
+      marks: fullMarks,
     });
     fullSchemas.set(key, schema);
   }

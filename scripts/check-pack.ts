@@ -34,7 +34,7 @@ const PACKAGES = [
 /** Arquivos que o tarball precisa ter além dos alvos do manifest. */
 const REQUIRED: Record<string, string[]> = {
   behavior: ['dist/eds-behavior.js'],
-  editor: ['dist/eds-editor.js'],
+  editor: ['dist/eds-editor.js', 'dist/allowed-html.json'],
   charts: ['dist/eds-charts.js'],
   datagrid: ['dist/eds-datagrid.js'],
 };

@@ -16,6 +16,8 @@ export interface EditorTexts {
   heading2: string;
   heading3: string;
   heading4: string;
+  /** Estilo do bloco da edição Completa: parágrafo em letra menor. */
+  note: string;
   font: string;
   fontSans: string;
   fontSerif: string;
@@ -24,12 +26,30 @@ export interface EditorTexts {
   italic: string;
   underline: string;
   strike: string;
+  superscript: string;
+  subscript: string;
   alignLeft: string;
   alignCenter: string;
   alignRight: string;
   alignJustify: string;
   bulletList: string;
   orderedList: string;
+  quote: string;
+  termList: string;
+  quoteAuthor: string;
+  quoteAuthorHint: string;
+  rule: string;
+  ruleInserted: string;
+  /** Início da lista numerada. */
+  listStart: string;
+  listStartTitle: string;
+  listStartLabel: string;
+  /** `{n}`: número que continua a lista anterior. */
+  listStartHint: string;
+  listStartInvalid: string;
+  listStartApply: string;
+  /** `{n}`. */
+  listStartUpdated: string;
   link: string;
   clearFormat: string;
   table: string;
@@ -230,6 +250,7 @@ export const defaultMessages: EditorTexts = {
   heading2: 'Título 2',
   heading3: 'Título 3',
   heading4: 'Título 4',
+  note: 'Nota (letra menor)',
   font: 'Fonte',
   fontSans: 'Sem serifa',
   fontSerif: 'Com serifa',
@@ -238,12 +259,27 @@ export const defaultMessages: EditorTexts = {
   italic: 'Itálico',
   underline: 'Sublinhado',
   strike: 'Tachado',
+  superscript: 'Sobrescrito',
+  subscript: 'Subscrito',
   alignLeft: 'Alinhar à esquerda',
   alignCenter: 'Centralizar',
   alignRight: 'Alinhar à direita',
   alignJustify: 'Justificar',
   bulletList: 'Lista com marcadores',
   orderedList: 'Lista numerada',
+  quote: 'Citação',
+  termList: 'Lista de termos',
+  quoteAuthor: 'Autor da citação',
+  quoteAuthorHint: 'Linha do autor. Digite o nome; Enter sai da citação.',
+  rule: 'Linha divisória',
+  ruleInserted: 'Linha divisória inserida.',
+  listStart: 'Início da numeração…',
+  listStartTitle: 'Início da numeração',
+  listStartLabel: 'Número do primeiro item',
+  listStartHint: 'Para continuar a lista anterior, use {n}.',
+  listStartInvalid: 'Informe um número inteiro, de 0 a 9999.',
+  listStartApply: 'Aplicar',
+  listStartUpdated: 'A lista começa em {n}.',
   link: 'Link',
   clearFormat: 'Limpar formatação',
   table: 'Tabela',
@@ -371,7 +407,7 @@ export const defaultMessages: EditorTexts = {
   markdownTitle: 'Markdown',
   markdownLabel: 'Texto em Markdown',
   markdownNote:
-    'Ao usar como conteúdo, o texto substitui o documento (Ctrl+Z desfaz). Sublinhado, alinhamento e colunas não existem em Markdown.',
+    'Ao usar como conteúdo, o texto substitui o documento (Ctrl+Z desfaz). Sublinhado, alinhamento, colunas, letra menor, sobrescrito e subscrito não existem em Markdown.',
   markdownUse: 'Usar como conteúdo',
   markdownDownload: 'Baixar .md',
   markdownOpen: 'Abrir arquivo .md',

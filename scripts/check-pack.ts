@@ -35,7 +35,7 @@ const PACKAGES = [
 const REQUIRED: Record<string, string[]> = {
   behavior: ['dist/eds-behavior.js'],
   editor: ['dist/eds-editor.js', 'dist/allowed-html.json'],
-  charts: ['dist/eds-charts.js'],
+  charts: ['dist/eds-charts.js', 'dist/eds-charts-map-br.js'],
   datagrid: ['dist/eds-datagrid.js'],
   icons: ['dist/sprite.svg'],
 };
@@ -124,6 +124,9 @@ try {
       problems.push(
         ...checkIife(readFileSync(join(base, 'dist', 'eds-charts.js'), 'utf8'), 'EDSCharts'),
       );
+      // Só o desenho: não liga nada sozinho, mas precisa se registrar para o eds-charts.js.
+      const drawing = readFileSync(join(base, 'dist', 'eds-charts-map-br.js'), 'utf8');
+      if (!drawing.includes('EDSChartsMaps')) problems.push('Mapa do Brasil não se registra');
     }
     if (pkg === 'datagrid') {
       problems.push(

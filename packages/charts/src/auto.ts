@@ -24,6 +24,7 @@ const TYPES: ChartType[] = [
   'waterfall',
   'heatmap',
   'treemap',
+  'map',
 ];
 
 const attr = (el: Element, name: string) => el.getAttribute(`data-eds-chart-${name}`);
@@ -99,6 +100,9 @@ export function createChartFromElement(el: HTMLElement): ChartInstance | null {
     xLabel: attr(el, 'x-label') ?? undefined,
     yLabel: attr(el, 'y-label') ?? undefined,
     xFormat,
+    map: attr(el, 'map') || undefined,
+    scale: attr(el, 'scale') === 'quantile' ? 'quantile' : undefined,
+    list: attr(el, 'list') !== 'false',
     selectable: flag(el, 'selectable'),
   };
   return createChart(el, options);

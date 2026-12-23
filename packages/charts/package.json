@@ -41,10 +41,16 @@
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     },
-    "./eds-charts.js": "./dist/eds-charts.js"
+    "./maps/br": {
+      "development": "./src/maps/br.ts",
+      "types": "./dist/maps/br.d.ts",
+      "default": "./dist/maps/br.js"
+    },
+    "./eds-charts.js": "./dist/eds-charts.js",
+    "./eds-charts-map-br.js": "./dist/eds-charts-map-br.js"
   },
   "scripts": {
-    "build": "vite build && vite build --config vite.iife.config.ts && tsc -p tsconfig.build.json",
+    "build": "vite build && vite build --config vite.iife.config.ts && vite build --config vite.iife-map.config.ts && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -88,7 +94,12 @@
         "types": "./dist/react/index.d.ts",
         "default": "./dist/react/index.js"
       },
-      "./eds-charts.js": "./dist/eds-charts.js"
+      "./maps/br": {
+        "types": "./dist/maps/br.d.ts",
+        "default": "./dist/maps/br.js"
+      },
+      "./eds-charts.js": "./dist/eds-charts.js",
+      "./eds-charts-map-br.js": "./dist/eds-charts-map-br.js"
     }
   }
 }

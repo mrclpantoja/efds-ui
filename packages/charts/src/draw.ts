@@ -1,10 +1,13 @@
 import type { Formatter } from './format';
 import { niceScale, type NiceScale } from './scale';
 import { estimateWidth, num, svg } from './svg';
+import type { MapItem } from './draw-map';
 import type {
   ChartBand,
   ChartData,
+  ChartMap,
   ChartReferenceLine,
+  ChartScale,
   ChartSelectDetail,
   ChartTexts,
   ChartType,
@@ -38,6 +41,10 @@ export interface DrawContext {
   bands: ChartBand[];
   /** Cascata: índices que são saldo. */
   totals: number[];
+  /** Mapa: desenho, áreas na ordem da lista e modo de cor. */
+  map?: ChartMap;
+  items: MapItem[];
+  scale: ChartScale;
 }
 
 /** Conteúdo da dica quando o tipo não segue o padrão "categoria + uma linha por série". */

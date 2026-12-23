@@ -27,6 +27,7 @@ export const defaultMessages: ChartTexts = {
   typeWaterfall: 'Gráfico de cascata',
   typeHeatmap: 'Mapa de calor',
   typeTreemap: 'Mapa de árvore',
+  typeMap: 'Mapa',
   seriesOne: '{n} série',
   seriesMany: '{n} séries',
   categoriesOne: '{n} categoria',
@@ -72,6 +73,12 @@ export const defaultMessages: ChartTexts = {
   pointStatusWaterfall: '{category}: {change}. Saldo: {balance}.',
   scaleLow: 'Menor',
   scaleHigh: 'Maior',
+  mapNoData: 'Sem dado',
+  mapMissing: 'O desenho do mapa não foi carregado.',
+  mapHint: 'Mapa. Use as setas para percorrer do maior ao menor valor e Esc para fechar a dica.',
+  mapRange: '{from} a {to}',
+  summaryMap:
+    '{type}: {title}. {count} de {total} {regions} com dado. Maior valor: {max} ({maxAt}). Menor valor: {min} ({minAt}).',
 };
 
 let current: ChartTexts = { ...defaultMessages };

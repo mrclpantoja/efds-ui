@@ -1,6 +1,6 @@
 /* Gráficos (casca e paleta categórica). O SVG é montado por @efds-ui/charts; este arquivo só dá a aparência.
    Markup gerado:
-     <figure class="eds-chart" data-type="bar|line|area|donut|sparkline|pie|combo|scatter|radar|gauge|funnel|waterfall|heatmap|treemap">
+     <figure class="eds-chart" data-type="bar|line|area|donut|sparkline|pie|combo|scatter|radar|gauge|funnel|waterfall|heatmap|treemap|map">
        <figcaption class="eds-chart-header">
          <span class="eds-chart-title">Receita por mês</span>
          <span class="eds-chart-description">Valores em reais, 2026 (dados fictícios).</span>
@@ -10,6 +10,9 @@
          <svg class="eds-chart-svg" role="img" aria-label="Resumo do gráfico">…</svg>
          <div class="eds-chart-tooltip" hidden>…</div>
        </div>
+       <ol class="eds-chart-list">                       (só no mapa: áreas da maior para a menor)
+         <li><span class="eds-chart-list-item"> … </span></li>   (button tabindex="-1" quando selecionável)
+       </ol>
        <p class="eds-chart-actions"><button class="eds-button eds-button-ghost eds-button-sm" aria-expanded="false">Ver dados em tabela</button></p>
        <div class="eds-chart-table" hidden><div class="eds-table-wrap"><table class="eds-table">…</table></div></div>
        <p class="eds-chart-status eds-visually-hidden" role="status"></p>
@@ -40,6 +43,7 @@
       'header'
       'legend'
       'plot'
+      'list'
       'actions'
       'table'
       'status';
@@ -607,6 +611,143 @@
     stroke-width: 2;
   }
 
+  /* ---- Mapa ----
+     A divisa é a informação: como na árvore, o limite da área não depende do degrau de cor. */
+  .eds-chart-region {
+    stroke: var(--eds-color-border-strong);
+    stroke-width: 1;
+    stroke-linejoin: round;
+  }
+
+  /* O preenchimento da área sem dado (url(#hachura)) vem do atributo fill do SVG. */
+  .eds-chart-region:not(.eds-chart-region-empty) {
+    fill: var(--_c);
+  }
+
+  .eds-chart-region-empty {
+    stroke: var(--eds-color-border-strong);
+    stroke-width: 1;
+  }
+
+  .eds-chart-void-bg {
+    fill: var(--eds-color-bg-surface);
+  }
+
+  .eds-chart-void-line {
+    stroke: var(--eds-color-border-strong);
+    stroke-width: 1;
+  }
+
+  /* Sigla sobre a hachura: o contorno na cor da superfície abre espaço para o texto. */
+  .eds-chart-void-text {
+    fill: var(--eds-color-text-primary);
+    font-size: var(--eds-font-size-small);
+    paint-order: stroke;
+    pointer-events: none;
+    stroke: var(--eds-color-bg-surface);
+    stroke-width: 4;
+    stroke-linejoin: round;
+  }
+
+  /* O degrau mais claro quase some no cartão: contorno também na legenda por faixas. */
+  .eds-chart-legend-scale .eds-chart-key .eds-chart-swatch {
+    stroke: var(--eds-color-border-strong);
+  }
+
+  /* Lista ligada ao desenho: passar por um item destaca a área, e vice-versa. */
+  .eds-chart-list {
+    grid-area: list;
+    columns: 11rem;
+    column-gap: var(--eds-space-4);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & > li {
+      break-inside: avoid;
+    }
+  }
+
+  .eds-chart-list-item {
+    display: flex;
+    align-items: center;
+    gap: var(--eds-space-2);
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: var(--eds-space-6);
+    padding: var(--eds-space-0-5) var(--eds-space-2);
+    border: 0;
+    border-radius: var(--eds-radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+  }
+
+  .eds-chart-list > li[data-active] .eds-chart-list-item {
+    background: var(--eds-color-bg-subtle);
+    box-shadow: inset var(--eds-focus-ring-width) 0 0 var(--eds-color-text-primary);
+  }
+
+  .eds-chart-list-key {
+    flex: none;
+    box-sizing: border-box;
+    inline-size: var(--eds-space-3);
+    block-size: var(--eds-space-3);
+    border: var(--eds-border-width) solid var(--eds-color-border-strong);
+    border-radius: var(--eds-radius-sm);
+    background: var(--_c);
+  }
+
+  .eds-chart-list-key-empty {
+    border-style: dashed;
+    background: transparent;
+  }
+
+  .eds-chart-list-name {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .eds-chart-list-value {
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .eds-chart[data-selectable] .eds-chart-list-item {
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: var(--eds-focus-ring-width) solid var(--eds-color-focus-ring);
+      outline-offset: var(--eds-focus-ring-offset);
+    }
+  }
+
+  .eds-chart[data-type='map'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'header header'
+      'legend legend'
+      'plot plot'
+      'list list'
+      'actions actions'
+      'table table'
+      'status status';
+  }
+
+  @container (min-width: 48rem) {
+    .eds-chart[data-type='map'] .eds-chart-plot:has(+ .eds-chart-list:not([hidden])) {
+      grid-area: 3 / 1 / 4 / 2;
+    }
+
+    .eds-chart[data-type='map'] .eds-chart-list {
+      grid-area: 3 / 2 / 4 / 3;
+      align-self: center;
+    }
+  }
+
   /* Marcas que emitem eds:chart-select. */
   .eds-chart[data-selectable] .eds-chart-svg [data-s] {
     cursor: pointer;
@@ -669,6 +810,7 @@
     /* Mapa de calor e árvore: fundo do sistema, contorno e o valor escrito. */
     .eds-chart .eds-chart-cell,
     .eds-chart .eds-chart-tile,
+    .eds-chart .eds-chart-region:not(.eds-chart-region-empty),
     .eds-chart
       .eds-chart-swatch:is(
         .eds-chart-q1,
@@ -689,6 +831,23 @@
 
     .eds-chart .eds-chart-cell-empty {
       stroke-dasharray: 3 3;
+    }
+
+    .eds-chart .eds-chart-region-empty {
+      stroke: CanvasText;
+    }
+
+    .eds-chart .eds-chart-void-bg {
+      fill: Canvas;
+    }
+
+    .eds-chart .eds-chart-void-text {
+      fill: CanvasText;
+      stroke: Canvas;
+    }
+
+    .eds-chart .eds-chart-void-line {
+      stroke: GrayText;
     }
 
     .eds-chart .eds-chart-cell-text {

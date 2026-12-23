@@ -68,6 +68,10 @@ export default defineConfig({
         find: '@efds-ui/charts/react',
         replacement: fromSource('../../packages/charts/src/react/index.ts'),
       },
+      {
+        find: '@efds-ui/charts/maps/br',
+        replacement: fromSource('../../packages/charts/src/maps/br.ts'),
+      },
       { find: '@efds-ui/charts', replacement: fromSource('../../packages/charts/src/index.ts') },
       {
         find: '@efds-ui/datagrid/react',

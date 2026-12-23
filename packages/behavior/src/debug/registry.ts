@@ -742,6 +742,7 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
       'waterfall',
       'heatmap',
       'treemap',
+      'map',
     ],
   }),
   spec('chart-data', 'charts', 'Marca o <script type="application/json"> com os dados.'),
@@ -797,6 +798,22 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
     boolean: true,
   }),
   spec('chart-selectable', 'charts', 'Clique, Enter ou Espaço numa marca emite eds:chart-select.', {
+    dynamic: true,
+    boolean: true,
+  }),
+  spec('chart-map', 'charts', 'Mapa: nome do desenho já carregado (padrão: br).', {
+    dynamic: true,
+  }),
+  spec(
+    'chart-scale',
+    'charts',
+    'Mapa: faixas iguais de valor ou grupos com o mesmo número de áreas.',
+    {
+      dynamic: true,
+      values: ['linear', 'quantile'],
+    },
+  ),
+  spec('chart-list', 'charts', 'Mapa: false tira a lista de áreas ao lado.', {
     dynamic: true,
     boolean: true,
   }),

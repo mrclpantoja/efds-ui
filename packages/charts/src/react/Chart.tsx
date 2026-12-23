@@ -5,8 +5,10 @@ import type {
   ChartBand,
   ChartData,
   ChartInstance,
+  ChartMap,
   ChartOptions,
   ChartReferenceLine,
+  ChartScale,
   ChartSelectDetail,
   ChartSeries,
   ChartTableMode,
@@ -54,6 +56,9 @@ type Internal = ChartBaseProps & {
   target?: number;
   bands?: ChartBand[];
   totals?: number[];
+  map?: ChartMap;
+  scale?: ChartScale;
+  list?: boolean;
 };
 
 export const ChartBase = forwardRef<HTMLElement, Internal>(function ChartBase(props, ref) {
@@ -84,6 +89,9 @@ export const ChartBase = forwardRef<HTMLElement, Internal>(function ChartBase(pr
     target,
     bands,
     totals,
+    map,
+    scale,
+    list,
     onSelect,
     ...rest
   } = props;
@@ -116,10 +124,14 @@ export const ChartBase = forwardRef<HTMLElement, Internal>(function ChartBase(pr
     target,
     bands,
     totals,
+    map,
+    scale,
+    list,
     selectable: onSelect ? true : undefined,
   };
   // Reconstrói só quando o conteúdo muda (literais novos a cada render não contam).
-  const signature = JSON.stringify([resolved, options]);
+  // O desenho do mapa entra pelo nome: são milhares de números que não mudam.
+  const signature = JSON.stringify([resolved, { ...options, map: map?.id }]);
 
   useEffect(() => {
     const el = elRef.current;

@@ -82,6 +82,27 @@ param na borda. **Sem dado** (`null`) no radar interrompe o contorno e deixa a s
 Uma parada de Tab por gráfico. Setas percorrem as marcas, Home e End vão às pontas, Esc limpa. No heatmap, as quatro setas andam na
 matriz. Em scatter e treemap, ←/→ seguem a ordem (por x; por valor). Enter ou Espaço só agem com `selectable`.
 
-## 5. Fora
+## 5. Mapa (1.7.0)
 
-Eixo de tempo contínuo, zoom e arrasto no gráfico, mapa geográfico, animação de entrada, exportar como imagem.
+`type: 'map'`: áreas coloridas pelo valor da 1ª série, com a lista das áreas ao lado. As demais séries entram na dica, na fala e
+na tabela (o par comum é taxa e total).
+
+- **Desenho à parte.** `ChartMap` (`id`, medidas, `label`, `labelMany`, `regions`) vem de `@efds-ui/charts/maps/br` (`brazilMap`) ou de
+  `dist/eds-charts-map-br.js`. A opção `map` aceita o objeto ou o nome registrado por `registerMap`; padrão `br`. O arquivo pode chegar
+  antes ou depois do `eds-charts.js`: o gráfico que esperava redesenha. Sem o desenho, a área avisa e a lista e a tabela continuam.
+- **Gerador.** `node scripts/build-map.ts <arquivo.zip>` lê o shapefile do Natural Earth (domínio público, 1:50 milhões; o arquivo não
+  fica no repositório) e grava `src/maps/br-data.ts`. A divisa entre dois estados é simplificada uma vez só, então o desenho não abre
+  frestas. O IBGE foi descartado por falta de licença confirmada.
+- **Dados.** Sigla, código do IBGE, nome (sem acento ou caixa) ou `BR-SP`. Categoria fora do desenho fica só na lista e na tabela. Área
+  repetida: a primeira pinta; nada é somado, porque o valor pode ser uma taxa. `null` ou ausente = sem dado (hachura, nunca um degrau).
+- **Cor.** `scale: 'linear'` (padrão) usa a escala do mapa de calor. `'quantile'` forma até 5 grupos com o mesmo número de áreas, empates
+  sempre juntos, e a legenda mostra o menor e o maior valor de cada grupo. Com negativos vale a divergente.
+- **Lista** (`list`, padrão `true`): do maior ao menor, sem dado no fim. É a ordem das setas. Destaque nos dois sentidos. Com `selectable`,
+  cada linha é um `<button tabindex="-1">`: alcançável por toque e leitor de tela, sem criar 27 paradas de Tab.
+- **Siglas**: dentro da área quando cabem, no mar quando a área é pequena, e só na lista com o mapa pequeno (menos de ~420 px).
+- `eds:chart-select`: `category` como veio nos dados; área fora dos dados sai com a sigla, `categoryIndex: -1` e `value: null`.
+- Fora por ora: regiões, municípios, outros países, zoom.
+
+## 6. Fora
+
+Eixo de tempo contínuo, zoom e arrasto no gráfico, animação de entrada, exportar como imagem.

@@ -32,6 +32,9 @@ import calorSource from '../../examples/charts/calor.tsx?raw';
 import Arvore from '../../examples/charts/arvore';
 import arvoreHtml from '../../examples/charts/arvore.html?raw';
 import arvoreSource from '../../examples/charts/arvore.tsx?raw';
+import Mapa from '../../examples/charts/mapa';
+import mapaHtml from '../../examples/charts/mapa.html?raw';
+import mapaSource from '../../examples/charts/mapa.tsx?raw';
 import Percentual from '../../examples/charts/percentual';
 import percentualHtml from '../../examples/charts/percentual.html?raw';
 import percentualSource from '../../examples/charts/percentual.tsx?raw';
@@ -72,15 +75,33 @@ chart.destroy(); // devolve o conteúdo original (a tabela, se havia)
 
 // Com o script do CDN: EDS.chart(el) liga (ou devolve) o gráfico a partir dos atributos data-eds-chart*.`;
 
+const mapScript = `<!-- Os dois arquivos vêm do pacote @efds-ui/charts (pasta dist); a ordem não importa. -->
+<script src="/efds/eds-charts.js" defer></script>
+<script src="/efds/eds-charts-map-br.js" defer></script>`;
+
+const mapJs = `import { createChart } from '@efds-ui/charts';
+import { brazilMap } from '@efds-ui/charts/maps/br';
+
+createChart(document.querySelector('#mapa'), {
+  type: 'map',
+  map: brazilMap,
+  title: 'Unidades por estado',
+  data: { categories: ['SP', 'BA', '33'], series: [{ name: 'Unidades', values: [120, 45, 60] }] },
+});
+
+// HTML com data-eds-chart="map" e empacotador: registre o desenho uma vez, antes ou depois do initCharts().
+// registerMap(brazilMap);`;
+
 export default function ChartsPage() {
   return (
     <>
       <p className="eds-text-body-lg docs-muted">
         Gráficos em SVG próprio, sem dependência: barras (verticais e horizontais, agrupadas,
         empilhadas ou a 100%), linhas, áreas, rosca, sparkline e, desde a 1.6.0, pizza, combinado,
-        dispersão e bolhas, radar, indicador, funil, cascata, mapa de calor e mapa de árvore. As
-        cores vêm só dos tokens <code>--eds-chart-*</code>; toda marca tem alternativa que não
-        depende de cor, e todo gráfico traz a tabela dos seus dados.
+        dispersão e bolhas, radar, indicador, funil, cascata, mapa de calor e mapa de árvore. O mapa
+        do Brasil por estado é o tipo mais novo. As cores vêm só dos tokens{' '}
+        <code>--eds-chart-*</code>; toda marca tem alternativa que não depende de cor, e todo
+        gráfico traz a tabela dos seus dados.
       </p>
 
       <Alert tone="info" title="Pacote à parte">
@@ -98,12 +119,14 @@ export default function ChartsPage() {
           'Pizza: 2 a 5 partes de um todo. Combinado: realizado contra meta no mesmo eixo. Dispersão: relação entre duas medidas (bolhas, uma terceira).',
           'Radar: perfil de 3 a 8 critérios na mesma escala. Indicador: um valor contra faixas e meta. Funil: etapas em sequência com perda. Cascata: do saldo inicial ao final.',
           'Mapa de calor: intensidade em duas dimensões (dia por período). Mapa de árvore: partes de um todo com muitos itens, pela área.',
+          'Mapa do Brasil: onde um valor se concentra, por estado. Prefira uma taxa (por 100 mil habitantes) a um total, que quase sempre só repete onde mora mais gente.',
         ]}
         avoid={[
           'Para o número exato de poucos valores: uma tabela ou o Stat leem melhor.',
           'Rosca com muitas fatias parecidas: use barras horizontais ordenadas.',
           'Dois eixos de valor no mesmo gráfico: use dois gráficos.',
           'Radar com muitas séries ou critérios (corta em 3 séries e 8 critérios), pizza com muitas partes e mapa de árvore para ordenar valores próximos: barras ordenadas leem melhor.',
+          'Mapa para comparar valores próximos ou poucos estados: barras horizontais ordenadas leem melhor.',
           'Mais de 8 séries: a paleta tem 8 passos fixos e não cicla; agrupe o resto em "Outros".',
         ]}
       />
@@ -194,6 +217,12 @@ export default function ChartsPage() {
           react={{ Component: Arvore, source: arvoreSource }}
         />
         <Example
+          title="Mapa do Brasil"
+          description="Estados pela sigla, pelo código do IBGE ou pelo nome. Passar pelo estado destaca a linha da lista, e pela linha, o estado; as setas percorrem do maior ao menor valor. A 1ª série dá a cor; as demais vão na dica e na tabela."
+          html={mapaHtml}
+          react={{ Component: Mapa, source: mapaSource }}
+        />
+        <Example
           title="Empilhado a 100% e seleção"
           description='stacked="percent" em barra e área; a dica mostra valor e participação. onSelect (ou data-eds-chart-selectable) emite eds:chart-select no clique, Enter ou Espaço.'
           html={percentualHtml}
@@ -211,8 +240,8 @@ export default function ChartsPage() {
         <CodeBlock code={cdn} label="Código HTML: instalação dos gráficos" />
         <p>
           O gráfico nasce de um elemento com <code>data-eds-chart</code> (bar, line, area, donut,
-          sparkline, pie, combo, scatter, radar, gauge, funnel, waterfall, heatmap ou treemap). Os
-          dados vêm de um{' '}
+          sparkline, pie, combo, scatter, radar, gauge, funnel, waterfall, heatmap, treemap ou map).
+          Os dados vêm de um{' '}
           <code>&lt;script type=&quot;application/json&quot; data-eds-chart-data&gt;</code> no
           formato <code>{'{ categories, series: [{ name, values }] }'}</code> ou de uma{' '}
           <code>&lt;table&gt;</code> dentro do elemento (1ª coluna = categorias, demais = séries;{' '}
@@ -223,7 +252,7 @@ export default function ChartsPage() {
           headers={['Atributo', 'Efeito']}
           rows={[
             {
-              name: 'data-eds-chart="bar|line|area|donut|sparkline|pie|combo|scatter|radar|gauge|funnel|waterfall|heatmap|treemap"',
+              name: 'data-eds-chart="bar|line|area|donut|sparkline|pie|combo|scatter|radar|gauge|funnel|waterfall|heatmap|treemap|map"',
               effect: 'Tipo; liga o gráfico.',
             },
             {
@@ -248,6 +277,20 @@ export default function ChartsPage() {
               name: 'data-eds-chart-x-label / -y-label',
               effect:
                 'Dispersão: nome dos eixos. Formato do eixo x: -x-currency, -x-percent, -x-unit, -x-decimals.',
+            },
+            {
+              name: 'data-eds-chart-scale="linear|quantile"',
+              effect:
+                'Mapa: "linear" (padrão) divide o intervalo em faixas iguais; "quantile" forma cinco grupos com o mesmo número de estados, melhor quando um deles é muito maior que os outros. Com valor negativo vale sempre a linear.',
+            },
+            {
+              name: 'data-eds-chart-list="false"',
+              effect:
+                'Mapa: tira a lista ao lado. Ela é o alvo de toque dos estados pequenos (DF, SE, AL).',
+            },
+            {
+              name: 'data-eds-chart-map="br"',
+              effect: 'Mapa: nome do desenho registrado (padrão "br").',
             },
             {
               name: 'data-eds-chart-selectable',
@@ -298,11 +341,26 @@ export default function ChartsPage() {
           <code>EDS.charts.initCharts(raiz)</code>. O script mescla <code>EDS.charts</code> e{' '}
           <code>EDS.chart(el)</code> sem apagar o <code>EDS</code> do behavior, em qualquer ordem.
         </p>
+        <h3 className="eds-text-h4">Mapa do Brasil</h3>
+        <p>
+          O desenho fica num arquivo próprio (3,7 kB comprimido), que só baixa quem usa o mapa.
+          Nenhuma chamada externa: ele vem junto com o pacote. O contorno é do Natural Earth, de
+          domínio público, simplificado para gráficos; não serve para medir área nem para questões
+          de limite territorial.
+        </p>
+        <CodeBlock code={mapScript} label="Código HTML: arquivos do mapa" />
+        <CodeBlock code={mapJs} label="Código TypeScript: mapa do Brasil" />
+        <p>
+          Uma categoria que não é um estado (&quot;Exterior&quot;) aparece na lista e na tabela, sem
+          cor no desenho. Estado sem valor, ou fora dos dados, fica hachurado e vai para o fim da
+          lista como &quot;Sem dado&quot;; zero é um valor como outro qualquer. Se o arquivo do
+          desenho não carregar, a lista e a tabela continuam na tela.
+        </p>
       </Section>
 
       <Section title="API React">
         <PropsTable
-          caption="Props comuns de BarChart, LineChart, AreaChart, DonutChart, PieChart, ComboChart, ScatterChart, RadarChart, GaugeChart, FunnelChart, WaterfallChart, Heatmap e TreemapChart"
+          caption="Props comuns de BarChart, LineChart, AreaChart, DonutChart, PieChart, ComboChart, ScatterChart, RadarChart, GaugeChart, FunnelChart, WaterfallChart, Heatmap, TreemapChart e MapChart"
           rows={[
             {
               name: 'title',
@@ -398,6 +456,12 @@ export default function ChartsPage() {
                 'Só GaugeChart: valor, nome, meta e faixas (tone: success, warning, danger ou neutral).',
             },
             {
+              name: 'map / scale / list',
+              type: "ChartMap / 'linear' | 'quantile' / boolean",
+              description:
+                'Só MapChart: o desenho (obrigatório; brazilMap, de @efds-ui/charts/maps/br), como o valor vira cor (padrão linear) e a lista ao lado (padrão true).',
+            },
+            {
               name: 'totals',
               type: 'number[]',
               description: 'Só WaterfallChart: índices das categorias que são saldo.',
@@ -481,6 +545,10 @@ export default function ChartsPage() {
               effect: 'Célula do mapa de calor e retângulo do mapa de árvore ("Outros" neutro).',
             },
             {
+              name: '.eds-chart-region / .eds-chart-region-empty / .eds-chart-list',
+              effect: 'Área do mapa, área sem dado (hachurada) e a lista ligada ao desenho.',
+            },
+            {
               name: '.eds-chart-reference / .eds-chart-connector',
               effect: 'Linha de referência tracejada e conectores da cascata.',
             },
@@ -549,6 +617,12 @@ export default function ChartsPage() {
             {'{ category, categoryIndex, series, seriesIndex, value, point? }'}); o gráfico não fala
             a escolha, então anuncie o resultado na sua tela (um filtro aplicado, por exemplo). Esc
             fecha a dica.
+          </li>
+          <li>
+            <strong>Mapa:</strong> as setas seguem a ordem da lista, do maior ao menor valor, e
+            destacam o estado e a linha juntos. Todo estado tem nome e valor escritos na lista, que
+            também serve de alvo de toque para os pequenos. Com seleção, cada linha é um botão fora
+            da sequência do Tab, alcançável pelo leitor de tela no celular.
           </li>
           <li>
             <strong>Dica no toque e dispensa</strong> (a partir da 1.5.0): tocar numa marca mostra a

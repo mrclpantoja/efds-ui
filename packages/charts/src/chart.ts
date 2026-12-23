@@ -5,6 +5,7 @@ import { drawFunnel } from './draw-funnel';
 import { drawGauge } from './draw-gauge';
 import { drawHeatmap, heatScale } from './draw-heatmap';
 import { drawLine, drawSparkline } from './draw-line';
+import { drawMap, mapItems, mapScale, voidPattern, type MapItem } from './draw-map';
 import { drawRadar } from './draw-radar';
 import { drawScatter } from './draw-scatter';
 import { drawTreemap } from './draw-treemap';
@@ -19,6 +20,7 @@ import {
 } from './draw';
 import { createFormatter, type Formatter } from './format';
 import { summaryFor, tableFor, type KindEnv } from './kinds';
+import { onMap, resolveMap } from './maps';
 import { fill, getLocale, getTexts } from './messages';
 import {
   MAX_TREEMAP_ITEMS,
@@ -34,6 +36,7 @@ import { num, patternDefs, shapePath, svg, textureFor } from './svg';
 import type {
   ChartData,
   ChartInstance,
+  ChartMap,
   ChartOptions,
   ChartSelectDetail,
   ChartTexts,
@@ -73,6 +76,7 @@ const TYPE_TEXT: Record<ChartType, keyof ChartTexts> = {
   waterfall: 'typeWaterfall',
   heatmap: 'typeHeatmap',
   treemap: 'typeTreemap',
+  map: 'typeMap',
 };
 
 /** Rosca e pizza: as setas percorrem as fatias em anel. */
@@ -132,6 +136,8 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
   let active: { i: number; s: number } | null = null;
   let observer: ResizeObserver | null = null;
   let tableOpen = false;
+  let map: ChartMap | undefined;
+  let items: MapItem[] = [];
 
   const isSpark = () => opts.type === 'sparkline';
   const tableMode = () => opts.table ?? (isSpark() ? 'hidden' : 'button');
@@ -140,13 +146,14 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
     opts.type === 'scatter' &&
     opts.data.series.some((s) => (s.points ?? []).some((p) => p.size !== undefined));
   const kindOf = (s: number): 'bar' | 'line' => opts.data.series[s]?.kind ?? 'bar';
-  const env = (): KindEnv => ({ opts, data: opts.data, fmt, xfmt, texts });
+  const env = (): KindEnv => ({ opts, data: opts.data, fmt, xfmt, texts, map, items });
 
   // ---- Estrutura fixa ----
   const header = h('div', { class: 'eds-chart-header' });
   const legend = h('ul', { class: 'eds-chart-legend' });
   const plotEl = h('div', { class: 'eds-chart-plot' });
   const tooltip = h('div', { class: 'eds-chart-tooltip', 'aria-hidden': 'true', hidden: '' });
+  const list = h('ol', { class: 'eds-chart-list', hidden: '' });
   const actions = h('p', { class: 'eds-chart-actions' });
   const tableBox = h('div', { class: 'eds-chart-table', id: `${uid}-table` });
   const status = h('p', { class: 'eds-chart-status eds-visually-hidden', role: 'status' });
@@ -187,9 +194,14 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
   }
 
   const emptyText = () =>
-    opts.type === 'radar' && opts.data.series.length && opts.data.categories.length < 3
-      ? texts.radarMin
-      : texts.noData;
+    noMap()
+      ? texts.mapMissing
+      : opts.type === 'radar' && opts.data.series.length && opts.data.categories.length < 3
+        ? texts.radarMin
+        : texts.noData;
+
+  /** Mapa cujo desenho ainda não chegou: lista e tabela aparecem, a área do gráfico avisa. */
+  const noMap = () => opts.type === 'map' && !map;
 
   function summary(): string {
     const type =
@@ -378,6 +390,46 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
       legend.append(
         sc.diverging ? scaleLegend(sc.min, sc.max, sc.negMax) : scaleLegend(sc.min, sc.max),
       );
+      return;
+    }
+    if (opts.type === 'map') {
+      const sc = mapScale(items, opts.scale, opts.min, opts.max);
+      const chip = (label: string, ...marks: Node[]) => {
+        const key = svg('svg', {
+          class: 'eds-chart-key',
+          viewBox: '0 0 16 16',
+          'aria-hidden': 'true',
+          focusable: 'false',
+        });
+        key.append(...marks);
+        return h('li', {}, key, h('span', {}, label));
+      };
+      const box = { x: 1, y: 1, width: 14, height: 14, rx: 3 };
+      legend.classList.add('eds-chart-legend-scale');
+      if (sc.ranges)
+        for (const r of sc.ranges)
+          legend.append(
+            chip(
+              r.from === r.to
+                ? fmt.value(r.from)
+                : fill(texts.mapRange, { from: fmt.value(r.from), to: fmt.value(r.to) }),
+              svg('rect', { class: `eds-chart-swatch ${seqClass(r.step)}`, ...box }),
+            ),
+          );
+      else if (sc.heat)
+        legend.append(
+          scaleLegend(sc.heat.min, sc.heat.max, sc.heat.diverging ? sc.heat.negMax : undefined),
+        );
+      if (items.some((o) => o.value === null)) {
+        const id = `${uid}-void-key`;
+        legend.append(
+          chip(
+            texts.mapNoData,
+            voidPattern(id),
+            svg('rect', { class: 'eds-chart-region-empty', fill: `url(#${id})`, ...box }),
+          ),
+        );
+      }
       return;
     }
     if (opts.type === 'treemap') {
@@ -569,6 +621,46 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
     if (mode === 'button') tableBox.classList.remove('eds-visually-hidden');
   }
 
+  /** Mapa: as áreas da maior para a menor, ligadas ao desenho nos dois sentidos. */
+  function buildList(): void {
+    list.replaceChildren();
+    list.hidden = opts.type !== 'map' || opts.list === false || isEmpty();
+    if (list.hidden) return;
+    const sc = mapScale(items, opts.scale, opts.min, opts.max);
+    items.forEach((o, i) => {
+      const step = o.value === null ? null : sc.stepOf(o.value);
+      // O espaço separa nome e valor no nome acessível do botão.
+      const kids: (Node | string)[] = [
+        h('span', {
+          class: `eds-chart-list-key ${step ? seqClass(step.step, step.negative) : 'eds-chart-list-key-empty'}`,
+          'aria-hidden': 'true',
+        }),
+        h('span', { class: 'eds-chart-list-name' }, o.name),
+        ' ',
+        h(
+          'span',
+          { class: 'eds-chart-list-value' },
+          o.value === null ? texts.mapNoData : fmt.value(o.value),
+        ),
+      ];
+      // Fora da sequência do Tab: pelo teclado, o gráfico já percorre as áreas com as setas.
+      list.append(
+        h(
+          'li',
+          { 'data-i': String(i) },
+          opts.selectable
+            ? h('button', { type: 'button', tabindex: '-1', class: 'eds-chart-list-item' }, ...kids)
+            : h('span', { class: 'eds-chart-list-item' }, ...kids),
+        ),
+      );
+    });
+  }
+
+  function markList(i: number | null): void {
+    for (const li of list.children)
+      li.toggleAttribute('data-active', i !== null && li.getAttribute('data-i') === String(i));
+  }
+
   function buildHeader(): void {
     header.replaceChildren();
     if (opts.title)
@@ -593,7 +685,7 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
     if (isParts(opts.type) || isRing(opts.type)) return prepared.data.categories.length;
     if (opts.type === 'waterfall') return 3;
     if (opts.type === 'gauge') return (opts.bands ?? []).length;
-    if (opts.type === 'heatmap' || opts.type === 'funnel') return 0;
+    if (opts.type === 'heatmap' || opts.type === 'funnel' || opts.type === 'map') return 0;
     return prepared.data.series.length;
   }
 
@@ -603,7 +695,7 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
     plotEl.querySelector('.eds-chart-empty')?.remove();
     plot = null;
     svgEl = null;
-    if (isEmpty()) {
+    if (isEmpty() || noMap()) {
       plotEl.insertBefore(h('p', { class: 'eds-chart-empty' }, emptyText()), tooltip);
       return;
     }
@@ -639,6 +731,9 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
       target: opts.target,
       bands: opts.bands ?? [],
       totals: opts.totals ?? [],
+      map,
+      items,
+      scale: opts.scale ?? 'linear',
     };
     switch (opts.type) {
       case 'bar':
@@ -679,6 +774,9 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
       case 'treemap':
         plot = drawTreemap(ctx);
         break;
+      case 'map':
+        plot = drawMap(ctx);
+        break;
     }
     svgEl = root;
     plotEl.insertBefore(root, tooltip);
@@ -689,6 +787,8 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
     const locale = opts.locale ?? getLocale();
     fmt = createFormatter(locale, opts.format, opts.categoryFormat ?? 'text');
     xfmt = opts.xFormat ? createFormatter(locale, opts.xFormat, 'text') : fmt;
+    map = opts.type === 'map' ? resolveMap(opts.map) : undefined;
+    items = opts.type === 'map' ? mapItems(opts.data, map) : [];
     prepared = isRing(opts.type)
       ? foldSlices(opts.data, texts.other)
       : opts.type === 'treemap'
@@ -697,14 +797,13 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
     el.dataset.type = opts.type;
     if (opts.patterns) el.setAttribute('data-patterns', '');
     else el.removeAttribute('data-patterns');
-    const interactive = !isSpark() && !isEmpty();
+    const interactive = !isSpark() && !isEmpty() && !noMap();
     el.toggleAttribute('data-selectable', !!opts.selectable && interactive);
     if (interactive) {
       plotEl.tabIndex = 0;
       plotEl.setAttribute('role', 'group');
-      const hint = opts.selectable
-        ? `${texts.keyboardHint} ${texts.selectHint}`
-        : texts.keyboardHint;
+      const base = opts.type === 'map' ? texts.mapHint : texts.keyboardHint;
+      const hint = opts.selectable ? `${base} ${texts.selectHint}` : base;
       plotEl.setAttribute('aria-label', opts.title ? `${opts.title}. ${hint}` : hint);
     } else {
       plotEl.removeAttribute('tabindex');
@@ -713,6 +812,7 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
     }
     buildHeader();
     buildLegend();
+    buildList();
     buildTable();
     render();
   }
@@ -836,6 +936,7 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
     const sIdx = s ?? active?.s ?? 0;
     active = { i, s: sIdx };
     plot.setActive(i, isRing(opts.type) ? 0 : s === null && !keyboard ? null : sIdx);
+    markList(i);
     const custom = plot.tip?.(i, sIdx);
     tooltip.replaceChildren(
       ...(custom
@@ -864,6 +965,7 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
   function hide(): void {
     tooltip.hidden = true;
     plot?.setActive(null, null);
+    markList(null);
     active = null;
     watchOutside(false);
   }
@@ -895,12 +997,12 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
   const onDocKey = (e: Event): void => {
     if ((e as KeyboardEvent).key === 'Escape' && !tooltip.hidden) hide();
   };
+  const outside = (e: Event): boolean =>
+    !(e.target instanceof Node) || !(plotEl.contains(e.target) || list.contains(e.target));
   const onDocPointer = (e: Event): void => {
-    if (!(e.target instanceof Node) || !plotEl.contains(e.target)) hide();
+    if (outside(e)) hide();
   };
-  const onDocFocus = (e: Event): void => {
-    if (!(e.target instanceof Node) || !plotEl.contains(e.target)) hide();
-  };
+  const onDocFocus = onDocPointer;
   let watching = false;
   function watchOutside(on: boolean): void {
     if (on === watching) return;
@@ -953,6 +1055,25 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
     if (document.activeElement !== plotEl) hide();
   });
   plotEl.addEventListener('blur', hide);
+
+  /** Item da lista do mapa sob o evento. */
+  const itemAt = (e: Event): number => {
+    const li = (e.target as Element | null)?.closest?.('li[data-i]');
+    return li ? Number(li.getAttribute('data-i')) : -1;
+  };
+  const pointItem = (e: Event): void => {
+    const i = itemAt(e);
+    if (i >= 0 && i !== active?.i) show(i, 0, false);
+  };
+  list.addEventListener('pointermove', pointItem);
+  list.addEventListener('pointerdown', pointItem);
+  list.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse') hide();
+  });
+  list.addEventListener('click', (e) => {
+    const i = itemAt(e);
+    if (i >= 0) emitSelect(i, 0);
+  });
   plotEl.addEventListener('keydown', (e) => {
     if (!plot || e.altKey || e.ctrlKey || e.metaKey) return;
     const { data } = prepared;
@@ -1010,7 +1131,7 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
   // ---- Montagem ----
   el.classList.add(...addedClasses);
   if (el.tagName !== 'FIGURE' && !hadRole) el.setAttribute('role', 'figure');
-  el.replaceChildren(header, legend, plotEl, actions, tableBox, status);
+  el.replaceChildren(header, legend, plotEl, list, actions, tableBox, status);
   if (el.tagName !== 'FIGURE' && opts.title) el.setAttribute('aria-labelledby', `${uid}-title`);
   el.setAttribute('data-animate', '');
   rebuild();
@@ -1029,6 +1150,11 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
     observer.observe(plotEl);
   }
 
+  // Mapa pedido pelo nome antes de o arquivo do desenho chegar: redesenha quando ele se registrar.
+  const offMap = onMap(() => {
+    if (noMap() && resolveMap(opts.map)) rebuild();
+  });
+
   const instance: ChartInstance = {
     element: el,
     get options() {
@@ -1043,6 +1169,7 @@ export function createChart(el: HTMLElement, options: ChartOptions): ChartInstan
     },
     destroy() {
       watchOutside(false);
+      offMap();
       observer?.disconnect();
       clearTimeout(animateTimer);
       el.innerHTML = original;

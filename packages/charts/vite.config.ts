@@ -1,11 +1,16 @@
 import { defineConfig } from 'vite';
 
-// ESM com duas entradas: `index` (núcleo vanilla) e `react/index` (wrapper). Sem dependência de runtime;
+// ESM com três entradas: `index` (núcleo vanilla), `react/index` (wrapper) e `maps/br` (desenho do Brasil, só para
+// quem usa). Sem dependência de runtime;
 // React fica externo. O IIFE para <script> está em vite.iife.config.ts.
 export default defineConfig({
   build: {
     lib: {
-      entry: { index: 'src/index.ts', 'react/index': 'src/react/index.ts' },
+      entry: {
+        index: 'src/index.ts',
+        'react/index': 'src/react/index.ts',
+        'maps/br': 'src/maps/br.ts',
+      },
       formats: ['es'],
       fileName: (_format, name) => `${name}.js`,
     },

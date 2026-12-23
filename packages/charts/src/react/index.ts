@@ -1,14 +1,23 @@
 import { createElement, forwardRef } from 'react';
 import { ChartBase, type ChartBaseProps } from './Chart';
-import type { ChartBand, ChartOrientation, ChartReferenceLine } from '../types';
+import type {
+  ChartBand,
+  ChartMap,
+  ChartOrientation,
+  ChartReferenceLine,
+  ChartScale,
+} from '../types';
 
 export type { ChartBaseProps };
 export type {
   CategoryFormat,
   ChartBand,
   ChartData,
+  ChartMap,
+  ChartMapRegion,
   ChartPoint,
   ChartReferenceLine,
+  ChartScale,
   ChartSelectDetail,
   ChartSeries,
   ChartTableMode,
@@ -49,6 +58,15 @@ export type RadarChartProps = ChartBaseProps;
 export type FunnelChartProps = ChartBaseProps;
 export type HeatmapProps = ChartBaseProps;
 export type TreemapChartProps = ChartBaseProps;
+/** `categories` com a sigla, o código ou o nome de cada área; a 1ª série dá a cor. */
+export interface MapChartProps extends ChartBaseProps {
+  /** O desenho: `import { brazilMap } from '@efds-ui/charts/maps/br'`. */
+  map: ChartMap;
+  /** `linear` (padrão): faixas iguais de valor; `quantile`: grupos com o mesmo número de áreas. */
+  scale?: ChartScale;
+  /** Lista das áreas ao lado, da maior para a menor (padrão `true`). */
+  list?: boolean;
+}
 export interface WaterfallChartProps extends ChartBaseProps {
   /** Índices das categorias que são saldo (inicial, final, parcial). */
   totals?: number[];
@@ -118,6 +136,9 @@ export const TreemapChart = forwardRef<HTMLElement, TreemapChartProps>(
     return createElement(ChartBase, { ...props, type: 'treemap', ref });
   },
 );
+export const MapChart = forwardRef<HTMLElement, MapChartProps>(function MapChart(props, ref) {
+  return createElement(ChartBase, { ...props, type: 'map', ref });
+});
 export const GaugeChart = forwardRef<HTMLElement, GaugeChartProps>(function GaugeChart(
   { value, name, ...rest },
   ref,

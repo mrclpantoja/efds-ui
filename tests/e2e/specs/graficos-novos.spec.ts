@@ -18,6 +18,7 @@ const tipos = [
   { titulo: 'Cascata', tipo: 'waterfall' },
   { titulo: 'Mapa de calor', tipo: 'heatmap' },
   { titulo: 'Mapa de árvore', tipo: 'treemap' },
+  { titulo: 'Mapa do Brasil', tipo: 'map' },
 ] as const;
 
 for (const camada of camadas) {
@@ -43,6 +44,48 @@ for (const camada of camadas) {
         await expect(figura.locator('.eds-chart-table table')).toBeVisible();
       });
     }
+
+    test('mapa: estado e lista se destacam juntos e a lista seleciona', async ({ page }) => {
+      const bloco = await abrirExemplo(page, ROTA, 'Mapa do Brasil', camada);
+      const figura = bloco.locator('figure.eds-chart');
+      await expect(figura.locator('.eds-chart-region[data-i]')).toHaveCount(27);
+      const linhas = figura.locator('.eds-chart-list > li');
+      await expect(linhas).toHaveCount(27);
+      await expect(linhas.first()).toContainText('Distrito Federal');
+      await expect(linhas.last()).toContainText('Sem dado');
+
+      const minas = linhas.filter({ hasText: 'Minas Gerais' });
+      const i = (await minas.getAttribute('data-i')) ?? '';
+      const area = figura.locator(`.eds-chart-region[data-i="${i}"]`);
+      await minas.scrollIntoViewIfNeeded();
+      await minas.hover();
+      await expect(area).toHaveAttribute('data-active', '');
+      await expect(figura.locator('.eds-chart-tooltip')).toContainText('Minas Gerais');
+      await page.mouse.move(0, 0);
+      await expect(area).not.toHaveAttribute('data-active', '');
+      await area.hover();
+      await expect(minas).toHaveAttribute('data-active', '');
+
+      const detalhe = page.evaluate(
+        () =>
+          new Promise<unknown>((ok) => {
+            document.addEventListener('eds:chart-select', (e) => ok((e as CustomEvent).detail), {
+              once: true,
+            });
+          }),
+      );
+      await linhas.first().getByRole('button').click();
+      expect(await detalhe).toMatchObject({ category: 'DF', series: 'Por 100 mil', value: 92.7 });
+    });
+
+    test('mapa sem rolagem horizontal a 320 px', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await abrirExemplo(page, ROTA, 'Mapa do Brasil', camada);
+      const sobra = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(sobra).toBeLessThanOrEqual(0);
+    });
 
     test('sem rolagem horizontal a 320 px', async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 800 });

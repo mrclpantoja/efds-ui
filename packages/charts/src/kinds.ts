@@ -1,10 +1,11 @@
+import type { MapItem } from './draw-map';
 import { currentBand, gaugeRange } from './draw-gauge';
 import { funnelValues } from './draw-funnel';
 import { scatterOrder } from './draw-scatter';
 import { signed, waterfallSteps } from './draw-waterfall';
 import type { Formatter } from './format';
 import { fill } from './messages';
-import type { ChartData, ChartOptions, ChartTexts } from './types';
+import type { ChartData, ChartMap, ChartOptions, ChartTexts } from './types';
 
 /** Tudo de que os resumos e tabelas dos tipos novos precisam. */
 export interface KindEnv {
@@ -13,6 +14,9 @@ export interface KindEnv {
   fmt: Formatter;
   xfmt: Formatter;
   texts: ChartTexts;
+  map?: ChartMap;
+  /** Mapa: áreas na ordem da lista. */
+  items: MapItem[];
 }
 
 export interface TableCell {
@@ -113,6 +117,23 @@ export function summaryFor(env: KindEnv, type: string, title: string): string | 
       down: fmt.value(-down),
     });
   }
+  if (opts.type === 'map') {
+    const known = env.items.filter((o) => o.value !== null);
+    const top = known[0];
+    const last = known[known.length - 1];
+    if (!top || !last) return `${type}: ${title}. ${texts.noData}`;
+    return fill(texts.summaryMap, {
+      type,
+      title,
+      count: known.length,
+      total: env.items.length,
+      regions: env.map?.labelMany ?? texts.categoryHeader.toLowerCase(),
+      max: fmt.value(top.value!),
+      maxAt: top.name,
+      min: fmt.value(last.value!),
+      minAt: last.name,
+    });
+  }
   return null;
 }
 
@@ -204,6 +225,21 @@ export function tableFor(env: KindEnv): TableModel | null {
           num(fmt.value(steps[i]!.balance), steps[i]!.balance),
         ],
         attrs: steps[i]!.kind === 'total' ? { 'data-eds-total': '' } : undefined,
+      })),
+    };
+  }
+  if (opts.type === 'map') {
+    return {
+      head: [
+        { text: env.map?.label ?? texts.categoryHeader },
+        ...data.series.map((s) => ({ text: s.name, num: true })),
+      ],
+      rows: env.items.map((o) => ({
+        th: o.name,
+        cells: data.series.map((s) => {
+          const v = o.at < 0 ? null : (s.values[o.at] ?? null);
+          return num(v === null ? texts.mapNoData : fmt.value(v), v);
+        }),
       })),
     };
   }

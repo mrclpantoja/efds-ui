@@ -11,6 +11,7 @@ import {
   GaugeChart,
   Heatmap,
   LineChart,
+  MapChart,
   PieChart,
   RadarChart,
   ScatterChart,
@@ -18,6 +19,7 @@ import {
   TreemapChart,
   WaterfallChart,
 } from './index';
+import { brazilMap } from '../maps/br';
 
 const categories = ['Jan', 'Fev', 'Mar'];
 const series = [
@@ -154,6 +156,33 @@ describe('tipos novos', () => {
     ]);
     expect(container.querySelectorAll('.eds-chart-reference')).toHaveLength(1);
     expect(container.querySelectorAll('.eds-chart-target')).toHaveLength(1);
+  });
+
+  it('MapChart: desenho, lista e seleção pela lista; novo render igual não redesenha', async () => {
+    const calls: unknown[] = [];
+    const chart = (value: number) => (
+      <MapChart
+        title="Unidades"
+        map={brazilMap}
+        scale="quantile"
+        categories={['SP', 'BA']}
+        series={[{ name: 'Unidades', values: [value, 2] }]}
+        width={600}
+        onSelect={(d) => calls.push(d)}
+      />
+    );
+    const { container, rerender } = render(chart(9));
+    expect(container.querySelectorAll('.eds-chart-region')).toHaveLength(27);
+    const before = container.querySelector('svg.eds-chart-svg');
+    rerender(chart(9));
+    expect(container.querySelector('svg.eds-chart-svg')).toBe(before);
+    rerender(chart(1));
+    const first = screen.getByRole('button', { name: 'Bahia 2' });
+    expect(first.closest('li')).toBe(container.querySelector('.eds-chart-list > li'));
+    await userEvent.click(first);
+    expect(calls).toEqual([
+      { category: 'BA', categoryIndex: 1, series: 'Unidades', seriesIndex: 0, value: 2 },
+    ]);
   });
 
   it('onSelect liga selectable e recebe o detalhe', async () => {

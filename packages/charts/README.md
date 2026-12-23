@@ -1,6 +1,6 @@
 # @efds-ui/charts
 
-Gráficos do efDS.ui em **SVG próprio**, sem dependência de runtime: barras (verticais ou horizontais, agrupadas ou empilhadas), linhas, áreas, rosca e sparkline. As cores vêm dos tokens `--eds-chart-*` do `@efds-ui/core` (contraste mínimo de 3:1 no claro e no escuro, em todos os temas) e nenhuma informação depende só de cor: legenda com forma, marcadores diferentes por série, rótulos diretos e texturas opcionais.
+Gráficos do efDS.ui em **SVG próprio**, sem dependência de runtime: barras (verticais ou horizontais, agrupadas ou empilhadas), linhas, áreas, rosca, sparkline, pizza, combinado, dispersão e bolhas, radar, indicador, funil, cascata, mapa de calor, mapa de árvore e mapa do Brasil por estado. As cores vêm dos tokens `--eds-chart-*` do `@efds-ui/core` (contraste mínimo de 3:1 no claro e no escuro, em todos os temas) e nenhuma informação depende só de cor: legenda com forma, marcadores diferentes por série, rótulos diretos e texturas opcionais.
 
 > Licença MIT. Documentação: https://efds-ui.com.br/componentes/graficos. **Componente experimental:** a API pode mudar numa versão menor (veja as [Políticas](https://efds-ui.com.br/comecar/politicas)).
 
@@ -49,5 +49,23 @@ grafico.update(novosDados);
 import { BarChart } from '@efds-ui/charts/react';
 <BarChart title="Atendimentos por mês" data={dados} />;
 ```
+
+## Mapa do Brasil
+
+O desenho dos estados fica num arquivo à parte, que só baixa quem usa: `@efds-ui/charts/maps/br` nos empacotadores, `dist/eds-charts-map-br.js` com `<script>`. Os dados aceitam a sigla, o código do IBGE ou o nome.
+
+```tsx
+import { brazilMap } from '@efds-ui/charts/maps/br';
+import { MapChart } from '@efds-ui/charts/react';
+
+<MapChart
+  title="Unidades por estado"
+  map={brazilMap}
+  categories={['SP', 'BA', '33']}
+  series={[{ name: 'Unidades', values: [120, 45, 60] }]}
+/>;
+```
+
+Contorno: [Natural Earth](https://www.naturalearthdata.com), domínio público, simplificado para gráficos. Não serve para medir área nem para questões de limite territorial.
 
 O CSS (`.eds-chart`) vem do `@efds-ui/core`; importe-o uma vez na aplicação.

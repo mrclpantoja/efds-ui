@@ -112,10 +112,17 @@ function HtmlPreview({ html }: { html: string }) {
     // Os gráficos são outro pacote (`@efds-ui/charts`), carregado só quando o exemplo o usa.
     let stopCharts: (() => void) | undefined;
     if (el.querySelector('[data-eds-chart]')) {
-      void import('@efds-ui/charts').then(({ initCharts }) => {
-        if (cancelled) return;
-        stopCharts = initCharts(el);
-      });
+      // O desenho do mapa é um terceiro arquivo, baixado só pelo exemplo que o usa.
+      const map = el.querySelector('[data-eds-chart="map"]')
+        ? import('@efds-ui/charts/maps/br').then((m) => m.brazilMap)
+        : null;
+      void Promise.all([import('@efds-ui/charts'), map]).then(
+        ([{ initCharts, registerMap }, drawing]) => {
+          if (cancelled) return;
+          if (drawing) registerMap(drawing);
+          stopCharts = initCharts(el);
+        },
+      );
     }
     // Os formulários dos exemplos nunca navegam (a documentação é uma SPA sem servidor).
     // `method="dialog"` (ou `formmethod`) fecha o <dialog> sem navegar: esse envio passa.

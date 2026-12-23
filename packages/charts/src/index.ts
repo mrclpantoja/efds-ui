@@ -2,6 +2,7 @@ export { chart, createChartFromElement, initCharts } from './auto';
 export { createChart, getChart } from './chart';
 export { createFormatter, parseIsoDate, type Formatter } from './format';
 export { configure, defaultMessages, resetMessages, type ChartConfig } from './messages';
+export { getMap, registerMap } from './maps';
 export {
   MAX_SERIES,
   normalizeData,
@@ -17,10 +18,13 @@ export type {
   ChartBand,
   ChartData,
   ChartInstance,
+  ChartMap,
+  ChartMapRegion,
   ChartOptions,
   ChartOrientation,
   ChartPoint,
   ChartReferenceLine,
+  ChartScale,
   ChartSelectDetail,
   ChartSeries,
   ChartTableMode,

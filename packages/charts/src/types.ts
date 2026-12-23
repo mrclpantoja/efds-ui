@@ -12,7 +12,8 @@ export type ChartType =
   | 'funnel'
   | 'waterfall'
   | 'heatmap'
-  | 'treemap';
+  | 'treemap'
+  | 'map';
 export type ChartOrientation = 'vertical' | 'horizontal';
 /** `text`: rótulo como veio. `date`: ISO `2026-03-15` → "15 de mar."; `month`: ISO → "mar. de 2026". */
 export type CategoryFormat = 'text' | 'date' | 'month';
@@ -36,6 +37,37 @@ export interface ChartSeries {
   /** Só em `scatter`. */
   points?: ChartPoint[];
 }
+
+/** Uma área do mapa (um estado). Medidas nas unidades do desenho. */
+export interface ChartMapRegion {
+  /** Sigla (`SP`); também é o texto escrito sobre a área. */
+  id: string;
+  /** Código oficial (IBGE: `35`), aceito nos dados no lugar da sigla. */
+  code?: string;
+  name: string;
+  /** Contorno (atributo `d` de um `path`). */
+  d: string;
+  /** Ponto interno para a sigla e a dica, e a folga dele até a borda. */
+  x: number;
+  y: number;
+  r: number;
+  /** Onde escrever a sigla quando ela não cabe dentro. */
+  out?: [number, number];
+}
+
+/** Desenho de um mapa. O do Brasil vem de `@efds-ui/charts/maps/br`. */
+export interface ChartMap {
+  id: string;
+  width: number;
+  height: number;
+  /** Nome de uma área e de várias ("Estado", "estados"): cabeçalho da tabela e resumo falado. */
+  label: string;
+  labelMany: string;
+  regions: ChartMapRegion[];
+}
+
+/** `linear`: cinco faixas iguais entre o menor e o maior valor. `quantile`: cinco grupos com o mesmo número de áreas. */
+export type ChartScale = 'linear' | 'quantile';
 
 /** Faixa de um `gauge` (valores no mesmo eixo do indicador). */
 export interface ChartBand {
@@ -104,6 +136,12 @@ export interface ChartOptions {
   bands?: ChartBand[];
   /** Waterfall: índices (das categorias) que são saldo. */
   totals?: number[];
+  /** Map: o desenho ou o nome de um já registrado com `registerMap` (padrão `br`). */
+  map?: ChartMap | string;
+  /** Map: como os valores viram cor (padrão `linear`). */
+  scale?: ChartScale;
+  /** Map: lista das áreas ao lado, da maior para a menor (padrão `true`). */
+  list?: boolean;
   /** Clique, Enter ou Espaço numa marca emite `eds:chart-select`. */
   selectable?: boolean;
   texts?: Partial<ChartTexts>;
@@ -138,6 +176,7 @@ export interface ChartTexts {
   typeWaterfall: string;
   typeHeatmap: string;
   typeTreemap: string;
+  typeMap: string;
   seriesOne: string;
   seriesMany: string;
   categoriesOne: string;
@@ -200,6 +239,14 @@ export interface ChartTexts {
   /** Legenda da escala sequencial (mapa de calor e árvore): menor e maior valor. */
   scaleLow: string;
   scaleHigh: string;
+  /** Mapa: área sem valor e desenho que não foi carregado. */
+  mapNoData: string;
+  mapMissing: string;
+  mapHint: string;
+  /** `{from}`, `{to}`. */
+  mapRange: string;
+  /** `{type}`, `{title}`, `{count}`, `{total}`, `{regions}`, `{max}`, `{maxAt}`, `{min}`, `{minAt}`. */
+  summaryMap: string;
 }
 
 export interface ChartInstance {

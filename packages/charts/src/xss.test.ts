@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { findInjections, XSS_TEXTS } from '../../behavior/src/test-utils/xss';
 import { createChart, initCharts } from './index';
+import { brazilMap } from './maps/br';
 import type { ChartOptions, ChartType } from './types';
 
 /** Segurança: rótulos e nomes que vêm de dados entram no SVG, na dica e na tabela como texto. */
@@ -24,6 +25,7 @@ const TYPES: ChartType[] = [
   'waterfall',
   'heatmap',
   'treemap',
+  'map',
 ];
 
 afterEach(() => {
@@ -42,6 +44,7 @@ describe.each(TYPES)('%s não executa texto vindo de dados', (type) => {
       xLabel: text,
       yLabel: text,
       width: 900,
+      map: brazilMap,
       selectable: true,
       referenceLines: [{ value: 2, label: text }],
       bands: [{ from: 0, to: 10, label: text, tone: 'success' }],

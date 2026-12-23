@@ -150,6 +150,9 @@
         },
         {
           "name": "treemap"
+        },
+        {
+          "name": "map"
         }
       ]
     },
@@ -193,8 +196,16 @@
       "description": "Mostra o valor sobre cada barra/ponto.\n\nefDS.ui (charts) · Booleano: presente liga; =\"false\" desliga."
     },
     {
+      "name": "data-eds-chart-list",
+      "description": "Mapa: false tira a lista de áreas ao lado.\n\nefDS.ui (charts) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
       "name": "data-eds-chart-locale",
       "description": "Idioma dos números e datas (ex.: pt-BR).\n\nefDS.ui (charts)"
+    },
+    {
+      "name": "data-eds-chart-map",
+      "description": "Mapa: nome do desenho já carregado (padrão: br).\n\nefDS.ui (charts)"
     },
     {
       "name": "data-eds-chart-max",
@@ -223,6 +234,18 @@
     {
       "name": "data-eds-chart-percent",
       "description": "Valores em porcentagem.\n\nefDS.ui (charts) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
+      "name": "data-eds-chart-scale",
+      "description": "Mapa: faixas iguais de valor ou grupos com o mesmo número de áreas.\n\nefDS.ui (charts)",
+      "values": [
+        {
+          "name": "linear"
+        },
+        {
+          "name": "quantile"
+        }
+      ]
     },
     {
       "name": "data-eds-chart-selectable",

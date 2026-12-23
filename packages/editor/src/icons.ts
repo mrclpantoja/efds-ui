@@ -21,6 +21,7 @@ const PATHS = {
   clearFormat: 'M4 7V4h12v3M10 4v10M7 14h6M15 15l5 5M20 15l-5 5',
   table: 'M4 5h16v14H4zM4 10h16M10 5v14',
   plus: 'M12 5v14M5 12h14',
+  more: 'M4.5 12h1M11.5 12h1M18.5 12h1',
   image:
     'M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zM3 16l5-5 4 4 3-3 6 6M9 9h.01',
   code: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',

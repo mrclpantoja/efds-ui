@@ -168,7 +168,7 @@ export function addField<T extends HTMLInputElement | HTMLTextAreaElement | HTML
 export function createInput(doc: Document, type = 'text'): HTMLInputElement {
   const input = doc.createElement('input');
   input.type = type;
-  input.className = 'eds-input';
+  input.className = type === 'file' ? 'eds-file' : 'eds-input';
   input.autocomplete = 'off';
   return input;
 }

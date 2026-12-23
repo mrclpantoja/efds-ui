@@ -22,6 +22,7 @@ import {
   formatBytes,
   prepareFile,
   srcsetFor,
+  ImageUploadError,
   uploadImage,
   type EditorImageOptions,
 } from './images';
@@ -190,8 +191,9 @@ export function openImageDialog(
         const result = await uploadImage(ready, images!);
         src = result.src;
         uploaded = result;
-      } catch {
-        failure.textContent = t.imageUploadFailed;
+      } catch (reason) {
+        failure.textContent =
+          reason instanceof ImageUploadError ? reason.message : t.imageUploadFailed;
         failure.hidden = false;
         return;
       } finally {

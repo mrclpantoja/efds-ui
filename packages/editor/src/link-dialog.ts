@@ -1,9 +1,12 @@
+import { createCheck } from './dialogs';
 import type { EditorTexts } from './messages';
 import { safeHref } from './url';
 
 export interface LinkDialogValues {
   href: string;
   text: string;
+  /** Abre em nova aba. */
+  newTab: boolean;
   /** Já há link sob a seleção (mostra "Remover link"). */
   hasLink: boolean;
   /** Há texto selecionado: o campo Texto só aparece para link novo sem seleção. */
@@ -16,7 +19,7 @@ export interface LinkDialog {
 }
 
 interface Callbacks {
-  onApply: (href: string, text: string) => void;
+  onApply: (href: string, text: string, newTab: boolean) => void;
   onRemove: () => void;
   /** O diálogo fechou: devolve o foco ao conteúdo. */
   onClose: () => void;
@@ -25,7 +28,8 @@ interface Callbacks {
 let uid = 0;
 
 /**
- * Diálogo do link (Modal do core): Endereço e Texto, validação de protocolo e, com link
+ * Diálogo do link (Modal do core): Endereço, Texto e "Abrir em nova aba", validação de protocolo
+ * e, com link
  * existente, "Remover link". Sem `<form>` próprio: o editor costuma estar dentro de um
  * formulário e formulários não se aninham.
  */
@@ -42,7 +46,7 @@ export function createLinkDialog(
   dialog.innerHTML = `
     <header class="eds-modal-header"><h2 class="eds-modal-title" id="${id}-title"></h2></header>
     <div class="eds-modal-body">
-      <div class="eds-stack eds-gap-4">
+      <div class="eds-stack eds-gap-4" data-part="fields">
         <div class="eds-field">
           <label class="eds-label" for="${id}-href"></label>
           <input class="eds-input" id="${id}-href" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" />
@@ -76,6 +80,7 @@ export function createLinkDialog(
   removeButton.textContent = messages.linkRemove;
   cancelButton.textContent = messages.linkCancel;
   applyButton.textContent = messages.linkApply;
+  const newTab = createCheck(q('[data-part="fields"]'), messages.linkNewTab).input;
   host.append(dialog);
 
   const showError = (text: string) => {
@@ -112,7 +117,7 @@ export function createLinkDialog(
       return;
     }
     close();
-    callbacks.onApply(href, textInput.value);
+    callbacks.onApply(href, textInput.value, newTab.checked);
   };
 
   applyButton.addEventListener('click', apply);
@@ -129,6 +134,7 @@ export function createLinkDialog(
   };
   hrefInput.addEventListener('keydown', onEnter);
   textInput.addEventListener('keydown', onEnter);
+  newTab.addEventListener('keydown', onEnter);
   hrefInput.addEventListener('input', () => showError(''));
   // Esc fecha (nativo); o evento `close` devolve o foco.
   dialog.addEventListener('close', () => callbacks.onClose());
@@ -146,6 +152,7 @@ export function createLinkDialog(
       showError('');
       hrefInput.value = values.href;
       textInput.value = values.text;
+      newTab.checked = values.newTab;
       textField.hidden = values.hasSelection || values.hasLink;
       removeButton.hidden = !values.hasLink;
       if (typeof dialog.showModal === 'function') dialog.showModal();

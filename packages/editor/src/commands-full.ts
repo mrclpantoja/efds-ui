@@ -8,11 +8,14 @@ import {
   Selection,
   TextSelection,
 } from 'prosemirror-state';
-import { findTable, setCellAttr } from 'prosemirror-tables';
+import { findTable, setCellAttr, toggleHeader } from 'prosemirror-tables';
 import { ensureTrailingParagraph, placeBlock, placeBlocks } from './blocks';
 import type { Align, EmbedRatio } from './schema';
 
 export { mergeCells, splitCell, toggleHeaderRow } from 'prosemirror-tables';
+
+/** A primeira coluna vira cabeçalho das linhas (ou deixa de ser). A linha de cabeçalho não muda. */
+export const toggleHeaderColumn = toggleHeader('column');
 
 // ---------------------------------------------------------------------------
 // Imagem (figure > image + figcaption?)

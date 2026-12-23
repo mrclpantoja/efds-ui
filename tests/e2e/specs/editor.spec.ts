@@ -338,13 +338,44 @@ for (const camada of camadas) {
       const { bloco, area } = await abrir(page);
       await escreverNoFim(page, area, 'Tabela abaixo');
       await bloco.getByRole('button', { name: 'Tabela', exact: true }).click();
-      await item(bloco, 'Inserir tabela 3×3').click();
+      await item(bloco, 'Inserir tabela…').click();
+      const tamanho = page.getByRole('dialog', { name: 'Inserir tabela' });
+      await expect(tamanho.getByLabel('Linhas')).toBeFocused();
+      await tamanho.getByLabel('Colunas').fill('4');
+      await tamanho.getByRole('button', { name: 'Inserir' }).click();
+      await expect(area.locator('table').last().locator('th')).toHaveCount(4);
       const celulas = area.locator('table').last().locator('th');
       await celulas.nth(0).click();
       await celulas.nth(1).click({ modifiers: ['Shift'] });
       await bloco.getByRole('button', { name: 'Tabela', exact: true }).click();
       await item(bloco, 'Mesclar células').click();
       await expect(area.locator('table th[colspan="2"]')).toHaveCount(1);
+    });
+
+    test('em tela estreita a barra cabe numa linha e "Mais opções" abre o resto', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      const { bloco } = await abrir(page);
+      const barra = bloco.getByRole('toolbar');
+      const mais = bloco.getByRole('button', { name: 'Mais opções' });
+      const sublinhado = bloco.getByRole('button', { name: 'Sublinhado' });
+      await expect(mais).toHaveAttribute('aria-expanded', 'false');
+      await expect(sublinhado).toBeHidden();
+      expect((await barra.boundingBox())!.height).toBeLessThan(64);
+      await page.setViewportSize({ width: 375, height: 812 });
+      expect((await barra.boundingBox())!.height).toBeLessThan(64);
+
+      await mais.click();
+      await expect(sublinhado).toBeVisible();
+      await mais.press('ArrowRight');
+      await expect(bloco.getByRole('button', { name: 'Desfazer' })).toBeFocused();
+      const axe = await new AxeBuilder({ page }).include('.eds-editor-toolbar').analyze();
+      expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await expect(mais).toHaveCount(0);
+      await expect(sublinhado).toBeVisible();
     });
 
     test('envio de imagem com corte (só no exemplo em React, que simula o servidor)', async ({

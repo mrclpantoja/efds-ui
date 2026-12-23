@@ -13,12 +13,19 @@ Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `
 - **Editor Completo: nota em letra menor** (`<p><small>`, no estilo do bloco) e **lista de termos** (`<dl>`, com mais de uma descrição por termo).
 - **Editor: lista oficial do HTML gerado**. `@efds-ui/editor/allowed-html.json` traz as tags, os atributos, os valores e as classes que cada edição grava, para montar o filtro do servidor. **Quem já filtra o HTML no servidor** precisa liberar `blockquote`, `cite`, `hr`, `sup`, `sub` e o atributo `start` do `ol` (e `small`, `dl`, `dt` e `dd` na Completa); sem isso, o filtro remove os formatos novos.
 - **Editor: Markdown e Word**. O Markdown lê e escreve citação, divisória, início da numeração e lista de termos. Do Word, a lista interrompida mantém a numeração e os estilos Citação viram citação.
+- **Editor: barra compacta**. Em editor estreito (menos de 30rem, como no celular), a barra fica numa linha com estilo, negrito, itálico, lista, link e Inserir; o botão "Mais opções" abre o resto. Antes ela ocupava seis ou sete linhas.
+- **Editor: tamanho da tabela**. "Inserir tabela…" pergunta as linhas e as colunas. O texto `tableInsert` mudou de "Inserir tabela 3×3" para "Inserir tabela…".
+- **Editor: "Abrir em nova aba"** no diálogo de link (grava `target="_blank"` e `rel="noopener noreferrer"`).
+- **Editor Completo: coluna de cabeçalho**, no menu Tabela. O cabeçalho da linha sai com `scope="row"`; **libere esse valor no filtro do servidor** (`allowed-html.json` já traz).
+- **Editor Completo: envio de imagem**. O diálogo mostra o motivo da recusa que o servidor mandar (`{ "error": "…" }`, e nas respostas 4xx também `errors`, `detail` e `message`), sempre como texto puro. O token de `<meta name="csrf-token">` vai sozinho para a mesma origem, e `data-eds-editor-upload-headers` acrescenta cabeçalhos. No envio próprio, `ImageUploadError` leva o motivo até a pessoa.
 - **Core**: `.eds-prose` estiliza os elementos novos.
 
 ### Corrigido
 
 - **Table**: com cabeçalho em grupos (`thead` de duas linhas), a ordenação, o filtro por coluna, a edição e a exportação liam a coluna errada.
 - **Editor**: HTML com `<small>`, `<dl>`, `<blockquote>`, `<sup>`, `<sub>`, `<hr>` ou `<ol start>` aberto e regravado no editor perdia a marcação (e "m²" feito com `<sup>` virava "m2").
+- **Editor**: trocar o endereço de um link que abria em nova aba apagava essa opção, e o `scope="row"` de uma tabela se perdia ao regravar.
+- **Editor**: o campo de arquivo dos diálogos usa o estilo de arquivo do efDS.ui, não o de campo de texto.
 - **Editor**: um parágrafo de Markdown começado por número ("3. texto") voltava com uma barra invertida.
 
 ## 1.6.0 (20/12/2026)

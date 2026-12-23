@@ -4,6 +4,8 @@ export interface EditorTexts {
   /** Nome do conteúdo quando o textarea não tem rótulo. */
   contentLabel: string;
   toolbarLabel: string;
+  /** Botão que mostra o resto da barra em telas estreitas. */
+  toolbarMore: string;
   groupHistory: string;
   groupText: string;
   groupAlign: string;
@@ -54,6 +56,14 @@ export interface EditorTexts {
   clearFormat: string;
   table: string;
   tableInsert: string;
+  /** Diálogo Inserir tabela. */
+  tableDialogTitle: string;
+  tableRows: string;
+  tableRowsHint: string;
+  tableCols: string;
+  /** `{max}`. */
+  tableSizeInvalid: string;
+  tableApply: string;
   tableRowBefore: string;
   tableRowAfter: string;
   tableColBefore: string;
@@ -75,6 +85,7 @@ export interface EditorTexts {
   linkDialogTitle: string;
   linkAddress: string;
   linkText: string;
+  linkNewTab: string;
   linkApply: string;
   linkCancel: string;
   linkRemove: string;
@@ -103,6 +114,7 @@ export interface EditorTexts {
   tableMerge: string;
   tableSplit: string;
   tableHeaderRow: string;
+  tableHeaderCol: string;
   tableAlignLeft: string;
   tableAlignCenter: string;
   tableAlignRight: string;
@@ -122,6 +134,7 @@ export interface EditorTexts {
   cellsMerged: string;
   cellSplit: string;
   headerToggled: string;
+  headerColToggled: string;
   captionUpdated: string;
   sourceApplied: string;
   markdownApplied: string;
@@ -238,6 +251,7 @@ export interface EditorTexts {
 export const defaultMessages: EditorTexts = {
   contentLabel: 'Conteúdo',
   toolbarLabel: 'Formatação',
+  toolbarMore: 'Mais opções',
   groupHistory: 'Desfazer',
   groupText: 'Estilo do texto',
   groupAlign: 'Alinhamento',
@@ -283,7 +297,13 @@ export const defaultMessages: EditorTexts = {
   link: 'Link',
   clearFormat: 'Limpar formatação',
   table: 'Tabela',
-  tableInsert: 'Inserir tabela 3×3',
+  tableInsert: 'Inserir tabela…',
+  tableDialogTitle: 'Inserir tabela',
+  tableRows: 'Linhas',
+  tableRowsHint: 'Conta a linha de cabeçalho.',
+  tableCols: 'Colunas',
+  tableSizeInvalid: 'Informe um número de 1 a {max}.',
+  tableApply: 'Inserir',
   tableRowBefore: 'Inserir linha acima',
   tableRowAfter: 'Inserir linha abaixo',
   tableColBefore: 'Inserir coluna à esquerda',
@@ -303,6 +323,7 @@ export const defaultMessages: EditorTexts = {
   linkDialogTitle: 'Link',
   linkAddress: 'Endereço',
   linkText: 'Texto',
+  linkNewTab: 'Abrir em nova aba',
   linkApply: 'Aplicar',
   linkCancel: 'Cancelar',
   linkRemove: 'Remover link',
@@ -328,6 +349,7 @@ export const defaultMessages: EditorTexts = {
   tableMerge: 'Mesclar células',
   tableSplit: 'Dividir célula',
   tableHeaderRow: 'Alternar linha de cabeçalho',
+  tableHeaderCol: 'Alternar coluna de cabeçalho',
   tableAlignLeft: 'Alinhar célula à esquerda',
   tableAlignCenter: 'Centralizar célula',
   tableAlignRight: 'Alinhar célula à direita',
@@ -345,6 +367,7 @@ export const defaultMessages: EditorTexts = {
   cellsMerged: 'Células mescladas.',
   cellSplit: 'Célula dividida.',
   headerToggled: 'Linha de cabeçalho alternada.',
+  headerColToggled: 'Coluna de cabeçalho alternada.',
   captionUpdated: 'Legenda da tabela atualizada.',
   sourceApplied: 'Código-fonte aplicado.',
   markdownApplied: 'Markdown aplicado ao conteúdo.',

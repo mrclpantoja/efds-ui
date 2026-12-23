@@ -623,6 +623,10 @@
       "description": "Nome do campo da imagem no envio.\n\nefDS.ui (editor)"
     },
     {
+      "name": "data-eds-editor-upload-headers",
+      "description": "Cabeçalhos do envio das imagens, em JSON (ex.: X-CSRF-TOKEN). Só vão para URL de mesma origem.\n\nefDS.ui (editor)"
+    },
+    {
       "name": "data-eds-editor-upload-url",
       "description": "URL de envio das imagens do editor.\n\nefDS.ui (editor)"
     },

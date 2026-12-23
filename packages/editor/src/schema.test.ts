@@ -68,6 +68,18 @@ describe('sanitizeHtml', () => {
     expect(sanitizeHtml(out)).toBe(out);
   });
 
+  it('th que abre a linha ganha scope="row"; canto vazio não desfaz a linha de cabeçalho', () => {
+    const html =
+      '<table><thead><tr><td></td><th scope="col">2025</th></tr></thead><tbody><tr><th scope="row">Norte</th><td>1</td></tr></tbody></table>';
+    expect(sanitizeHtml(html)).toBe(html);
+    expect(sanitizeHtml(html, { preset: 'full' })).toBe(html);
+    expect(sanitizeHtml(html.replace(/ scope="\w+"/g, ''))).toBe(html);
+    // Sem linha de cabeçalho, o <th> no meio da linha não descreve a linha.
+    expect(sanitizeHtml('<table><tr><th>a</th><td>b</td><th>c</th></tr></table>')).toBe(
+      '<table><tbody><tr><th scope="row">a</th><td>b</td><th>c</th></tr></tbody></table>',
+    );
+  });
+
   it('th lido com ou sem scope sai sempre com scope="col" na linha de cabeçalho', () => {
     const a = sanitizeHtml(
       '<table><thead><tr><th scope="col">A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>',

@@ -429,6 +429,12 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
   ),
   spec('editor-upload-url', 'editor', 'URL de envio das imagens do editor.'),
   spec('editor-upload-field', 'editor', 'Nome do campo da imagem no envio.'),
+  spec(
+    'editor-upload-headers',
+    'editor',
+    'Cabeçalhos do envio das imagens, em JSON (ex.: X-CSRF-TOKEN). Só vão para URL de mesma origem.',
+    { json: true },
+  ),
   spec('editor-max-width', 'editor', 'Largura máxima, em pixels, das imagens enviadas.', {
     number: true,
   }),

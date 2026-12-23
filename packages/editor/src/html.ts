@@ -79,8 +79,9 @@ const isBlank = (el: Element): boolean =>
 /**
  * Deixa o HTML mais enxuto sem mudar o significado: `<li><p>x</p></li>` vira `<li>x</li>`
  * (também com sublista depois; vale para `dd`), `<td><p>x</p></td>` vira `<td>x</td>`, a linha
- * de autor vazia da citação sai, como a citação, o termo e a descrição sem conteúdo, e a primeira linha só de `<th>` vai para `<thead>` e ganha
- * `scope="col"`. A leitura de volta (`htmlToDoc`) reconstrói os parágrafos.
+ * de autor vazia da citação sai, como a citação, o termo e a descrição sem conteúdo, e os
+ * cabeçalhos da tabela ganham `<thead>` e `scope` (`tidyHeaders`). A leitura de volta
+ * (`htmlToDoc`) reconstrói os parágrafos.
  */
 function tidy(root: HTMLElement): void {
   for (const li of Array.from(root.querySelectorAll('li, dd'))) {
@@ -103,16 +104,37 @@ function tidy(root: HTMLElement): void {
     const only = cell.children.length === 1 ? cell.firstElementChild : null;
     if (isPlainParagraph(only)) unwrap(only);
   }
-  for (const tbody of Array.from(root.querySelectorAll('table > tbody'))) {
-    const first = tbody.firstElementChild;
-    if (!(first instanceof HTMLTableRowElement) || first.cells.length === 0) continue;
-    const header = Array.from(first.cells).every((cell) => cell.tagName === 'TH');
-    if (!header) continue;
-    for (const cell of Array.from(first.cells)) cell.setAttribute('scope', 'col');
-    if (tbody.children.length > 1) {
+  for (const tbody of Array.from(root.querySelectorAll<HTMLElement>('table > tbody'))) {
+    tidyHeaders(tbody);
+  }
+}
+
+/**
+ * Primeira linha de cabeçalho (só `<th>`, ou `<th>` depois de um canto vazio): vai para `<thead>`,
+ * com `scope="col"`. Nas demais, o `<th>` que abre a linha descreve a linha: `scope="row"`.
+ */
+function tidyHeaders(tbody: HTMLElement): void {
+  const isHeader = (cell: Element) => cell.tagName === 'TH';
+  const rows = Array.from(tbody.children) as HTMLTableRowElement[];
+  const first = rows[0];
+  if (!first || first.cells.length === 0) return;
+  const cells = Array.from(first.cells);
+  const corner = cells.length > 1 && cells[0] !== undefined && isBlank(cells[0]);
+  const header = (corner ? cells.slice(1) : cells).every(isHeader);
+  if (header) {
+    for (const cell of cells.filter(isHeader)) cell.setAttribute('scope', 'col');
+    if (rows.length > 1) {
       const thead = tbody.ownerDocument.createElement('thead');
       thead.append(first);
       tbody.before(thead);
+    }
+  }
+  for (const row of header ? rows.slice(1) : rows) {
+    const inRow = Array.from(row.cells);
+    if (inRow.every(isHeader)) continue;
+    for (const cell of inRow) {
+      if (!isHeader(cell)) break;
+      cell.setAttribute('scope', 'row');
     }
   }
 }

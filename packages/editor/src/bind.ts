@@ -1,3 +1,4 @@
+import { sameOriginHeaders } from '@efds-ui/behavior/internal';
 import { mountEditor, type EditorCoreOptions, type EditorHandle } from './editor';
 import { embedProviders, type KnownEmbedProvider } from './embed';
 import { getMessages } from './messages';
@@ -46,7 +47,8 @@ function readTemplates(el: Element): EditorTemplate[] | undefined {
 
 /**
  * Configuração pelos atributos do elemento: `data-eds-editor="full"` (edição Completa),
- * `-upload-url`, `-upload-field`, `-max-width`, `-max-bytes`, `-embeds="youtube,vimeo"`,
+ * `-upload-url`, `-upload-field`, `-upload-headers` (JSON, só para a mesma origem), `-max-width`,
+ * `-max-bytes`, `-embeds="youtube,vimeo"`,
  * `-templates="id-de-um-script-json"` e `-counter="off|live"`. As opções do código vencem.
  */
 function fromAttributes(el: Element): EditorCoreOptions {
@@ -80,12 +82,19 @@ function fromAttributes(el: Element): EditorCoreOptions {
   return out;
 }
 
-function withAttributes(el: Element, options: CreateEditorOptions): CreateEditorOptions {
+/** Opções do código sobre as dos atributos (exportada para os testes). */
+export function withAttributes(el: Element, options: CreateEditorOptions): CreateEditorOptions {
   const attrs = fromAttributes(el);
+  const images =
+    attrs.images || options.images ? { ...attrs.images, ...options.images } : undefined;
+  const attribute = el.getAttribute('data-eds-editor-upload-headers');
+  if (images?.uploadUrl && attribute) {
+    images.headers = { ...sameOriginHeaders(images.uploadUrl, { attribute }), ...images.headers };
+  }
   return {
     ...attrs,
     ...options,
-    images: attrs.images || options.images ? { ...attrs.images, ...options.images } : undefined,
+    images,
     embeds: options.embeds ?? attrs.embeds,
   };
 }

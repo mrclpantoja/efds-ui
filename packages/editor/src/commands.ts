@@ -116,6 +116,8 @@ export function currentList(state: EditorState): ListKind | null {
 
 export interface LinkInfo {
   href: string;
+  /** Abre em nova aba (`target="_blank"`). */
+  newTab: boolean;
   text: string;
   from: number;
   to: number;
@@ -130,17 +132,21 @@ export function findLink(state: EditorState): LinkInfo | null {
   const { from, to, empty, $from } = state.selection;
   if (!empty) {
     let href: string | null = null;
+    let newTab = false;
     state.doc.nodesBetween(from, to, (node) => {
       const mark = node.isText ? link.isInSet(node.marks) : undefined;
-      if (mark && href === null) href = mark.attrs.href as string;
+      if (mark && href === null) {
+        href = mark.attrs.href as string;
+        newTab = mark.attrs.target === '_blank';
+      }
     });
     if (href === null) return null;
-    return { href, text: state.doc.textBetween(from, to), from, to };
+    return { href, newTab, text: state.doc.textBetween(from, to), from, to };
   }
   const parent = $from.parent;
   const base = $from.start();
   let offset = 0;
-  let range: { start: number; end: number; href: string } | null = null;
+  let range: { start: number; end: number; href: string; newTab: boolean } | null = null;
   parent.forEach((child) => {
     const start = base + offset;
     const end = start + child.nodeSize;
@@ -151,12 +157,15 @@ export function findLink(state: EditorState): LinkInfo | null {
     }
     const href = mark.attrs.href as string;
     if (range && range.end === start && range.href === href) range.end = end;
-    else if (!range || range.end < $from.pos) range = { start, end, href };
+    else if (!range || range.end < $from.pos) {
+      range = { start, end, href, newTab: mark.attrs.target === '_blank' };
+    }
   });
-  const found = range as { start: number; end: number; href: string } | null;
+  const found = range as { start: number; end: number; href: string; newTab: boolean } | null;
   if (!found || !(found.start < $from.pos && $from.pos < found.end)) return null;
   return {
     href: found.href,
+    newTab: found.newTab,
     text: state.doc.textBetween(found.start, found.end),
     from: found.start,
     to: found.end,
@@ -372,7 +381,8 @@ export const clearFormat: Command = (state, dispatch) => {
  * Aplica o link. Sem texto selecionado e sem link em volta, insere `text` (ou o próprio
  * endereço) já com o link. Devolve `false` se o endereço for recusado.
  */
-export function applyLink(href: string, text?: string): Command {
+/** `newTab` ausente mantém o que o link já tinha. */
+export function applyLink(href: string, text?: string, newTab?: boolean): Command {
   return (state, dispatch) => {
     const safe = safeHref(href);
     if (safe === null) return false;
@@ -381,7 +391,8 @@ export function applyLink(href: string, text?: string): Command {
     const existing = findLink(state);
     const { from, to, empty } = state.selection;
     const range = existing ? { from: existing.from, to: existing.to } : { from, to };
-    const mark = link.create({ href: safe });
+    const blank = newTab ?? existing?.newTab ?? false;
+    const mark = link.create({ href: safe, target: blank ? '_blank' : null });
     const tr = state.tr;
     const label = text?.trim();
     const current = state.doc.textBetween(range.from, range.to);

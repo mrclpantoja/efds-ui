@@ -21,7 +21,6 @@ import {
   findListStart,
   inQuote,
   insertRule,
-  insertTable,
   inTable,
   inTermList,
   isMarkActive,
@@ -49,6 +48,7 @@ import {
   setCellAlign,
   splitCell,
   toggleCodeBlock,
+  toggleHeaderColumn,
   toggleHeaderRow,
 } from './commands-full';
 import { createIcon, type IconName } from './icons';
@@ -84,6 +84,8 @@ export interface ToolbarContext {
   contentId: string;
   announce: (text: string) => void;
   openLinkDialog: () => void;
+  /** Diálogo com o tamanho da tabela nova. */
+  openTable: () => void;
   openListStart: () => void;
   /** Presente só na edição Completa. */
   full?: FullToolbar;
@@ -97,6 +99,10 @@ export interface Toolbar {
   setDisabled: (disabled: boolean) => void;
   /** Foco no controle ativo (parada de Tab). */
   focusActive: () => void;
+  /** Foco no botão Tela cheia, ou em "Mais opções" se ele estiver recolhido. */
+  focusFullscreen: () => void;
+  /** Confere a largura e troca entre a barra inteira e a compacta. */
+  measure: () => void;
   destroy: () => void;
 }
 
@@ -111,6 +117,10 @@ interface Control {
 }
 
 let uid = 0;
+
+/** Abaixo desta largura (rem) a barra fica compacta; a folga evita o vaivém no limite. */
+const COMPACT_REM = 30;
+const COMPACT_SLACK_REM = 1.5;
 
 const SHORTCUT = {
   undo: 'Control+Z',
@@ -134,6 +144,8 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   const controls: Control[] = [];
   let disabled = false;
   let pointerOnSelect = false;
+  /** O que fica à vista na barra compacta; o resto vai para "Mais opções". */
+  const essentials = new Set<Element>();
 
   const el = doc.createElement('div');
   el.className = 'eds-editor-toolbar';
@@ -241,7 +253,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   separator();
 
   // --- Bloco e fonte
-  select(
+  const styleSelect = select(
     t.blockStyle,
     [
       ['paragraph', t.paragraph],
@@ -268,14 +280,14 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
 
   // --- Estilo do texto
   const text = group(t.groupText);
-  button(text, {
+  const boldButton = button(text, {
     icon: 'bold',
     label: t.bold,
     shortcut: SHORTCUT.bold,
     command: toggleBold,
     pressed: (s) => isMarkActive(s, 'strong'),
   });
-  button(text, {
+  const italicButton = button(text, {
     icon: 'italic',
     label: t.italic,
     shortcut: SHORTCUT.italic,
@@ -333,7 +345,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
 
   // --- Listas
   const lists = group(t.groupLists);
-  button(lists, {
+  const bulletButton = button(lists, {
     icon: 'bulletList',
     label: t.bulletList,
     shortcut: SHORTCUT.bulletList,
@@ -382,6 +394,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
 
   interface MenuApi {
     trigger: HTMLButtonElement;
+    menu: HTMLElement;
     item: (spec: MenuItemSpec) => void;
     separator: () => void;
     sync: (state: EditorState) => void;
@@ -522,6 +535,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
 
     const api: MenuApi = {
       trigger,
+      menu,
       item(spec) {
         const el = doc.createElement('button');
         el.type = 'button';
@@ -573,7 +587,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
 
   // --- Inserir: link, menu Inserir, tabela, [modelos], limpar formatação
   const insert = group(t.groupInsert);
-  button(insert, {
+  const linkButton = button(insert, {
     icon: 'link',
     label: t.link,
     shortcut: SHORTCUT.link,
@@ -639,7 +653,12 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   const tableMenu = createMenu(insert, 'table', t.table, 'table');
   const outside = (s: EditorState) => !inTable(s);
   const inside = (s: EditorState) => inTable(s);
-  tableMenu.item(command(t.tableInsert, insertTable(3, 3), t.tableInserted, outside));
+  tableMenu.item({
+    label: t.tableInsert,
+    run: () => ctx.openTable(),
+    available: outside,
+    dialog: true,
+  });
   tableMenu.separator();
   tableMenu.item(command(t.tableRowBefore, addRowBefore, t.rowInserted, inside));
   tableMenu.item(command(t.tableRowAfter, addRowAfter, t.rowInserted, inside));
@@ -653,6 +672,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     tableMenu.item(command(t.tableMerge, mergeCells, t.cellsMerged, (s) => mergeCells(s)));
     tableMenu.item(command(t.tableSplit, splitCell, t.cellSplit, (s) => splitCell(s)));
     tableMenu.item(command(t.tableHeaderRow, toggleHeaderRow, t.headerToggled, inside));
+    tableMenu.item(command(t.tableHeaderCol, toggleHeaderColumn, t.headerColToggled, inside));
     tableMenu.separator();
     tableMenu.item(command(t.tableAlignLeft, setCellAlign('left'), '', inside));
     tableMenu.item(command(t.tableAlignCenter, setCellAlign('center'), '', inside));
@@ -724,25 +744,150 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     fullscreenButton.setAttribute('data-part', 'fullscreen');
   }
 
-  // --- Tabindex móvel (APG Toolbar): uma parada de Tab
-  let active = 0;
-  const focusable = () => controls.filter((c) => !c.el.disabled);
-  const syncTabindex = () => {
-    const list = focusable();
-    const current = list[active] ?? list[0];
-    for (const c of controls) c.el.tabIndex = c === current ? 0 : -1;
+  // --- Barra compacta (editor estreito): uma linha com o essencial e "Mais opções" com o resto
+  const insertMenuLabel = more.trigger.querySelector('span');
+  for (const item of [
+    styleSelect,
+    boldButton,
+    italicButton,
+    bulletButton,
+    linkButton,
+    more.trigger,
+    more.menu,
+  ]) {
+    essentials.add(item);
+  }
+  let compact: {
+    button: HTMLButtonElement;
+    panel: HTMLElement;
+    /** Onde cada peça estava na barra inteira. */
+    moved: { node: Element; mark: Comment }[];
+  } | null = null;
+  /** Os controles de "Mais opções" estão recolhidos (fora do alcance das setas e do Tab). */
+  const folded = (node: Element) => !!compact?.panel.hidden && compact.panel.contains(node);
+
+  const enterCompact = () => {
+    const panel = doc.createElement('div');
+    panel.id = `${prefix}-more`;
+    panel.className = 'eds-editor-more';
+    panel.hidden = true;
+    const toggle = doc.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'eds-editor-button';
+    toggle.setAttribute('aria-label', t.toolbarMore);
+    toggle.title = t.toolbarMore;
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-controls', panel.id);
+    toggle.disabled = disabled;
+    toggle.append(createIcon('more'));
+    toggle.addEventListener('click', () => {
+      closeMenus();
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute('aria-expanded', String(!panel.hidden));
+      syncTabindex();
+    });
+    compact = { button: toggle, panel, moved: [] };
+
+    const move = (node: Element, into: Element) => {
+      const mark = doc.createComment('');
+      node.before(mark);
+      into.append(node);
+      compact!.moved.push({ node, mark });
+    };
+    for (const part of Array.from(el.children)) {
+      if (part.classList.contains('eds-editor-separator') || essentials.has(part)) continue;
+      const rest = Array.from(part.children).filter((child) => !essentials.has(child));
+      if (part instanceof HTMLSelectElement || rest.length === part.children.length) {
+        move(part, panel);
+      } else if (rest.length > 0) {
+        const twin = part.cloneNode(false) as Element;
+        panel.append(twin);
+        for (const child of rest) move(child, twin);
+      }
+    }
+    el.append(toggle, panel);
+    el.setAttribute('data-compact', '');
+    insertMenuLabel?.classList.add('eds-visually-hidden');
+    more.trigger.title = more.trigger.textContent ?? '';
+    controls.push({ el: toggle });
   };
+
+  const leaveCompact = () => {
+    if (!compact) return;
+    const { button: toggle, panel, moved } = compact;
+    compact = null;
+    for (const { node, mark } of moved) mark.replaceWith(node);
+    toggle.remove();
+    panel.remove();
+    el.removeAttribute('data-compact');
+    insertMenuLabel?.classList.remove('eds-visually-hidden');
+    more.trigger.removeAttribute('title');
+    controls.splice(
+      controls.findIndex((c) => c.el === toggle),
+      1,
+    );
+  };
+
+  const measure = () => {
+    const width = el.clientWidth;
+    if (width === 0) return;
+    const rem = parseFloat(getComputedStyle(doc.documentElement).fontSize) || 16;
+    const limit = (COMPACT_REM + (compact ? COMPACT_SLACK_REM : 0)) * rem;
+    if (width < limit === (compact !== null)) return;
+    closeMenus();
+    const focused = doc.activeElement;
+    const inside = focused !== null && el.contains(focused);
+    if (compact) leaveCompact();
+    else enterCompact();
+    syncTabindex();
+    // Mover um elemento tira o foco dele: volta para ele, ou para o que sobrou no lugar.
+    if (inside) {
+      if (focused instanceof HTMLElement && el.contains(focused) && !folded(focused)) {
+        focused.focus();
+      } else {
+        const next: HTMLElement | undefined = (compact as { button: HTMLButtonElement } | null)
+          ?.button;
+        (next ?? focusable()[0]?.el)?.focus();
+      }
+    }
+  };
+  // Fora do ciclo do observador: a troca muda a altura da própria barra.
+  let frame = 0;
+  const resize =
+    typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(() => {
+          cancelAnimationFrame(frame);
+          frame = requestAnimationFrame(measure);
+        });
+  resize?.observe(el);
+
+  // --- Tabindex móvel (APG Toolbar): uma parada de Tab
+  let active: Element | null = null;
+  /** Controles ao alcance, na ordem da tela (que é a do DOM). */
+  const focusable = () =>
+    controls
+      .filter((c) => !c.el.disabled && !folded(c.el))
+      .sort((a, b) =>
+        a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+      );
+  function syncTabindex(): void {
+    const list = focusable();
+    const current = list.find((c) => c.el === active) ?? list[0];
+    for (const c of controls) c.el.tabIndex = c === current ? 0 : -1;
+  }
   const moveTo = (index: number) => {
     const list = focusable();
     if (list.length === 0) return;
-    active = (index + list.length) % list.length;
+    const next = list[(index + list.length) % list.length]!;
+    active = next.el;
     syncTabindex();
-    list[active]?.el.focus();
+    next.el.focus();
   };
   el.addEventListener('focusin', (event) => {
-    const index = focusable().findIndex((c) => c.el === event.target);
-    if (index >= 0 && index !== active) {
-      active = index;
+    const target = event.target as Element;
+    if (target !== active && focusable().some((c) => c.el === target)) {
+      active = target;
       syncTabindex();
     }
   });
@@ -817,9 +962,16 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     setDisabled,
     focusActive() {
       const list = focusable();
-      (list[active] ?? list[0])?.el.focus();
+      (list.find((c) => c.el === active) ?? list[0])?.el.focus();
     },
+    focusFullscreen() {
+      if (fullscreenButton && folded(fullscreenButton)) compact?.button.focus();
+      else fullscreenButton?.focus();
+    },
+    measure,
     destroy() {
+      resize?.disconnect();
+      cancelAnimationFrame(frame);
       for (const m of menus) m.destroy();
     },
   };

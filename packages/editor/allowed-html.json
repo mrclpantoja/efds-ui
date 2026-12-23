@@ -96,7 +96,8 @@
       "scope": {
         "type": "values",
         "values": [
-          "col"
+          "col",
+          "row"
         ]
       }
     },
@@ -345,7 +346,8 @@
       "scope": {
         "type": "values",
         "values": [
-          "col"
+          "col",
+          "row"
         ]
       }
     },

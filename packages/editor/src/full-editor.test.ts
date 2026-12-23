@@ -1,7 +1,15 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/dom';
 import { NodeSelection, TextSelection } from 'prosemirror-state';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createEditor, initEditors, type CreateEditorOptions, type EditorInstance } from './index';
+import { withAttributes } from './bind';
+import { serverMessage, uploadImage } from './images';
+import {
+  createEditor,
+  ImageUploadError,
+  initEditors,
+  type CreateEditorOptions,
+  type EditorInstance,
+} from './index';
 
 // O jsdom não decodifica imagem: o carregamento falha e o envio segue com o arquivo original.
 vi.mock('@efds-ui/behavior/image', async (importOriginal) => ({
@@ -101,6 +109,130 @@ describe('barra da edição Completa', () => {
   });
 });
 
+describe('barra compacta (editor estreito)', () => {
+  let width = 0;
+  let resized: () => void = () => {};
+  const resize = (next: number) => {
+    width = next;
+    resized();
+  };
+  const toolbar = () => screen.getByRole('toolbar');
+  const names = () => {
+    const list: string[] = [];
+    const first = document.activeElement!;
+    do {
+      const el = document.activeElement!;
+      list.push(el.getAttribute('aria-label') ?? el.textContent ?? '');
+      fireEvent.keyDown(el, { key: 'ArrowRight' });
+    } while (document.activeElement !== first && list.length < 60);
+    return list;
+  };
+
+  const narrow = (at: number, options: CreateEditorOptions = {}) => {
+    width = at;
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => width);
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal('requestAnimationFrame', (callback: () => void) => {
+      callback();
+      return 1;
+    });
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    return mount(options);
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  const short = [
+    'Estilo do bloco',
+    'Negrito',
+    'Itálico',
+    'Lista com marcadores',
+    'Link',
+    'Inserir',
+    'Mais opções',
+  ];
+
+  it('deixa o essencial na linha e o resto em "Mais opções", fora do alcance das setas', () => {
+    narrow(315);
+    const toggle = button('Mais opções');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const panel = document.getElementById(toggle.getAttribute('aria-controls')!)!;
+    expect(panel).not.toBeVisible();
+    screen.getByLabelText('Estilo do bloco').focus();
+    expect(names()).toEqual(short);
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(panel).toBeVisible();
+    screen.getByLabelText('Estilo do bloco').focus();
+    const all = names();
+    expect(all.slice(0, short.length)).toEqual(short);
+    expect(all).toContain('Sublinhado');
+    expect(all).toContain('Tela cheia');
+    expect(
+      Array.from(toolbar().querySelectorAll<HTMLElement>('button, select')).filter(
+        (el) => !el.closest('.eds-dropdown') && el.tabIndex === 0,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('volta à barra inteira, na mesma ordem, quando o editor alarga', () => {
+    narrow(900);
+    const order = () =>
+      Array.from(toolbar().querySelectorAll('button, select, .eds-editor-separator')).map(
+        (el) => el.getAttribute('aria-label') ?? el.textContent,
+      );
+    const before = order();
+    const pieces = toolbar().children.length;
+    expect(screen.queryByRole('button', { name: 'Mais opções' })).toBeNull();
+    resize(315);
+    expect(toolbar()).toHaveAttribute('data-compact');
+    // Na folga do limite (30rem a 31,5rem) nada muda: a barra não fica indo e voltando.
+    resize(490);
+    expect(toolbar()).toHaveAttribute('data-compact');
+    resize(900);
+    expect(toolbar()).not.toHaveAttribute('data-compact');
+    expect(order()).toEqual(before);
+    expect(toolbar().children).toHaveLength(pieces);
+    resize(490);
+    expect(toolbar()).not.toHaveAttribute('data-compact');
+  });
+
+  it('o foco não se perde na troca: segue no controle ou vai para "Mais opções"', () => {
+    narrow(900);
+    button('Negrito').focus();
+    resize(315);
+    expect(document.activeElement).toBe(button('Negrito'));
+    resize(900);
+    button('Sublinhado').focus();
+    resize(315);
+    expect(document.activeElement).toBe(button('Mais opções'));
+    resize(900);
+    expect(toolbar().contains(document.activeElement)).toBe(true);
+  });
+
+  it('desabilitar alcança "Mais opções"; os comandos recolhidos seguem funcionando', () => {
+    const editor = narrow(315);
+    select(editor, 1, 4);
+    fireEvent.click(button('Mais opções'));
+    fireEvent.click(button('Sublinhado'));
+    expect(editor.getHTML()).toBe('<p><u>Olá</u> mundo</p>');
+    editor.update({ disabled: true });
+    expect(button('Mais opções')).toBeDisabled();
+    editor.update({ disabled: false });
+    expect(button('Mais opções')).toBeEnabled();
+  });
+});
+
 describe('imagem', () => {
   const insertViaDialog = (src: string, alt: string, caption = '') => {
     openMenu('Inserir');
@@ -176,7 +308,7 @@ describe('imagem', () => {
     const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
       expect((init.body as FormData).get('arquivo')).toBeInstanceOf(File);
       expect(init.method).toBe('POST');
-      expect((init.headers as Record<string, string>)['X-CSRF-Token']).toBe('abc');
+      expect((init.headers as Headers).get('X-CSRF-Token')).toBe('abc');
       return new Response(
         JSON.stringify({ url: '/uploads/obra.png', srcset: '/uploads/obra-480.png 480w' }),
         {
@@ -260,6 +392,82 @@ describe('imagem', () => {
     await waitFor(() => expect(screen.getByText(/Não foi possível enviar/)).toBeVisible());
     expect(editor.getHTML()).not.toContain('<img');
     expect(dialog()).toBeTruthy();
+  });
+
+  const sendFile = () => {
+    openMenu('Inserir');
+    fireEvent.click(item('Imagem…'));
+    const input = screen.getByLabelText('Enviar arquivo');
+    expect(input).toHaveClass('eds-file');
+    fireEvent.change(input, {
+      target: { files: [new File(['x'], 'y.png', { type: 'image/png' })] },
+    });
+    fireEvent.input(screen.getByLabelText('Texto alternativo'), { target: { value: 'Y' } });
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Aplicar' }));
+  };
+
+  it.each([
+    [413, { error: 'O arquivo passa de 2 MB.' }, 'O arquivo passa de 2 MB.'],
+    [200, { error: 'Formato não aceito.' }, 'Formato não aceito.'],
+    [422, { message: 'Inválido', errors: { file: ['Envie JPEG.'] } }, 'Envie JPEG.'],
+    [400, { title: 'x', detail: 'Falta o arquivo.' }, 'Falta o arquivo.'],
+    [500, { message: 'SQLSTATE[42S02]' }, 'Não foi possível enviar a imagem. Tente de novo.'],
+    [400, { error: '<img src=x onerror=alert(1)>' }, '<img src=x onerror=alert(1)>'],
+  ])('resposta %i mostra o motivo do servidor como texto puro', async (status, body, text) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify(body), { status })),
+    );
+    mount({ images: { uploadUrl: '/api/imagens' } });
+    sendFile();
+    const shown = await within(dialog()).findByText(text);
+    expect(shown).toHaveAttribute('role', 'alert');
+    expect(shown.childElementCount).toBe(0);
+  });
+
+  it('mensagem comprida é cortada; ImageUploadError do envio próprio aparece, outro erro não', async () => {
+    expect(serverMessage({ error: 'a'.repeat(900) }, 400)).toHaveLength(200);
+    mount({ images: { upload: () => Promise.reject(new ImageUploadError('Sem espaço.')) } });
+    sendFile();
+    expect(await within(dialog()).findByText('Sem espaço.')).toBeInTheDocument();
+  });
+
+  it('manda o token da página e os cabeçalhos do atributo só para a mesma origem', async () => {
+    const meta = document.createElement('meta');
+    meta.name = 'csrf-token';
+    meta.content = 'da-pagina';
+    document.head.append(meta);
+    const seen: Headers[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: RequestInit) => {
+        seen.push(init.headers as Headers);
+        return new Response(JSON.stringify({ url: '/a.png' }), { status: 200 });
+      }),
+    );
+    const file = new File(['x'], 'y.gif', { type: 'image/gif' });
+    const options = (url: string, extra: CreateEditorOptions = {}) => {
+      const area = document.createElement('textarea');
+      area.setAttribute('data-eds-editor', 'full');
+      area.setAttribute('data-eds-editor-upload-url', url);
+      area.setAttribute(
+        'data-eds-editor-upload-headers',
+        '{"X-CSRF-Token":"do-atributo","X-Area":"blog"}',
+      );
+      return withAttributes(area, extra).images!;
+    };
+    await uploadImage(file, options('/api'));
+    // Mesmo nome com outra caixa: um valor só.
+    expect(seen[0]!.get('x-csrf-token')).toBe('do-atributo');
+    expect(seen[0]!.get('x-area')).toBe('blog');
+    await uploadImage(file, { uploadUrl: '/api' });
+    expect(seen[1]!.get('x-csrf-token')).toBe('da-pagina');
+    await uploadImage(file, options('https://outro.exemplo.test/api'));
+    expect(seen[2]!.get('x-csrf-token')).toBeNull();
+    expect(seen[2]!.get('x-area')).toBeNull();
+    await uploadImage(file, options('/api', { images: { headers: { 'X-Area': 'do-codigo' } } }));
+    expect(seen[3]!.get('x-area')).toBe('do-codigo');
+    meta.remove();
   });
 
   it('variantUrl gera o srcset sozinho', async () => {
@@ -375,6 +583,24 @@ describe('código, colunas, caracteres e modelos', () => {
 describe('tabela avançada', () => {
   const table =
     '<table><tbody><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></tbody></table>';
+
+  it('alterna a coluna de cabeçalho com scope="row", sem mexer na linha de cabeçalho', () => {
+    const plain =
+      '<table><thead><tr><th scope="col">A</th><th scope="col">B</th></tr></thead><tbody><tr><td>c</td><td>d</td></tr></tbody></table>';
+    const editor = mount({}, plain);
+    // O cursor está na segunda coluna; a que alterna é sempre a primeira.
+    let at = 0;
+    editor.view.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === 'd') at = pos;
+    });
+    select(editor, at);
+    openMenu('Tabela');
+    fireEvent.click(item('Alternar coluna de cabeçalho'));
+    expect(editor.getHTML()).toContain(plain.replace('<td>c</td>', '<th scope="row">c</th>'));
+    openMenu('Tabela');
+    fireEvent.click(item('Alternar coluna de cabeçalho'));
+    expect(editor.getHTML()).toContain(plain);
+  });
 
   it('legenda e alinhamento da célula pelo menu Tabela', () => {
     const editor = mount({}, table);

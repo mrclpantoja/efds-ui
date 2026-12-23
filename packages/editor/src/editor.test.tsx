@@ -308,8 +308,9 @@ describe('tabela', () => {
     openMenu();
     expect(button('Tabela')).toHaveAttribute('aria-expanded', 'true');
     expect(item('Excluir tabela')).toHaveAttribute('aria-disabled', 'true');
-    fireEvent.click(item('Inserir tabela 3×3'));
+    fireEvent.click(item('Inserir tabela…'));
     expect(button('Tabela')).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.keyDown(screen.getByLabelText('Colunas'), { key: 'Enter' });
     const html = editor.getHTML();
     expect(html).toContain(
       '<thead><tr><th scope="col"></th><th scope="col"></th><th scope="col"></th></tr></thead>',
@@ -332,6 +333,32 @@ describe('tabela', () => {
     openMenu();
     fireEvent.click(item('Excluir tabela'));
     expect(editor.getHTML()).not.toContain('<table');
+  });
+
+  it('pergunta o tamanho, com 3 por 3 sugerido, e recusa número fora do limite', () => {
+    const { editor } = setup('<p>a</p>');
+    openMenu();
+    fireEvent.click(item('Inserir tabela…'));
+    const rows = screen.getByLabelText('Linhas');
+    const cols = screen.getByLabelText('Colunas');
+    expect(document.activeElement).toBe(rows);
+    expect(rows).toHaveValue(3);
+    expect(cols).toHaveValue(3);
+    for (const bad of ['0', '51', '2.5', '']) {
+      fireEvent.input(rows, { target: { value: bad } });
+      fireEvent.keyDown(rows, { key: 'Enter' });
+      expect(rows).toHaveAccessibleDescription(/Informe um número de 1 a 50/);
+      expect(editor.getHTML()).toBe('<p>a</p>');
+    }
+    fireEvent.input(rows, { target: { value: '2' } });
+    expect(rows).not.toHaveAttribute('aria-invalid');
+    fireEvent.input(cols, { target: { value: '5' } });
+    fireEvent.keyDown(cols, { key: 'Enter' });
+    expect(document.querySelector('dialog[open]')).toBeNull();
+    expect(count(editor.getHTML(), /<tr>/g)).toBe(2);
+    expect(count(editor.getHTML(), /<th /g)).toBe(5);
+    expect(count(editor.getHTML(), /<td>/g)).toBe(5);
+    expect(editor.content.contains(document.activeElement)).toBe(true);
   });
 
   it('Tab navega entre células e, fora da tabela, não é capturado', () => {
@@ -403,7 +430,7 @@ describe('barra por teclado (APG Toolbar)', () => {
     const table = button('Tabela');
     fireEvent.click(table);
     expect(table).toHaveAttribute('aria-expanded', 'true');
-    expect(document.activeElement).toHaveTextContent('Inserir tabela 3×3');
+    expect(document.activeElement).toHaveTextContent('Inserir tabela…');
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(table).toHaveAttribute('aria-expanded', 'false');
     expect(document.activeElement).toBe(table);
@@ -437,6 +464,32 @@ describe('link', () => {
     expect(address).toHaveAttribute('aria-invalid', 'true');
     expect(address).toHaveAccessibleDescription(/Endereço inválido/);
     expect(dialog()).toHaveAttribute('open');
+  });
+
+  it('"Abrir em nova aba" grava target e rel, volta marcado e pode ser desfeito', () => {
+    const { editor } = setup('<p>site</p>');
+    selectAll(editor);
+    fireEvent.click(button('Link'));
+    const check = screen.getByLabelText('Abrir em nova aba');
+    expect(check).not.toBeChecked();
+    fireEvent.input(screen.getByLabelText('Endereço'), { target: { value: '/ajuda' } });
+    fireEvent.click(check);
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
+    const html = '<p><a href="/ajuda" target="_blank" rel="noopener noreferrer">site</a></p>';
+    expect(editor.getHTML()).toBe(html);
+
+    // Trocar só o endereço mantém a opção.
+    cursorAt(editor, 3);
+    fireEvent.click(button('Link'));
+    expect(check).toBeChecked();
+    fireEvent.input(screen.getByLabelText('Endereço'), { target: { value: '/novo' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
+    expect(editor.getHTML()).toBe(html.replace('/ajuda', '/novo'));
+
+    fireEvent.click(button('Link'));
+    fireEvent.click(check);
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
+    expect(editor.getHTML()).toBe('<p><a href="/novo">site</a></p>');
   });
 
   it('sem seleção insere o texto informado; "Remover link" desfaz', () => {

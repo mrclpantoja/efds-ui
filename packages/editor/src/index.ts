@@ -12,7 +12,7 @@ export {
   type KnownEmbedProvider,
 } from './embed';
 export { sanitizeHtml, type SanitizeOptions } from './html';
-export type { EditorImageOptions, ImageUploadResult } from './images';
+export { ImageUploadError, type EditorImageOptions, type ImageUploadResult } from './images';
 export { docToMarkdown, markdownToHtml } from './markdown';
 export { configure, defaultMessages, resetMessages, type EditorTexts } from './messages';
 export { basicSchema, createFullSchema, schemaFor, type Align, type FontFamily } from './schema';

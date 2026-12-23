@@ -125,9 +125,11 @@ function elementsOf(preset: EditorPreset) {
       collect(seen, type.spec.toDOM!({ type, attrs: combo } as unknown as Mark, true));
     }
   }
-  // O arremate da gravação (html.ts): linha de cabeçalho em <thead>, com scope.
+  // O arremate da gravação (html.ts): linha de cabeçalho em <thead> e o scope dos <th>.
   const box = document.createElement('div');
-  box.innerHTML = sanitizeHtml('<table><tr><th>a</th></tr><tr><td>b</td></tr></table>');
+  box.innerHTML = sanitizeHtml(
+    '<table><tr><th>a</th><th>b</th></tr><tr><th>c</th><td>d</td></tr></table>',
+  );
   for (const el of Array.from(box.querySelectorAll('*'))) {
     add(
       seen,

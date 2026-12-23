@@ -144,6 +144,11 @@ export default function EditorPage() {
               effect: 'Nome do campo do arquivo no envio (padrão file).',
             },
             {
+              name: 'data-eds-editor-upload-headers',
+              effect:
+                'Só na edição full: cabeçalhos do envio, em JSON (ex.: {"X-CSRF-TOKEN":"…"}). Só vão para um endereço da mesma origem da página. O token de <meta name="csrf-token"> já vai sozinho, como X-CSRF-TOKEN.',
+            },
+            {
               name: 'data-eds-editor-max-width / -max-bytes',
               effect:
                 'Largura máxima em px (reduz no navegador, padrão 1920) e tamanho máximo em bytes (padrão 5 MB).',
@@ -376,6 +381,16 @@ export default function EditorPage() {
                 'Inserir > Início da numeração…, com o cursor na lista numerada; o diálogo sugere o número que continua a lista anterior. Digitar "3. " já começa no 3. Grava ol start.',
             },
             {
+              name: 'Tabela',
+              effect:
+                'Tabela > Inserir tabela… pergunta quantas linhas (até 50, com a de cabeçalho) e colunas (até 20). Os cabeçalhos são gravados com scope="col" e, no começo da linha, scope="row".',
+            },
+            {
+              name: 'Link',
+              effect:
+                'Botão da barra ou Ctrl+K. "Abrir em nova aba" grava target="_blank" com rel="noopener noreferrer"; use só quando sair da página atrapalha quem lê, e avise no texto do link.',
+            },
+            {
               name: 'Nota (só na Completa)',
               effect:
                 'Opção "Nota (letra menor)" do estilo do bloco, para fonte de tabela e observação. Grava p e small.',
@@ -424,6 +439,11 @@ export default function EditorPage() {
                 'Inserir > Imagem…: endereço (URL) ou arquivo, texto alternativo obrigatório (ou "decorativa"), legenda (figure e figcaption), srcset e sizes em Avançado. Com uploadUrl ou upload, o arquivo vai para o seu sistema e o endereço devolvido entra no texto; tipos JPEG, PNG, WebP e GIF (SVG nunca), 5 MB, reduzido no navegador acima de 1920 px. Cortar… usa o mesmo cortador da Imagem. Duplo clique, Enter ou o menu abrem as propriedades; colar ou soltar um arquivo também abre o diálogo.',
             },
             {
+              name: 'Envio recusado',
+              effect:
+                'O diálogo mostra o motivo que o servidor mandar em JSON: { "error": "O arquivo passa de 2 MB." }. Nas respostas 4xx valem também errors (Laravel), detail (ProblemDetails) e message. O texto entra puro, sem HTML, com até 200 caracteres; sem motivo, aparece a mensagem padrão. No envio próprio (upload), rejeite com new ImageUploadError("motivo").',
+            },
+            {
               name: 'Mídia incorporada',
               effect:
                 'Só com provedores liberados por você (YouTube e Vimeo prontos; ou { id, name, hosts }). O iframe sai com sandbox, loading="lazy", referrerpolicy e title obrigatório; o endereço do YouTube vira youtube-nocookie. No editor aparece só um espaço reservado (o iframe não carrega ao editar).',
@@ -431,7 +451,7 @@ export default function EditorPage() {
             {
               name: 'Tabela avançada',
               effect:
-                'Mesclar e dividir células (selecione várias com Shift ou arrastando), alternar linha de cabeçalho, alinhar a célula e Legenda da tabela (caption).',
+                'Mesclar e dividir células (selecione várias com Shift ou arrastando), alternar a linha e a coluna de cabeçalho, alinhar a célula e Legenda da tabela (caption).',
             },
             {
               name: 'Código-fonte e bloco de código',
@@ -512,11 +532,17 @@ export default function EditorPage() {
             (sobrescrito e subscrito). Shift+Enter quebra a linha.
           </li>
           <li>
+            <strong>Editor estreito (menos de 30rem):</strong> a barra mostra o essencial numa linha
+            e o botão "Mais opções" (<code>aria-expanded</code>) revela o resto logo abaixo.
+            Recolhidos, esses controles saem do caminho das setas e do Tab; os atalhos continuam
+            valendo.
+          </li>
+          <li>
             <strong>Menus da barra (Inserir, Tabela, Modelos):</strong> padrão APG Menu Button (
             <code>role="menu"</code>, setas, Home, End, digitação e Esc). <strong>Tabela:</strong> o
-            menu Tabela (insere 3×3 com linha de cabeçalho, linha e coluna acima, abaixo, à esquerda
-            e à direita, exclui). Dentro da tabela, Tab e Shift+Tab andam entre as células; na
-            última célula (ou fora da tabela) o Tab sai do editor.
+            menu Tabela (insere no tamanho que a pessoa escolher, com linha de cabeçalho, linha e
+            coluna acima, abaixo, à esquerda e à direita, exclui). Dentro da tabela, Tab e Shift+Tab
+            andam entre as células; na última célula (ou fora da tabela) o Tab sai do editor.
           </li>
           <li>
             <strong>Digitação rápida:</strong> <code>- </code> e <code>1. </code> criam listas (

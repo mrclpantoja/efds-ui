@@ -78,6 +78,42 @@
     gap: var(--eds-space-1);
   }
 
+  /* Compacta (o JS põe data-compact em editor estreito): uma linha com o essencial e, em
+     "Mais opções", os demais controles na linha de baixo. */
+  .eds-editor-toolbar[data-compact] {
+    gap: var(--eds-space-1);
+
+    & > .eds-editor-separator {
+      display: none;
+    }
+
+    & > .eds-editor-select {
+      flex: 1 1 var(--eds-space-9);
+      min-inline-size: 0;
+    }
+
+    /* Estreitam (até 24px, WCAG 2.5.8) para caber na linha; a altura segue a do alvo de toque. */
+    & > .eds-editor-button,
+    & > .eds-editor-group > .eds-editor-button {
+      min-inline-size: clamp(var(--eds-space-5), 10cqi, var(--_editor-button-size));
+      padding-inline: 0;
+    }
+
+    & > .eds-editor-group > .eds-editor-button[aria-haspopup]::after {
+      content: none;
+    }
+  }
+
+  .eds-editor-more {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--eds-space-1) var(--eds-space-2);
+    padding-block-start: var(--eds-space-1);
+    border-block-start: var(--eds-border-width) solid var(--eds-color-border-default);
+  }
+
   .eds-editor-separator {
     flex: none;
     align-self: center;
@@ -149,6 +185,12 @@
         var(--eds-color-text-primary) 8%
       );
       --_btn-fg: var(--eds-color-action-primary);
+    }
+
+    /* "Mais opções" aberto. */
+    &[aria-expanded='true']:not([aria-haspopup]) {
+      --_btn-bg: color-mix(in srgb, var(--eds-color-bg-subtle), var(--eds-color-text-primary) 8%);
+      --_btn-fg: var(--eds-color-text-primary);
     }
 
     &:disabled,

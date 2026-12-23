@@ -1,7 +1,15 @@
 import type { Node as PMNode } from 'prosemirror-model';
 import { EditorState, NodeSelection } from 'prosemirror-state';
 import { EditorView, type NodeView } from 'prosemirror-view';
-import { applyLink, findLink, findListStart, removeLink, setListStart } from './commands';
+import {
+  applyLink,
+  findLink,
+  findListStart,
+  insertTable,
+  inTable,
+  removeLink,
+  setListStart,
+} from './commands';
 import {
   findEmbed,
   findFigure,
@@ -30,6 +38,7 @@ import { prepareClipboardHtml } from './paste';
 import { createPlugins } from './plugins';
 import { schemaFor, type EditorPreset } from './schema';
 import { createAnnouncer } from './status';
+import { openTableDialog } from './table-dialog';
 import { openTextDialog } from './text-dialog';
 import { createToolbar, type EditorTemplate, type FullToolbar, type Toolbar } from './toolbar';
 
@@ -233,6 +242,7 @@ export function mountEditor(
     linkDialog.open({
       href: found?.href ?? '',
       text: found?.text ?? '',
+      newTab: found?.newTab ?? false,
       hasLink: found !== null,
       hasSelection: from !== to,
     });
@@ -344,7 +354,7 @@ export function mountEditor(
         const input = doc.createElement('input');
         input.type = 'file';
         input.accept = '.md,.markdown,text/markdown,text/plain';
-        input.className = 'eds-input';
+        input.className = 'eds-file';
         input.setAttribute('aria-label', messages.markdownOpen);
         input.addEventListener('change', () => {
           const file = input.files?.[0];
@@ -403,6 +413,14 @@ export function mountEditor(
           },
         },
       ],
+    });
+  };
+
+  const openTable = () => {
+    if (!editable() || inTable(view.state)) return;
+    openTableDialog({ host: root, messages, onClose: refocus }, (rows, cols) => {
+      insertTable(rows, cols)(view.state, view.dispatch);
+      say(messages.tableInserted);
     });
   };
 
@@ -468,7 +486,7 @@ export function mountEditor(
     }
     toolbar?.update(view.state);
     say(on ? messages.fullscreenOn : messages.fullscreenOff);
-    if (!on) root.querySelector<HTMLElement>('[data-part="fullscreen"]')?.focus();
+    if (!on) toolbar?.focusFullscreen();
   };
 
   const fullActions: FullToolbar | undefined = isFull
@@ -570,11 +588,12 @@ export function mountEditor(
     announce: announcer.say,
     openLinkDialog: openLink,
     openListStart,
+    openTable,
     full: fullActions,
   });
   linkDialog = createLinkDialog(root, messages, {
-    onApply(href, text) {
-      applyLink(href, text)(view.state, view.dispatch);
+    onApply(href, text, newTab) {
+      applyLink(href, text, newTab)(view.state, view.dispatch);
       announcer.say(messages.linkApplied);
       view.focus();
     },
@@ -639,6 +658,7 @@ export function mountEditor(
   else host.append(root);
   syncShell();
   toolbar.update(view.state);
+  toolbar.measure();
 
   const replaceState = (next: PMNode) => {
     const fresh = EditorState.create({ schema, doc: next, plugins });

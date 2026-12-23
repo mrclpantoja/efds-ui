@@ -2,14 +2,14 @@
  * Endereços públicos da versão publicada (npm + jsDelivr), fonte única das páginas de instalação.
  * Ao publicar uma versão nova: trocar VERSION e recalcular os hashes SRI (sha384 do arquivo do CDN).
  */
-export const VERSION = '1.6.0';
+export const VERSION = '1.7.0';
 
 const base = (pkg: string) => `https://cdn.jsdelivr.net/npm/@efds-ui/${pkg}@${VERSION}/dist`;
 
 export const cdn = {
   coreCss: {
     url: `${base('core')}/index.css`,
-    sri: 'sha384-Z8HGcWU5lNT02MQQisQ9O4Zjqalurufy+WyFnHwEoyOgdXJFYuzhQ0XeXyz79ZTW',
+    sri: 'sha384-MsAO+d0kZBNJa/HD5JZ4zTFAMfPf/T2IqP5nb8j2OsB2bBSlL6DtOzZXyWzDap/O',
   },
   themesCss: {
     url: `${base('themes')}/index.css`,
@@ -17,23 +17,28 @@ export const cdn = {
   },
   behavior: {
     url: `${base('behavior')}/eds-behavior.js`,
-    sri: 'sha384-VIn7A/Gmt+ksAhUJy5V2R1mneH7W795iAqT5Hr32VubUmBHSaHsOSRuJBWFt3O2W',
+    sri: 'sha384-54R0cAnZ3PaNFB3X1wkm5SD9Y3o3HdjlEO0zv4IBt2JEyDZCkUim8r6x/DpIUfkD',
   },
   behaviorCore: {
     url: `${base('behavior')}/eds-behavior-core.js`,
-    sri: 'sha384-6DRV9R8C9NnqM3CkJMzX9WhAOr5eRdaz8061igXHnqcUXTaOF3wBmsJZq6l/Icvi',
+    sri: 'sha384-Ca6WrpvkiqyPCgyfRW8Msgg8m6nN0L3cArXAf9o2XS4CmyAlCmNmiwu5PUFbYn2A',
   },
   editor: {
     url: `${base('editor')}/eds-editor.js`,
-    sri: 'sha384-JK8sUIoWOTNB2C0W+dONZYUFLdJ4uMK6eUeqV+kbW1mCAHmswpQEziY4iRBNfPsV',
+    sri: 'sha384-QV23XBt4D6g8chjUhs6bw9T1mL6BPBzGlUK8TopAIeitr7tBox8WFlRlTaSC/ySp',
   },
   charts: {
     url: `${base('charts')}/eds-charts.js`,
-    sri: 'sha384-+Njn91IHjJ3AYRhs33fuXJdR2KABhI8EBouCUmaxIORe+k4AV+i2VGVISoDHxIOr',
+    sri: 'sha384-sfOxJQU2uNfcfUFwBX5Od1J0WHT6qV/onUHNHXs+2ZttB1ETsZRDnPzGbN/lwXE0',
+  },
+  /** Desenho do mapa do Brasil (gráfico `map`); usar junto com `charts`. */
+  chartsMapBr: {
+    url: `${base('charts')}/eds-charts-map-br.js`,
+    sri: 'sha384-x3W+axS1sfb8M1Z8v3SoE9t2vyZv/aPfTf3ekK4ehDxOAT+mz69rykJ56YSCmoJL',
   },
   datagrid: {
     url: `${base('datagrid')}/eds-datagrid.js`,
-    sri: 'sha384-ekDPRE5l9asEEJG2UJNG6BfbVbnBLfNIfgg8LmlhwtMS689sixKOfgMgXkeRomZ3',
+    sri: 'sha384-RtYNSl6mXgUHWApegUWllZ9rmH4Zcdp4Gw8plg8ak/YaQ+jbuxOzmhmNxVPVKEWs',
   },
 } as const;
 

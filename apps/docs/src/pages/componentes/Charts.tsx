@@ -75,9 +75,9 @@ chart.destroy(); // devolve o conteúdo original (a tabela, se havia)
 
 // Com o script do CDN: EDS.chart(el) liga (ou devolve) o gráfico a partir dos atributos data-eds-chart*.`;
 
-const mapScript = `<!-- Os dois arquivos vêm do pacote @efds-ui/charts (pasta dist); a ordem não importa. -->
-<script src="/efds/eds-charts.js" defer></script>
-<script src="/efds/eds-charts-map-br.js" defer></script>`;
+const mapScript = `<!-- A ordem dos dois arquivos não importa. -->
+${scriptTag(assets.charts)}
+${scriptTag(assets.chartsMapBr)}`;
 
 const mapJs = `import { createChart } from '@efds-ui/charts';
 import { brazilMap } from '@efds-ui/charts/maps/br';

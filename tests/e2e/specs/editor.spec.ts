@@ -417,12 +417,11 @@ for (const camada of camadas) {
       const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
       // Espera as transições (cor do botão, entrada do diálogo) terminarem: no meio delas o axe lê
       // uma cor intermediária e acusa contraste que não existe no estado final.
-      const auditar = async () => {
+      const auditar = async (alvo = '.docs-preview') => {
         await page.waitForFunction(() =>
           document.getAnimations().every((a) => a.playState !== 'running'),
         );
-        return (await new AxeBuilder({ page }).include('.docs-preview').withTags(tags).analyze())
-          .violations;
+        return (await new AxeBuilder({ page }).include(alvo).withTags(tags).analyze()).violations;
       };
 
       await bloco.getByRole('button', { name: 'Buscar e substituir', exact: true }).click();
@@ -438,18 +437,14 @@ for (const camada of camadas) {
         await item(bloco, nome!).click();
         const dialogo = page.locator('dialog[open]');
         await expect(dialogo).toBeVisible();
-        const achados = (
-          await new AxeBuilder({ page }).include('dialog[open]').withTags(tags).analyze()
-        ).violations;
+        const achados = await auditar('dialog[open]');
         expect(achados.map((v) => v.id)).toEqual([]);
         await page.keyboard.press('Escape');
         await expect(dialogo).toBeHidden();
       }
       await bloco.getByRole('button', { name: 'Código-fonte', exact: true }).click();
-      expect(
-        (await new AxeBuilder({ page }).include('dialog[open]').withTags(tags).analyze())
-          .violations,
-      ).toEqual([]);
+      await expect(page.locator('dialog[open]')).toBeVisible();
+      expect(await auditar('dialog[open]')).toEqual([]);
     });
 
     test('modelos (só no exemplo em React): o menu Modelos insere o trecho', async ({ page }) => {

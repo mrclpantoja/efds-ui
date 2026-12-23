@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `@efds-ui/core`, `@efds-ui/themes`, `@efds-ui/react`, `@efds-ui/icons`, `@efds-ui/behavior`, `@efds-ui/editor`, `@efds-ui/charts`, `@efds-ui/datagrid` e `@efds-ui/vue`.
 
+## Não publicado
+
+### Templates
+
+- **Observatório regional**, o 4º template gratuito (MIT), em HTML e React: mapa do Brasil por indicador e ano, perfil do estado, comparação de até 4 estados, tabela por região com download e metodologia. Todos os números são fictícios.
+- Os templates HTML passam a receber também o desenho do mapa (`vendor/efds-ui/charts/eds-charts-map-br.js`).
+- Corrigido: o pacote de download falhava nos templates que usam gráficos ou DataGrid.
+
 ## 1.7.0 (23/12/2026)
 
 Versão menor, sem quebra de API. Quem filtra no servidor o HTML do editor precisa liberar as marcações novas (veja as entradas do editor).

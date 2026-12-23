@@ -1,7 +1,7 @@
 /**
  * Copia os arquivos de `dist/` para `templates/<t>/html/vendor/efds-ui/` (fora do Git).
  *
- *   node scripts/templates/vendor.ts [--template painel|cadastro|portal]
+ *   node scripts/templates/vendor.ts [--template painel|cadastro|portal|observatorio]
  *   node scripts/templates/vendor.ts --source <pasta do template premium>   (inclui a verificação de licença)
  *
  * Rode depois de `pnpm build`.

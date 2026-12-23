@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="blue" data-mode="light" data-density="comfortable" data-shape="soft">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Panorama dos estados · Observatório regional</title>
+    <link rel="stylesheet" href="vendor/efds-ui/core/index.css" />
+    <link rel="stylesheet" href="vendor/efds-ui/themes/index.css" />
+    <link rel="stylesheet" href="assets/observatorio.css" />
+    <script src="assets/tema.js"></script>
+    <!-- dados.js e app.js antes do behavior: montam o que ele vai ligar (ver assets/app.js). -->
+    <script src="assets/dados.js" defer></script>
+    <script src="assets/app.js" defer></script>
+    <script src="vendor/efds-ui/behavior/eds-behavior.js" defer></script>
+    <script src="vendor/efds-ui/charts/eds-charts.js" defer></script>
+    <script src="vendor/efds-ui/charts/eds-charts-map-br.js" defer></script>
+  </head>
+  <body data-ob-tela="panorama">
+    <!-- Ícones da página: cada <use> aponta para o id de um destes desenhos. -->
+    <svg hidden>
+      <symbol id="i-mapa" viewBox="0 0 24 24">
+        <path d="M9 4L3 6.5v14L9 18l6 2.5 6-2.5V4l-6 2.5zM9 4v14M15 6.5v14" />
+      </symbol>
+      <symbol id="i-estado" viewBox="0 0 24 24">
+        <path
+          d="M12 21.5s-7-6.5-7-11.5a7 7 0 0114 0c0 5-7 11.5-7 11.5zM12 7.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"
+        />
+      </symbol>
+      <symbol id="i-comparar" viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-5 3 3 5-7" /></symbol>
+      <symbol id="i-tabela" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 10h16M10 5v14" /></symbol>
+      <symbol id="i-sobre" viewBox="0 0 24 24">
+        <path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5.5M12 7.5v.01" />
+      </symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></symbol>
+      <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></symbol>
+      <symbol id="i-marca" viewBox="0 0 24 24">
+        <path
+          d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 2.5 4 5.5 4 9s-1 6.5-4 9M12 3c-3 2.5-4 5.5-4 9s1 6.5 4 9"
+        />
+      </symbol>
+      <symbol id="i-lua" viewBox="0 0 24 24">
+        <path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z" />
+      </symbol>
+      <symbol id="i-recolher" viewBox="0 0 24 24">
+        <path
+          d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M16 10l-2 2 2 2"
+        />
+      </symbol>
+    </svg>
+    <div class="eds-app">
+      <a class="eds-skip-link" href="#conteudo">Pular para o conteúdo</a>
+      <div class="eds-banner eds-banner-warning" role="region" aria-label="Aviso sobre os dados">
+        <p class="eds-banner-text">
+          <strong>Demonstração:</strong> todos os números são fictícios e não representam a situação
+          real dos estados.
+        </p>
+      </div>
+      <nav class="eds-sidebar" id="nav" popover aria-label="Principal">
+        <div class="eds-sidebar-header">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <use href="#i-marca" /></svg
+          ><span class="eds-sidebar-label">Observatório</span>
+          <button
+            type="button"
+            class="eds-sidebar-close eds-button eds-button-ghost eds-button-icon"
+            popovertarget="nav"
+            popovertargetaction="hide"
+            aria-label="Fechar menu"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <use href="#i-fechar" />
+            </svg>
+          </button>
+        </div>
+        <div class="eds-sidebar-section">
+          <p class="eds-sidebar-section-title">Indicadores</p>
+          <a class="eds-sidebar-item" href="index.html" aria-current="page"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <use href="#i-mapa" /></svg
+            ><span class="eds-sidebar-label">Panorama</span></a
+          >
+          <a class="eds-sidebar-item" href="estado.html"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <use href="#i-estado" /></svg
+            ><span class="eds-sidebar-label">Perfil do estado</span></a
+          >
+          <a class="eds-sidebar-item" href="comparar.html"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <use href="#i-comparar" /></svg
+            ><span class="eds-sidebar-label">Comparar estados</span></a
+          >
+          <a class="eds-sidebar-item" href="dados.html"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <use href="#i-tabela" /></svg
+            ><span class="eds-sidebar-label">Tabela de dados</span></a
+          >
+          <a class="eds-sidebar-item" href="metodologia.html"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <use href="#i-sobre" /></svg
+            ><span class="eds-sidebar-label">Metodologia</span></a
+          >
+        </div>
+        <div class="eds-sidebar-footer">
+          <button
+            type="button"
+            class="eds-sidebar-item"
+            aria-expanded="true"
+            aria-controls="nav"
+            data-eds-sidebar-collapse
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <use href="#i-recolher" /></svg
+            ><span class="eds-sidebar-label">Menu lateral</span>
+          </button>
+        </div>
+      </nav>
+      <header class="eds-app-header eds-navbar">
+        <button
+          type="button"
+          class="eds-button eds-button-ghost eds-button-icon eds-app-nav-toggle"
+          popovertarget="nav"
+          aria-label="Abrir navegação"
+          aria-expanded="false"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <use href="#i-menu" />
+          </svg>
+        </button>
+        <div class="eds-navbar-actions">
+          <button
+            type="button"
+            class="eds-button eds-button-ghost"
+            id="ob-modo"
+            aria-pressed="false"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <use href="#i-lua" /></svg
+            ><span class="ob-wide-only">Modo escuro</span>
+          </button>
+        </div>
+      </header>
+      <main class="eds-app-main ob-main" id="conteudo" tabindex="-1">
+        <div class="eds-container">
+          <div class="eds-page">
+            <header class="eds-page-header">
+              <div class="eds-page-heading">
+                <h1 class="eds-page-title" id="ob-titulo">Panorama dos estados</h1>
+                <p class="eds-page-description" id="ob-descricao">
+                  Compare os 26 estados e o Distrito Federal, de 2020 a 2026.
+                </p>
+              </div>
+              <div class="eds-page-actions">
+                <a class="eds-button eds-button-secondary" href="dados.html"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#i-tabela" />
+                  </svg>
+                  Ver os dados</a
+                >
+              </div>
+            </header>
+            <noscript
+              ><div class="eds-alert eds-alert-warning">
+                <div class="eds-alert-content">
+                  <p>Os indicadores e gráficos desta página precisam de JavaScript.</p>
+                </div>
+              </div></noscript
+            >
+
+            <form class="eds-filter-bar" id="ob-filtros" aria-label="Escolher o que o mapa mostra">
+              <div class="eds-filter-bar-fields">
+                <div class="eds-field">
+                  <label class="eds-label" for="ob-indicador">Indicador</label
+                  ><select
+                    class="eds-select"
+                    id="ob-indicador"
+                    name="indicador"
+                    aria-describedby="ob-sobre"
+                  ></select>
+                </div>
+                <div class="eds-field">
+                  <label class="eds-label" for="ob-ano">Ano</label
+                  ><select class="eds-select" id="ob-ano" name="ano"></select>
+                </div>
+                <fieldset class="eds-segmented">
+                  <legend>Cores do mapa</legend>
+                  <label
+                    ><input type="radio" name="cores" value="faixas" checked />Faixas iguais</label
+                  ><label><input type="radio" name="cores" value="grupos" />Grupos iguais</label>
+                </fieldset>
+              </div>
+            </form>
+            <p class="ob-muted ob-texto" id="ob-sobre"></p>
+            <section class="eds-stack eds-gap-3" aria-labelledby="ob-indicadores-t">
+              <h2 id="ob-indicadores-t" class="eds-visually-hidden">Resumo do indicador</h2>
+              <div class="eds-stat-grid" id="ob-indicadores"></div>
+            </section>
+            <div class="eds-grid">
+              <article class="eds-card eds-col-span-md-8" role="region" aria-labelledby="ob-mapa-t">
+                <header class="eds-card-header">
+                  <h2 class="eds-card-title" id="ob-mapa-t">Mapa</h2>
+                </header>
+                <div class="eds-card-body"><figure class="ob-grafico" id="ob-mapa"></figure></div>
+              </article>
+              <article
+                class="eds-card eds-col-span-md-4 ob-self-start"
+                role="region"
+                aria-labelledby="ob-destaque-t"
+              >
+                <header class="eds-card-header">
+                  <h2 class="eds-card-title" id="ob-destaque-t">Estado em destaque</h2>
+                </header>
+                <div class="eds-card-body eds-stack eds-gap-4">
+                  <div class="eds-field">
+                    <label class="eds-label" for="ob-estado">Estado em destaque</label
+                    ><select
+                      class="eds-select"
+                      id="ob-estado"
+                      aria-describedby="ob-estado-ajuda"
+                    ></select>
+                    <p class="eds-helper" id="ob-estado-ajuda">Ou escolha no mapa ou na lista.</p>
+                  </div>
+                  <dl class="eds-description-list">
+                    <div>
+                      <dt>Localização</dt>
+                      <dd id="ob-destaque-regiao"></dd>
+                    </div>
+                    <div>
+                      <dt id="ob-destaque-rotulo">Valor</dt>
+                      <dd id="ob-destaque-valor"></dd>
+                    </div>
+                    <div>
+                      <dt>Posição</dt>
+                      <dd id="ob-destaque-posicao"></dd>
+                    </div>
+                    <div>
+                      <dt>Em um ano</dt>
+                      <dd id="ob-destaque-variacao"></dd>
+                    </div>
+                    <div>
+                      <dt>Média da região</dt>
+                      <dd id="ob-destaque-media-regiao"></dd>
+                    </div>
+                    <div>
+                      <dt>Média do Brasil</dt>
+                      <dd id="ob-destaque-brasil"></dd>
+                    </div>
+                  </dl>
+                  <p class="eds-visually-hidden" role="status" id="ob-status"></p>
+                </div>
+                <footer class="eds-card-footer">
+                  <a
+                    class="eds-button eds-button-primary"
+                    id="ob-destaque-perfil"
+                    href="estado.html"
+                    >Ver perfil completo</a
+                  >
+                </footer>
+              </article>
+              <article
+                class="eds-card eds-col-span-md-6"
+                role="region"
+                aria-labelledby="ob-regioes-t"
+              >
+                <header class="eds-card-header">
+                  <h2 class="eds-card-title" id="ob-regioes-t">Por região</h2>
+                </header>
+                <div class="eds-card-body">
+                  <figure class="ob-grafico" id="ob-regioes"></figure>
+                </div>
+              </article>
+              <article
+                class="eds-card eds-col-span-md-6"
+                role="region"
+                aria-labelledby="ob-evolucao-t"
+              >
+                <header class="eds-card-header">
+                  <h2 class="eds-card-title" id="ob-evolucao-t">Evolução</h2>
+                </header>
+                <div class="eds-card-body">
+                  <figure class="ob-grafico" id="ob-evolucao"></figure>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <template id="ob-stat"
+      ><div class="eds-card eds-stat">
+        <p class="eds-stat-label"></p>
+        <p class="eds-stat-value"></p>
+        <p class="eds-stat-delta" data-trend="flat">
+          <svg viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+            <path d="M8 13V3M3.5 7.5L8 3l4.5 4.5" />
+          </svg>
+          <span class="eds-visually-hidden" data-ob="prefixo"></span> <span data-ob="delta"></span>
+          <span class="eds-stat-meta"></span>
+        </p>
+        <figure class="eds-stat-chart"></figure></div
+    ></template>
+  </body>
+</html>

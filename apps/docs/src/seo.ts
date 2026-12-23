@@ -84,7 +84,7 @@ const descriptions: Record<string, string> = {
   '/fundamentos/icones':
     'Ícones SVG próprios do efDS.ui para React e HTML: catálogo com busca e cópia do código.',
   '/templates':
-    'Templates HTML e React prontos para sistemas: painel administrativo, cadastro (CRUD) e portal de serviços gratuitos, com demonstração.',
+    'Templates HTML e React prontos para sistemas: painel administrativo, cadastro (CRUD), portal de serviços e observatório regional com mapa do Brasil, gratuitos, com demonstração.',
   '/templates/licenca':
     'Licença dos templates do efDS.ui: uso gratuito, chave de ativação e termos.',
 };

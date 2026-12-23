@@ -8,6 +8,9 @@ export const PUBLISHED = [
   '@efds-ui/react',
   '@efds-ui/behavior',
   '@efds-ui/editor',
+  '@efds-ui/charts',
+  '@efds-ui/datagrid',
+  '@efds-ui/vue',
 ];
 
 export const LICENSE_PACKAGE = '@efds-ui/template-license';

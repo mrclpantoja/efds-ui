@@ -62,6 +62,19 @@ const templates: readonly TemplateInfo[] = [
       'Transparência com gráficos acessíveis e página de acessibilidade',
     ],
   },
+  {
+    id: 'observatorio',
+    name: 'Observatório regional',
+    summary:
+      'Estatísticas dos estados com mapa do Brasil, perfil de cada estado, comparação e dados abertos.',
+    screens: [
+      'Panorama com mapa por indicador e ano, estado em destaque e médias por região',
+      'Perfil do estado com indicadores, evolução, radar e posição no país',
+      'Comparação de até 4 estados',
+      'Tabela por região com busca, ordenação e download em CSV, Excel e PDF',
+      'Metodologia com a definição dos indicadores e como ler o mapa',
+    ],
+  },
 ];
 
 export default function Templates() {
@@ -78,7 +91,7 @@ export default function Templates() {
       <Section title="Templates gratuitos">
         <Grid gap={4}>
           {templates.map((t) => (
-            <GridItem key={t.id} span={12} spanMd={6} spanLg={4}>
+            <GridItem key={t.id} span={12} spanMd={6}>
               <Card>
                 <Image
                   src={`img/templates/${t.id}.png`}

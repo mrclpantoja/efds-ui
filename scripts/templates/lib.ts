@@ -13,7 +13,7 @@ import { publicKeyOf, signLicense } from '../../templates/license/src/sign.ts';
 
 export const root = join(import.meta.dirname, '..', '..');
 export const templatesDir = join(root, 'templates');
-export const TEMPLATES = ['painel', 'cadastro', 'portal'] as const;
+export const TEMPLATES = ['painel', 'cadastro', 'portal', 'observatorio'] as const;
 
 /** Caminho do arquivo da chave privada: `EFDS_LICENSE_PRIVATE_KEY` ou `~/.efds-license/private.key`. */
 export function privateKeyPath(): string {
@@ -90,6 +90,10 @@ export const VENDOR_FILES: { from: string[]; to: string[] }[] = [
     to: ['behavior', 'eds-behavior.js'],
   },
   { from: ['packages', 'charts', 'dist', 'eds-charts.js'], to: ['charts', 'eds-charts.js'] },
+  {
+    from: ['packages', 'charts', 'dist', 'eds-charts-map-br.js'],
+    to: ['charts', 'eds-charts-map-br.js'],
+  },
   {
     from: ['packages', 'datagrid', 'dist', 'eds-datagrid.js'],
     to: ['datagrid', 'eds-datagrid.js'],

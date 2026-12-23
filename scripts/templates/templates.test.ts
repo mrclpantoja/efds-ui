@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -8,10 +16,17 @@ import {
   issueLicense,
   LICENSE_VENDOR_FILE,
   licenseJsFile,
+  root,
   vendorTemplate,
   VENDOR_FILES,
 } from './lib.ts';
-import { inlineTsconfig, parseCatalog, transformPackageJson } from './pack-lib.ts';
+import {
+  inlineTsconfig,
+  parseCatalog,
+  PUBLISHED,
+  transformPackageJson,
+  type PackageJson,
+} from './pack-lib.ts';
 
 describe('emissão', () => {
   const pair = generateKeyPair();
@@ -50,7 +65,7 @@ describe('vendor', () => {
     }
   };
 
-  it('gratuito: copia core, themes, behavior, charts e datagrid, sem a verificação de licença', () => {
+  it('gratuito: copia core, themes, behavior, charts, mapa e datagrid, sem a verificação de licença', () => {
     const base = mkdtempSync(join(tmpdir(), 'efds-vendor-'));
     try {
       expect(() => vendorTemplate('painel', base)).toThrow(/pnpm build/);
@@ -150,5 +165,29 @@ describe('pack-lib', () => {
       compilerOptions: { strict: true, jsx: 'react-jsx', noEmit: true },
       include: ['src'],
     });
+  });
+});
+
+describe('observatório', () => {
+  it('as versões HTML e React têm os mesmos dados', () => {
+    const js = readFileSync(join(root, 'templates/observatorio/html/assets/dados.js'), 'utf8');
+    const contexto: { OBSERVATORIO?: unknown } = {};
+    new Function('window', js)(contexto);
+    const json: unknown = JSON.parse(
+      readFileSync(join(root, 'templates/observatorio/react/src/dados.json'), 'utf8'),
+    );
+    expect(contexto.OBSERVATORIO).toEqual(json);
+  });
+});
+
+describe('pacotes publicados', () => {
+  it('a lista do empacotador acompanha a pasta packages/', () => {
+    const publicaveis = readdirSync(join(root, 'packages'))
+      .map((pasta) => join(root, 'packages', pasta, 'package.json'))
+      .filter((arquivo) => existsSync(arquivo))
+      .map((arquivo) => JSON.parse(readFileSync(arquivo, 'utf8')) as PackageJson)
+      .filter((pkg) => pkg.private !== true)
+      .map((pkg) => pkg.name);
+    expect([...PUBLISHED].sort()).toEqual(publicaveis.sort());
   });
 });

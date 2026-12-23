@@ -22,8 +22,8 @@ export default function Licenca() {
   return (
     <>
       <p className="eds-text-body-lg">
-        Os <strong>templates gratuitos</strong> (Painel administrativo, Cadastro e Portal de
-        serviços) são livres, sob a licença MIT: o download é aberto e eles funcionam{' '}
+        Os <strong>templates gratuitos</strong> (Painel administrativo, Cadastro, Portal de serviços
+        e Observatório regional) são livres, sob a licença MIT: o download é aberto e eles funcionam{' '}
         <strong>sem chave de licença</strong>. Esta página trata dos{' '}
         <strong>templates premium</strong>, que ainda não foram publicados.
       </p>

@@ -29,7 +29,7 @@ function demos(): Plugin {
     configureServer(server) {
       server.middlewares.use('/demos', (req, res, next) => {
         const url = decodeURIComponent((req.url ?? '/').split('?')[0] ?? '/');
-        const match = /^\/(painel|cadastro|portal)\/(html|react)(\/.*)?$/.exec(url);
+        const match = /^\/(painel|cadastro|portal|observatorio)\/(html|react)(\/.*)?$/.exec(url);
         if (!match) return next();
         const [, template = '', kind = '', rest = '/'] = match;
         const base = join(templatesDir, template, kind === 'html' ? 'html' : 'react/dist');

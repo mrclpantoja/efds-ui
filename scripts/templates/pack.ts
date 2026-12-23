@@ -1,7 +1,7 @@
 /**
  * Monta a pasta de download de um template (html/ + react/), com README e LICENSE, e o .zip.
  *
- * Gratuitos (painel, cadastro, portal): MIT, sem licença nem chave.
+ * Gratuitos (painel, cadastro, portal, observatorio): MIT, sem licença nem chave.
  *   node scripts/templates/pack.ts --template painel --out <pasta>
  *
  * Premium (repositório à parte, `--source`): exige a licença emitida (`issue.ts`).

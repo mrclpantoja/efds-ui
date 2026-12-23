@@ -2,7 +2,7 @@
 
 Telas completas montadas só com o efDS.ui, entregues em **HTML puro** (com `@efds-ui/behavior`, para PHP, Java, .NET) e em **React** (Vite + `@efds-ui/react`), com as mesmas telas e os mesmos dados fictícios.
 
-- **Gratuitos (MIT, neste repositório, em `templates/`)**: Painel administrativo, Cadastro (CRUD) e Portal de serviços. **Sem trava de licença**: funcionam abertos direto do disco ou de um servidor, sem chave e sem cadastro. O download é livre; um cadastro futuro (backend do usuário) pode existir, mas o template nunca depende dele.
+- **Gratuitos (MIT, neste repositório, em `templates/`)**: Painel administrativo, Cadastro (CRUD), Portal de serviços e Observatório regional. **Sem trava de licença**: funcionam abertos direto do disco ou de um servidor, sem chave e sem cadastro. O download é livre; um cadastro futuro (backend do usuário) pode existir, mas o template nunca depende dele.
 - **Premium (repositório privado à parte)**: ERP financeiro, CRM de vendas, Helpdesk, RH, Protocolo, Ouvidoria e e-SIC, Contratos e licitações, Estoque e patrimônio, Agenda e atendimento, Gestão escolar. Licenças "um site" e "vários sites", com **trava de licença** (descrita abaixo). Ainda não publicados.
 
 ## Estrutura
@@ -17,6 +17,7 @@ templates/
   painel/   html/ react/
   cadastro/ html/ react/
   portal/   html/ react/
+  observatorio/ html/ react/   dados em html/assets/dados.js e react/src/dados.json (mesmo conteúdo)
 scripts/templates/      keygen e issue (licença, só premium), vendor, pack (monta o .zip), site
 ```
 

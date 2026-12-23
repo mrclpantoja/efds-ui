@@ -2,7 +2,7 @@
 
 Componentes React do efDS.ui, em TypeScript. São wrappers finos: montam as classes `.eds-*` do `@efds-ui/core` e os atributos HTML/ARIA. Não têm identidade visual própria nem CSS, então o resultado é idêntico ao do HTML puro.
 
-> **Versão 1.6.0.** Licença MIT. Documentação: https://efds-ui.com.br
+> **Versão 1.7.0.** Licença MIT. Documentação: https://efds-ui.com.br
 
 ## Primeiro botão
 

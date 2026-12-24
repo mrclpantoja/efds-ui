@@ -59,6 +59,7 @@ export interface FilesTexts {
   filesEmptyTrash: string;
   // Lote
   filesBulkLabel: string;
+  filesBulkCountNone: string;
   filesBulkCountOne: string;
   filesBulkCountMany: string;
   filesBulkClear: string;
@@ -228,6 +229,7 @@ export const defaultFilesTexts: FilesTexts = {
   filesDeleteForever: 'Excluir definitivamente',
   filesEmptyTrash: 'Esvaziar lixeira',
   filesBulkLabel: 'Ações da seleção',
+  filesBulkCountNone: 'Nenhum selecionado',
   filesBulkCountOne: '1 selecionado',
   filesBulkCountMany: '{count} selecionados',
   filesBulkClear: 'Limpar seleção',

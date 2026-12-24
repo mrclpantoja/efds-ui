@@ -132,6 +132,8 @@ export const treeBehavior: Behavior = {
 
     // ---- estrutura e atributos --------------------------------------------------------------
 
+    /** Nós cujo `aria-label` é nosso (o do autor não é tocado). */
+    const named = new Set<HTMLElement>();
     const ensureActions = (li: HTMLElement) => {
       const row = rowOf(li);
       if (!row || !editable()) return;
@@ -149,7 +151,13 @@ export const treeBehavior: Behavior = {
         row.append(box);
       }
       const button = box.querySelector<HTMLElement>('.eds-tree-action');
-      button?.setAttribute('aria-label', format(getMessages().treeActions, { label: labelOf(li) }));
+      const label = labelOf(li);
+      button?.setAttribute('aria-label', format(getMessages().treeActions, { label }));
+      // O nome do nó vem do conteúdo: sem isto, "Ações de …" do botão entraria nele.
+      if (label !== '' && (named.has(li) || !li.hasAttribute('aria-label'))) {
+        named.add(li);
+        li.setAttribute('aria-label', label);
+      }
     };
 
     const numberList = (list: Element, level: number) => {
@@ -1167,6 +1175,8 @@ export const treeBehavior: Behavior = {
       stopPlacing();
       if (menu) hidePopover(menu);
       for (const node of createdNodes) node.remove();
+      for (const li of named) li.removeAttribute('aria-label');
+      named.clear();
       for (const button of Array.from(tree.querySelectorAll('.eds-tree-action[popovertarget]'))) {
         button.removeAttribute('popovertarget');
       }

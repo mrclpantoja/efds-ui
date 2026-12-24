@@ -22,6 +22,8 @@ const qa = (sel: string, scope: ParentNode = root()) =>
   Array.from(scope.querySelectorAll<HTMLElement>(sel));
 const rowNames = () => qa('tbody tr .eds-files-label').map((e) => e.textContent);
 const status = () => q('[role="status"]:not(.eds-files-pick-status)')!.textContent;
+/** Mensagem do último aviso (toast): é ele que fala, a região de status não repete. */
+const toasted = () => (mocks.toast.mock.calls.at(-1)?.[0] as { message: string }).message;
 const rowOf = (name: string) =>
   qa('tbody tr').find((tr) => tr.querySelector('.eds-files-label')?.textContent === name)!;
 const dialog = () => document.querySelector<HTMLDialogElement>('dialog[open]');
@@ -158,8 +160,37 @@ describe('gerenciador de arquivos (HTML)', () => {
     q('.eds-files-link')!.focus();
     await user.keyboard('{Control>}a{/Control}');
     expect(filesHandle(root())!.selection).toHaveLength(6);
+    expect(status()).toBe('6 selecionados');
     await user.keyboard('{Escape}');
     expect(filesHandle(root())!.selection).toHaveLength(0);
+    expect(status()).toBe('Nenhum selecionado');
+  });
+
+  it('depois de excluir, o foco vai para o item que ficou no lugar; no último, para o anterior', async () => {
+    const user = userEvent.setup();
+    await mount();
+    const names = rowNames();
+    q('a', rowOf(names[1]!))!.focus();
+    await user.keyboard('{Delete}');
+    await vi.waitFor(() => expect(rowNames()).not.toContain(names[1]));
+    await vi.waitFor(() => expect(document.activeElement).toBe(q('a', rowOf(names[2]!))));
+    expect(status()).not.toContain('Movido para a lixeira');
+    q('a', rowOf(names.at(-1)!))!.focus();
+    await user.keyboard('{Delete}');
+    await vi.waitFor(() => expect(rowNames()).not.toContain(names.at(-1)));
+    await vi.waitFor(() => expect(document.activeElement).toBe(q('a', rowOf(names.at(-2)!))));
+  });
+
+  it('excluir pela barra de lote não perde o foco', async () => {
+    const user = userEvent.setup();
+    await mount();
+    const names = rowNames();
+    q<HTMLInputElement>('input[type="checkbox"]', rowOf(names[1]!))!.click();
+    await vi.waitFor(() => expect(q('.eds-files-bulk')!.hidden).toBe(false));
+    q('.eds-files-bulk [data-action="delete"]')!.focus();
+    await user.keyboard('{Enter}');
+    await vi.waitFor(() => expect(rowNames()).not.toContain(names[1]));
+    await vi.waitFor(() => expect(document.activeElement).toBe(q('a', rowOf(names[2]!))));
   });
 
   it('ordenar por clique no cabeçalho alterna aria-sort e anuncia', async () => {
@@ -256,7 +287,7 @@ describe('gerenciador de arquivos (HTML)', () => {
     await vi.waitFor(() => expect(rowNames()).toContain('Planta baixa.png'));
     await user.keyboard('{Control>}v{/Control}');
     await vi.waitFor(() => expect(rowNames()).toContain('Leia-me.txt'));
-    expect(status()).toBe('1 item movido para Imagens.');
+    expect(toasted()).toBe('1 item movido para Imagens.');
     expect(q('[data-act="paste"]')!.hidden).toBe(true);
   });
 
@@ -302,7 +333,7 @@ describe('gerenciador de arquivos (HTML)', () => {
     q('a', rowOf('Leia-me.txt'))!.focus();
     await user.keyboard('{Delete}');
     await vi.waitFor(() => expect(rowNames()).not.toContain('Leia-me.txt'));
-    expect(status()).toBe('Movido para a lixeira: Leia-me.txt. Ctrl+Z desfaz.');
+    expect(toasted()).toBe('Movido para a lixeira: Leia-me.txt. Ctrl+Z desfaz.');
     const call = mocks.toast.mock.calls.at(-1)![0] as {
       action: { label: string; onClick: () => void };
       duration: number;
@@ -359,7 +390,7 @@ describe('gerenciador de arquivos (HTML)', () => {
     expect(q('.eds-files-pick-status', d)!.textContent).toBe('Destino: Imagens');
     await user.click(confirmBtn);
     await vi.waitFor(() => expect(rowNames()).not.toContain('Leia-me.txt'));
-    expect(status()).toBe('1 item movido para Imagens.');
+    expect(toasted()).toBe('1 item movido para Imagens.');
   });
 
   it('"Mover para…" não deixa escolher a própria pasta nem descendente', async () => {
@@ -407,13 +438,13 @@ describe('gerenciador de arquivos (HTML)', () => {
     ).toBeTruthy();
     fire(target, 'drop');
     await vi.waitFor(() => expect(rowNames()).not.toContain('Leia-me.txt'));
-    expect(status()).toBe('1 item movido para Imagens.');
+    expect(toasted()).toBe('1 item movido para Imagens.');
     // copiar com Ctrl
     fire(rowOf('Ata da reunião.txt'), 'dragstart');
     const again = q('a', rowOf('Imagens'))!;
     fire(again, 'dragover', { ctrlKey: true });
     fire(again, 'drop', { ctrlKey: true });
-    await vi.waitFor(() => expect(status()).toBe('1 item copiado para Imagens.'));
+    await vi.waitFor(() => expect(toasted()).toBe('1 item copiado para Imagens.'));
     expect(rowNames()).toContain('Ata da reunião.txt');
     // soltar uma pasta nela mesma não é aceito
     fire(rowOf('Contratos'), 'dragstart');

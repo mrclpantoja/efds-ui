@@ -95,6 +95,15 @@ describe('kanban', () => {
     expect(count('fazendo')).toHaveTextContent('2 de 1');
   });
 
+  it('a fala cita só o título do cartão, não o texto nem o menu "Mover para"', async () => {
+    const user = userEvent.setup();
+    handle('c1').focus();
+    await user.keyboard(' ');
+    const said = Array.from(document.querySelectorAll('[role="status"]'), (e) => e.textContent);
+    expect(said.join('')).toMatch(/^Revisar contrato pego\. Posição 1 de 2 em A fazer\./);
+    await user.keyboard('{Escape}');
+  });
+
   it('PageDown também troca de coluna', async () => {
     const user = userEvent.setup();
     handle('c2').focus();

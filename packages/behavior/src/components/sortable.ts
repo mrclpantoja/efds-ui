@@ -88,9 +88,15 @@ function listName(container: HTMLElement): string {
 function itemLabel(item: HTMLElement): string {
   const explicit = item.getAttribute('data-eds-label');
   if (explicit) return explicit;
+  // No Kanban basta o título: o cartão inteiro (texto, etiquetas, menu) seria lido a cada movimento.
+  const title = item
+    .querySelector('.eds-kanban-card-title')
+    ?.textContent?.replace(/\s+/g, ' ')
+    .trim();
+  if (title) return title;
   const clone = item.cloneNode(true) as HTMLElement;
   clone
-    .querySelectorAll(`${HANDLE}, input, [aria-hidden="true"], .eds-visually-hidden`)
+    .querySelectorAll(`${HANDLE}, input, [popover], [aria-hidden="true"], .eds-visually-hidden`)
     .forEach((n) => n.remove());
   const text = (clone.textContent ?? '').replace(/\s+/g, ' ').trim();
   if (text) return text.length > 80 ? `${text.slice(0, 79)}…` : text;

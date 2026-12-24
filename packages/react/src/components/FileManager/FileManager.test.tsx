@@ -30,6 +30,9 @@ const rowOf = (name: string) =>
 const status = () =>
   document.querySelector('[role="status"]:not(.eds-files-pick-status)')!.textContent;
 
+/** Texto dos avisos (toasts): são eles que falam, a região de status não repete. */
+const toasted = () => document.querySelector('.eds-toast-region')?.textContent ?? '';
+
 function setup(props: Partial<FileManagerProps> = {}, adapter?: FilesAdapter) {
   const a = adapter ?? createMemoryAdapter();
   const ref = createRef<HTMLDivElement>();
@@ -202,7 +205,7 @@ describe('FileManager', () => {
     await waitFor(() => expect(rowNames()).toContain('Planta baixa.png'));
     await user.keyboard('{Control>}v{/Control}');
     await waitFor(() => expect(rowNames()).toContain('Leia-me.txt'));
-    expect(status()).toBe('1 item movido para Imagens.');
+    expect(toasted()).toContain('1 item movido para Imagens.');
     expect(screen.queryByRole('button', { name: 'Colar aqui' })).toBeNull();
   });
 
@@ -228,6 +231,48 @@ describe('FileManager', () => {
     await waitFor(() => expect(rowNames()).toContain('NF-0001 (1).pdf'));
   });
 
+  it('Ctrl+A fala quantos ficaram selecionados; Esc fala que nenhum', async () => {
+    const user = userEvent.setup();
+    setup();
+    await ready();
+    within(rowOf('Leia-me.txt')).getByRole('link').focus();
+    await user.keyboard('{Control>}a{/Control}');
+    await waitFor(() => expect(status()).toBe('6 selecionados'));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(status()).toBe('Nenhum selecionado'));
+  });
+
+  it('depois de excluir, o foco vai para o item que ficou no lugar; no último, para o anterior', async () => {
+    const user = userEvent.setup();
+    setup();
+    await ready();
+    const names = rowNames() as string[];
+    within(rowOf(names[1]!)).getByRole('link').focus();
+    await user.keyboard('{Delete}');
+    await waitFor(() => expect(rowNames()).not.toContain(names[1]));
+    expect(within(rowOf(names[2]!)).getByRole('link')).toHaveFocus();
+    expect(status()).not.toContain('Movido para a lixeira');
+    within(rowOf(names.at(-1)!))
+      .getByRole('link')
+      .focus();
+    await user.keyboard('{Delete}');
+    await waitFor(() => expect(rowNames()).not.toContain(names.at(-1)));
+    expect(within(rowOf(names.at(-2)!)).getByRole('link')).toHaveFocus();
+  });
+
+  it('excluir pela barra de lote não perde o foco', async () => {
+    const user = userEvent.setup();
+    setup();
+    await ready();
+    const names = rowNames() as string[];
+    await user.click(within(rowOf(names[1]!)).getByRole('checkbox'));
+    const bar = document.querySelector<HTMLElement>('.eds-files-bulk')!;
+    within(bar).getByRole('button', { name: 'Excluir' }).focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(rowNames()).not.toContain(names[1]));
+    expect(within(rowOf(names[2]!)).getByRole('link')).toHaveFocus();
+  });
+
   it('excluir vai para a lixeira com toast "Desfazer" que restaura', async () => {
     const user = userEvent.setup();
     setup();
@@ -235,7 +280,7 @@ describe('FileManager', () => {
     within(rowOf('Leia-me.txt')).getByRole('link').focus();
     await user.keyboard('{Delete}');
     await waitFor(() => expect(rowNames()).not.toContain('Leia-me.txt'));
-    expect(status()).toBe('Movido para a lixeira: Leia-me.txt. Ctrl+Z desfaz.');
+    expect(toasted()).toContain('Movido para a lixeira: Leia-me.txt. Ctrl+Z desfaz.');
     await user.click(await screen.findByRole('button', { name: 'Desfazer' }));
     await waitFor(() => expect(rowNames()).toContain('Leia-me.txt'));
   });
@@ -316,7 +361,7 @@ describe('FileManager', () => {
     expect(confirm).toBeEnabled();
     await user.click(confirm);
     await waitFor(() => expect(rowNames()).not.toContain('Leia-me.txt'));
-    expect(status()).toBe('1 item movido para Imagens.');
+    expect(toasted()).toContain('1 item movido para Imagens.');
   });
 
   it('arrastar um item para uma pasta move; Ctrl copia', async () => {
@@ -342,7 +387,7 @@ describe('FileManager', () => {
     fireEvent.dragOver(target(), { dataTransfer });
     fireEvent.drop(target(), { dataTransfer });
     await waitFor(() => expect(rowNames()).not.toContain('Leia-me.txt'));
-    expect(status()).toBe('1 item movido para Imagens.');
+    expect(toasted()).toContain('1 item movido para Imagens.');
     fireEvent.dragStart(rowOf('Ata da reunião.txt'), { dataTransfer });
     const withCtrl = (type: string) =>
       fireEvent(
@@ -354,7 +399,7 @@ describe('FileManager', () => {
       );
     withCtrl('dragover');
     withCtrl('drop');
-    await waitFor(() => expect(status()).toBe('1 item copiado para Imagens.'));
+    await waitFor(() => expect(toasted()).toContain('1 item copiado para Imagens.'));
   });
 
   it('enviar arquivos mostra a lista de envios e recarrega a pasta', async () => {

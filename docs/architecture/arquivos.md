@@ -139,7 +139,8 @@ Opções (globais por `configure({ viewer })` e por chamada): `pdf`, `loadTimeou
 
 - Lista é `<table>` semântica (sem `role="grid"`); grade é `<ul>` de cards com links. Seleção por checkbox; Ctrl+A seleciona todos os visíveis; Delete exclui a seleção; F2 renomeia; Enter abre; Backspace/Alt+↑ sobe uma pasta.
 - Trilha é `nav[aria-label="Local"]` com `aria-current="page"` na pasta atual.
-- Anúncios: "Pasta Contratos: 12 itens.", "3 itens movidos para Arquivo morto.", "Enviando 2 arquivos.", "Item excluído: relatório.pdf. Desfazer disponível."
+- Anúncios: "Pasta Contratos: 12 itens.", "3 itens movidos para Arquivo morto.", "Enviando 2 arquivos.", "Movido para a lixeira: relatório.pdf. Ctrl+Z desfaz.", "6 selecionados" (Ctrl+A) e "Nenhum selecionado" (Esc). Cada mensagem é falada uma vez: quando há Toast, é ele que fala; a região de status só fala sem Toast (`ui.toast` sem retorno).
+- Foco: se o item em foco sai da lista (excluído, movido) ou a barra de seleção some, o foco vai para o nome do item que ficou no lugar (ou o último; lista vazia, o título ou o estado vazio). Nunca cai no `body`. Por isso o link do item mantém sempre um `href`.
 
 ### 3.3 Markup (HTML) e ligação
 

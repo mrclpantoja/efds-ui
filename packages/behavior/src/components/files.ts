@@ -868,6 +868,12 @@ export const filesBehavior: Behavior = {
       { signal, capture: true },
     );
 
+    /** O nome do item (link) primeiro; na lixeira, onde não há link, o primeiro controle da linha. */
+    const rowControl = (row: HTMLElement | null | undefined): HTMLElement | null =>
+      row?.querySelector<HTMLElement>('.eds-files-link') ??
+      row?.querySelector<HTMLElement>('button, input') ??
+      null;
+
     const rowFocusTarget = (key: string | undefined): HTMLElement | null =>
       key ? content.querySelector<HTMLElement>(`[data-fid="link:${CSS.escape(key)}"]`) : null;
 
@@ -1095,7 +1101,7 @@ export const filesBehavior: Behavior = {
         'a',
         {
           class: 'eds-files-link',
-          href: linkHref(e) || undefined,
+          href: linkHref(e) || '#',
           ...(isFolder ? {} : { target: '_blank', rel: 'noopener' }),
           'data-act': 'open',
           'data-fid': `link:${controller.keyOf(e)}`,
@@ -1273,7 +1279,7 @@ export const filesBehavior: Behavior = {
           'a',
           {
             class: 'eds-files-link eds-files-card-main',
-            href: linkHref(e) || undefined,
+            href: linkHref(e) || '#',
             ...(e.type === 'folder'
               ? { 'data-drop-path': e.path }
               : { target: '_blank', rel: 'noopener' }),
@@ -1304,6 +1310,12 @@ export const filesBehavior: Behavior = {
           ? active.getAttribute('data-fid')
           : null;
       const hadFocus = active instanceof HTMLElement && content.contains(active);
+      // Posição da linha em foco: se ela sumir (excluída, movida), o foco vai para a que ficou no lugar.
+      const index = hadFocus
+        ? Array.from(content.querySelectorAll('[data-key]')).indexOf(
+            active.closest('[data-key]') as Element,
+          )
+        : -1;
       content.setAttribute('aria-busy', String(s.status === 'loading'));
       if (s.status === 'loading') content.replaceChildren(skeleton(t));
       else if (s.status === 'error') content.replaceChildren(stateBlock('error', s, t));
@@ -1320,8 +1332,11 @@ export const filesBehavior: Behavior = {
         const target = fid
           ? content.querySelector<HTMLElement>(`[data-fid="${CSS.escape(fid)}"]`)
           : null;
+        const rows = content.querySelectorAll<HTMLElement>('[data-key]');
+        const neighbor = index < 0 ? undefined : rows[Math.min(index, rows.length - 1)];
         (
           target ??
+          rowControl(neighbor) ??
           content.querySelector<HTMLElement>('.eds-files-link, button, input') ??
           aside.querySelector<HTMLElement>('[tabindex="0"]')
         )?.focus();
@@ -1391,6 +1406,7 @@ export const filesBehavior: Behavior = {
       last.selection = sig;
       const picked = new Set(s.selection);
       const cut = new Set(s.clipboard?.mode === 'cut' ? s.clipboard.paths : []);
+      const unpicked = content.querySelector<HTMLElement>('[data-key][data-selected]');
       for (const row of content.querySelectorAll<HTMLElement>('[data-key]')) {
         const key = row.getAttribute('data-key') ?? '';
         const box = row.querySelector<HTMLInputElement>('input[data-files-check]');
@@ -1404,7 +1420,10 @@ export const filesBehavior: Behavior = {
         all.indeterminate = picked.size > 0 && picked.size < s.items.length;
       }
       const n = s.selection.length;
+      const bulkFocus = n === 0 && bulk.contains(doc.activeElement);
       bulk.hidden = n === 0;
+      // A barra some com o foco dentro (Excluir, Limpar): ele volta para a linha que estava marcada.
+      if (bulkFocus) rowControl(unpicked ?? content)?.focus();
       bulkCount.textContent =
         n === 1 ? t.filesBulkCountOne : fill(t.filesBulkCountMany, { count: n });
       bulkActions.replaceChildren();

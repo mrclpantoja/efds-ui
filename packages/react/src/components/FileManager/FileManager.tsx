@@ -386,6 +386,39 @@ function Manager({
     }
   });
 
+  // O item em foco pode sumir (excluído, movido) e a barra de lote também: o React só remove o nó e
+  // o foco cairia no body. Guarda a posição antes de cada mudança e devolve o foco à linha do lugar.
+  const focusIndex = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (!controller) return undefined;
+    return controller.subscribe(() => {
+      const root = rootRef.current;
+      const active = document.activeElement;
+      if (!root || !active || !root.contains(active)) return;
+      const rows = Array.from(root.querySelectorAll('[data-key]'));
+      const row = active.closest('.eds-files-bulk')
+        ? root.querySelector('[data-key][data-selected]')
+        : active.closest('[data-key]');
+      focusIndex.current = row ? rows.indexOf(row) : null;
+    });
+  }, [controller]);
+  useLayoutEffect(() => {
+    const index = focusIndex.current;
+    const root = rootRef.current;
+    if (index === null || !root || !state || state.status === 'loading') return;
+    focusIndex.current = null;
+    if (focusHeading.current) return; // navegou: o foco vai para o título da pasta
+    const active = document.activeElement;
+    if (active && active !== document.body && !active.closest('[hidden]')) return;
+    const rows = root.querySelectorAll<HTMLElement>('[data-key]');
+    const target = rows[Math.min(index, rows.length - 1)];
+    (
+      target?.querySelector<HTMLElement>('.eds-files-link') ??
+      target?.querySelector<HTMLElement>('button, input') ??
+      headingRef.current
+    )?.focus();
+  }, [state]);
+
   const go = useCallback(
     (path: string) => {
       focusHeading.current = true;
@@ -786,10 +819,11 @@ function Manager({
     );
     if (isTrash) return <span className="eds-files-name">{parts}</span>;
     const folder = e.type === 'folder';
+    // '#': sem endereço (recusado ou recém-excluído) o link perderia o href, e com ele o foco.
     return (
       <a
         className="eds-files-link"
-        href={folder ? `?path=${encodeURIComponent(e.path)}` : controller.viewUrl(e) || undefined}
+        href={folder ? `?path=${encodeURIComponent(e.path)}` : controller.viewUrl(e) || '#'}
         target={folder ? undefined : '_blank'}
         rel={folder ? undefined : 'noopener'}
         data-drop-path={folder && writable ? e.path : undefined}
@@ -959,7 +993,7 @@ function Manager({
               href={
                 e.type === 'folder'
                   ? `?path=${encodeURIComponent(e.path)}`
-                  : controller.viewUrl(e) || undefined
+                  : controller.viewUrl(e) || '#'
               }
               target={e.type === 'folder' ? undefined : '_blank'}
               rel={e.type === 'folder' ? undefined : 'noopener'}

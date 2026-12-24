@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `@efds-ui/core`, `@efds-ui/themes`, `@efds-ui/react`, `@efds-ui/icons`, `@efds-ui/behavior`, `@efds-ui/editor`, `@efds-ui/charts`, `@efds-ui/datagrid` e `@efds-ui/vue`.
 
+## Não publicado
+
+### Correções
+
+- **Kanban (HTML)**: ao mover pelo teclado, o leitor de tela ouvia o cartão inteiro, com etiquetas e o menu "Mover para…". Agora ouve só o título. O React já estava certo.
+- **Árvore editável (HTML)**: o nome do item incluía o botão ("Produtos Ações de Produtos"). Agora é só o rótulo, e acompanha a troca de nome. Um `aria-label` escrito por você é respeitado.
+- **Gerenciador de arquivos (HTML e React)**:
+  - Mensagens como "Movido para a lixeira" eram faladas duas vezes. Agora, uma.
+  - Ctrl+A fala quantos itens ficaram selecionados, e Esc fala "Nenhum selecionado" (texto novo `filesBulkCountNone`).
+  - Depois de excluir ou mover, o foco vai para o item que ficou no lugar. No React ele se perdia.
+
 ## 1.8.0 (24/12/2026)
 
 Versão menor, sem quebra de API.

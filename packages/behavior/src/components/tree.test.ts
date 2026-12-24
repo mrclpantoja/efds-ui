@@ -62,6 +62,31 @@ describe('tree', () => {
     vi.useRealTimers();
   });
 
+  it('o nome do nó editável é só o rótulo, sem o botão de ações; renomear atualiza', async () => {
+    const user = userEvent.setup();
+    expect($('n3').getAttribute('aria-label')).toBe('Setor Alfa');
+    $('n3').focus();
+    await user.keyboard('{F2}');
+    await user.clear(document.activeElement as HTMLInputElement);
+    await user.keyboard('Setor Gama{Enter}');
+    expect($('n3').getAttribute('aria-label')).toBe('Setor Gama');
+    destroy();
+    expect($('n3').hasAttribute('aria-label')).toBe(false);
+    destroy = initTree(document);
+  });
+
+  it('o aria-label escrito pelo autor fica; sem edição, nada é acrescentado', () => {
+    destroy();
+    document.body.innerHTML = html();
+    $('n4').setAttribute('aria-label', 'Setor Beta, sede');
+    destroy = initTree(document);
+    expect($('n4').getAttribute('aria-label')).toBe('Setor Beta, sede');
+    destroy();
+    document.body.innerHTML = html('');
+    destroy = initTree(document);
+    expect($('n4').hasAttribute('aria-label')).toBe(false);
+  });
+
   describe('estrutura e navegação (APG)', () => {
     it('numera nível, tamanho e posição e mantém um só tabindex 0', () => {
       expect($('n3')).toHaveAttribute('aria-level', '3');

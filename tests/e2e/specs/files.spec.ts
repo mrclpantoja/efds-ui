@@ -11,7 +11,6 @@ const TITULO = 'Gerenciador completo';
 
 const linha = (bloco: Locator, nome: string) =>
   bloco.locator('tbody tr', { has: bloco.page().getByText(nome, { exact: true }) }).first();
-const gerenciador = (bloco: Locator) => bloco.locator('.eds-files').first();
 
 for (const camada of camadas) {
   test.describe(`Gerenciador de arquivos (${camada})`, () => {
@@ -60,9 +59,9 @@ for (const camada of camadas) {
       const destino = bloco.getByRole('link', { name: 'Imagens', exact: true });
       await origem.dragTo(destino);
       await expect(bloco.getByRole('link', { name: 'Leia-me.txt' })).toBeHidden();
-      await expect(gerenciador(bloco).locator(':scope > [role="status"]')).toContainText(
-        '1 item movido para Imagens.',
-      );
+      await expect(
+        page.locator('.eds-toast', { hasText: '1 item movido para Imagens.' }),
+      ).toHaveCount(1);
       await bloco.getByRole('link', { name: 'Imagens', exact: true }).click();
       await expect(bloco.getByRole('link', { name: 'Leia-me.txt' })).toBeVisible();
     });
@@ -136,6 +135,22 @@ for (const camada of camadas) {
       await expect(visualizador).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(visualizador).toBeHidden();
+    });
+
+    test('excluir pelo teclado leva o foco ao item vizinho, também no último da lista', async ({
+      page,
+    }) => {
+      const bloco = await abrirExemplo(page, ROTA, TITULO, camada);
+      const link = (nome: string) => bloco.getByRole('link', { name: nome, exact: true });
+      await link('Contratos').focus();
+      await page.keyboard.press('Delete');
+      await expect(link('Contratos')).toHaveCount(0);
+      await expect(link('Imagens')).toBeFocused();
+      // O último é um arquivo: o endereço dele some junto, e o foco não pode ir embora com ele.
+      await link('Leia-me.txt').focus();
+      await page.keyboard.press('Delete');
+      await expect(link('Leia-me.txt')).toHaveCount(0);
+      await expect(link('Ata da reunião.txt')).toBeFocused();
     });
 
     test('conflito de nome ao colar abre o diálogo com "Manter os dois"', async ({ page }) => {

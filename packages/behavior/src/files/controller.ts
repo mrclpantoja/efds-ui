@@ -102,7 +102,10 @@ export interface FilesUi {
     message: string;
     action?: { label: string; onClick: () => void };
     duration?: number;
-    /** Devolva uma função que fecha o toast (usada ao desfazer por Ctrl/Cmd+Z). */
+    /**
+     * Devolva uma função que fecha o toast (usada ao desfazer por Ctrl/Cmd+Z). Sem ela, o
+     * controlador entende que nada apareceu e fala a mensagem por `announce`.
+     */
   }): void | (() => void);
   announce(text: string): void;
   /** Abre o visualizador; sem ele o gerenciador abre `src` em nova aba. */
@@ -266,6 +269,12 @@ export function createFilesController(options: FilesControllerOptions): FilesCon
   let seq = 0;
   let abort: AbortController | null = null;
   const say = (text: string) => ui.announce(text);
+  /** Aviso na tela; o toast já é falado, então só anuncia quando não há toast (nunca em dobro). */
+  const notify = (options: Parameters<FilesUi['toast']>[0]): void | (() => void) => {
+    const close = ui.toast(options);
+    if (typeof close !== 'function') say(options.message);
+    return close;
+  };
   const keyOf = (e: AnyEntry): string => ('trashId' in e ? e.trashId : e.path);
   const canWrite = () => state.caps.write && !state.readOnly;
 
@@ -275,7 +284,7 @@ export function createFilesController(options: FilesControllerOptions): FilesCon
   const fail = (action: string, error: unknown): FilesError => {
     const err = asFilesError(error);
     if (err.code === 'aborted') return err;
-    ui.toast({ tone: 'danger', message: errorMessage(err) });
+    notify({ tone: 'danger', message: errorMessage(err) });
     emit('error', { action, status: err.status, error: err });
     return err;
   };
@@ -485,7 +494,7 @@ export function createFilesController(options: FilesControllerOptions): FilesCon
     if (
       paths.some((p) => entries.find((e) => e.path === p)?.type === 'folder' && isInside(to, p))
     ) {
-      ui.toast({ tone: 'warning', message: t.filesInvalidTarget });
+      notify({ tone: 'warning', message: t.filesInvalidTarget });
       return;
     }
     let ignored = 0;
@@ -512,8 +521,7 @@ export function createFilesController(options: FilesControllerOptions): FilesCon
         run.skipped + ignored > 0
           ? ` ${fill(t.filesSkipped, { count: run.skipped + ignored })}`
           : '';
-      say(`${message}${extra}`);
-      ui.toast({ tone: 'success', message: `${message}${extra}` });
+      notify({ tone: 'success', message: `${message}${extra}` });
       emit('change', { action: copy ? 'copy' : 'move', items: run.done, target: to });
     } else if (run.skipped + ignored > 0 && !run.failed) {
       say(fill(t.filesSkipped, { count: run.skipped + ignored }));
@@ -550,10 +558,9 @@ export function createFilesController(options: FilesControllerOptions): FilesCon
             : fill(t.filesDeletedMany, { count: entries.length });
         // No Mac o atalho é Cmd+Z.
         const message = isApplePlatform() ? base.replace('Ctrl+Z', 'Cmd+Z') : base;
-        say(message);
         // Só oferece "Desfazer" se o adaptador sabe restaurar da lixeira.
         const canRestore = typeof adapter.restore === 'function';
-        const closeToast = ui.toast({
+        const closeToast = notify({
           tone: 'info',
           message,
           duration: UNDO_MS,
@@ -567,8 +574,7 @@ export function createFilesController(options: FilesControllerOptions): FilesCon
           entries.length === 1
             ? fill(t.filesDeletedForeverOne, { name: entries[0]!.name })
             : plural(t, 'filesDeletedForever', entries.length);
-        say(message);
-        ui.toast({ tone: 'success', message });
+        notify({ tone: 'success', message });
       }
       emit('change', { action: 'delete', items: entries });
     } catch (error) {
@@ -639,8 +645,7 @@ export function createFilesController(options: FilesControllerOptions): FilesCon
     if (run.failed) fail('restore', run.failed);
     if (run.done.length > 0) {
       const message = plural(t, 'filesRestored', run.done.length);
-      say(message);
-      ui.toast({ tone: 'success', message });
+      notify({ tone: 'success', message });
       emit('change', { action, items: run.done });
     }
     set({ selection: [] });
@@ -917,9 +922,12 @@ export function createFilesController(options: FilesControllerOptions): FilesCon
     },
     selectAll() {
       controller.select(state.items.map(keyOf));
+      if (state.items.length > 0) say(plural(texts(), 'filesBulkCount', state.items.length));
     },
     clearSelection() {
-      if (state.selection.length > 0) controller.select([]);
+      if (state.selection.length === 0) return;
+      controller.select([]);
+      say(texts().filesBulkCountNone);
     },
 
     open(entry) {
@@ -1089,8 +1097,7 @@ export function createFilesController(options: FilesControllerOptions): FilesCon
           timeStyle: 'short',
         }).format(Date.parse(version.modified));
         const message = fill(texts().filesVersionRestored, { date: when });
-        say(message);
-        ui.toast({ tone: 'success', message });
+        notify({ tone: 'success', message });
         emit('change', { action: 'restoreVersion', items: [restored] });
         await load();
         return { ok: true, value: restored };

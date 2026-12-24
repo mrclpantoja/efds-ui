@@ -10,7 +10,7 @@ Versão menor, sem quebra de API.
 
 - **React: links pelo roteador**. Com `<LinkProvider component={Link} navigate={…}>` em volta da aplicação, Sidebar, Navbar, Breadcrumb, Pagination, Button, Dropdown, Card, Stepper, Agenda, notificações e a paleta de comandos deixam de recarregar a página. Há código pronto para Inertia, React Router e Next.js em "Uso com React". Outra origem, âncora, `target`, `download` e `rel="external"` continuam como link comum.
 - **Sidebar: grupos recolhíveis** (`details.eds-sidebar-group`; React e Vue `SidebarGroup`). Com o menu compacto, os itens abrem num painel ao lado do trilho.
-- **Sidebar: seletor de módulo, organização ou unidade** (`.eds-sidebar-switcher`; React `SidebarSwitcher` na prop `switcher`).
+- **Sidebar: seletor de módulo, organização ou unidade** (`.eds-sidebar-switcher`; React `SidebarSwitcher` na prop `switcher`), com as opções separadas por área quando precisar (`group`).
 - **Sidebar: marca e rodapé sempre à vista**. Só a lista do meio rola (`.eds-sidebar-body`). React e Vue já montam assim; no HTML, ponha a `div` em volta das seções. Sem ela, nada muda.
 - **Sidebar: saber se está compacta**, à mão ou pela largura. React `useSidebar()`; no HTML, o atributo `data-compact` e o evento `eds:sidebar-compact-change`. `texts.expand` dá um rótulo próprio ao botão quando o menu está recolhido.
 - **Paleta de comandos: "Buscando…"** enquanto a fonte remota responde. Os resultados da busca anterior saem na hora, e abaixo do mínimo de caracteres a lista diz quanto falta digitar.

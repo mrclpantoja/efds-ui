@@ -73,8 +73,9 @@ export default function SidebarPage() {
           description={
             <>
               Os grupos abrem e fecham; recolha o menu para ver os itens num painel ao lado do
-              trilho. O seletor fica fixo sob a marca e troca de módulo, organização ou unidade. Só
-              a lista do meio rola: marca, seletor e rodapé continuam à vista.
+              trilho. O seletor fica fixo sob a marca, troca de módulo, organização ou unidade e
+              pode separar as opções por área. Só a lista do meio rola: marca, seletor e rodapé
+              continuam à vista.
             </>
           }
           html={gruposHtml}
@@ -234,7 +235,8 @@ export default function SidebarPage() {
             {
               name: 'items',
               type: 'SidebarSwitcherItem[]',
-              description: 'value, label, description, icon, href, disabled.',
+              description:
+                'value, label, description, group, icon, href, disabled. Com group, as opções ficam sob o título do grupo; as sem grupo vêm antes.',
             },
             { name: 'value', type: 'string', description: 'Contexto atual.' },
             {
@@ -313,7 +315,7 @@ export default function SidebarPage() {
             {
               name: '.eds-sidebar-switcher',
               effect:
-                'Seletor de contexto: um button.eds-sidebar-item com popovertarget e o seu .eds-dropdown. O item atual leva aria-current="true".',
+                'Seletor de contexto: um button.eds-sidebar-item com popovertarget e o seu .eds-dropdown. O item atual leva aria-current="true". Para separar por área, use div[role=group] com .eds-dropdown-label.',
             },
             {
               name: '.eds-sidebar-body',

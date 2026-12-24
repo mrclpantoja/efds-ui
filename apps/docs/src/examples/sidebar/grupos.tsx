@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BellIcon, DashboardIcon, EditIcon, UsersIcon } from '@efds-ui/icons';
+import { BellIcon, CalendarIcon, DashboardIcon, EditIcon, UsersIcon } from '@efds-ui/icons';
 import {
   Sidebar,
   SidebarGroup,
@@ -8,17 +8,27 @@ import {
   SidebarSwitcher,
 } from '@efds-ui/react';
 
+// `group` separa por área; sem ele, a lista fica simples.
 const modulos = [
   {
     value: 'pessoal',
     label: 'Pessoal',
     description: 'Folha e cadastro funcional',
+    group: 'Pessoas',
     icon: <UsersIcon />,
+  },
+  {
+    value: 'frequencia',
+    label: 'Frequência',
+    description: 'Ponto e escalas',
+    group: 'Pessoas',
+    icon: <CalendarIcon />,
   },
   {
     value: 'financeiro',
     label: 'Financeiro',
     description: 'Contas a pagar e a receber',
+    group: 'Finanças',
     icon: <EditIcon />,
   },
 ];

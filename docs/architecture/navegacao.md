@@ -26,7 +26,7 @@ Ordem dos filhos: `.eds-sidebar-header`, `.eds-sidebar-switcher` (opcional), `.e
 - **Grupo**: `<details class="eds-sidebar-group">` com `<summary class="eds-sidebar-item">` e `<div class="eds-sidebar-group-items">`. Funciona sem JS.
 - **Compacta** (à mão ou pela largura): só o CSS sabe; o JS lê `--_sidebar-text` e escreve `data-compact`. Behavior: evento `eds:sidebar-compact-change` (`detail.compact`). React: `useSidebar()`.
 - **Grupo na compacta**: os grupos se recolhem ao entrar e reabrem ao sair. Acionar o título abre os itens num painel (`data-flyout`, `popover="manual"`, posição em `--_sidebar-fly-x/-y`), um por vez. Fecha com Esc (foco no título), clique ou foco fora e ao escolher. O painel não chama `onOpenChange`: não é a escolha guardada da pessoa.
-- **Seletor**: `.eds-sidebar-switcher` com um `button.eds-sidebar-item[popovertarget]` e o seu `.eds-dropdown` (disclosure). O atual leva `aria-current="true"`. O nome do botão é "O que se escolhe: atual".
+- **Seletor**: `.eds-sidebar-switcher` com um `button.eds-sidebar-item[popovertarget]` e o seu `.eds-dropdown` (disclosure). O atual leva `aria-current="true"`. O nome do botão é "O que se escolhe: atual". Opções por área: `div[role="group"]` nomeado por `.eds-dropdown-label` (React: `group` no item; os sem grupo vêm primeiro, os grupos na ordem em que aparecem).
 - **Botão de recolher**: rótulo igual nos dois estados, com `aria-expanded`; `texts.expand` troca o rótulo quando recolhida, por opção do autor.
 - `.eds-app-main` é posicionada: prende os `.eds-visually-hidden` do conteúdo, que esticavam o `.eds-app`.
 

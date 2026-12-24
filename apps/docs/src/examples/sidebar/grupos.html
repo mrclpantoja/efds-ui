@@ -11,12 +11,21 @@
       <span class="eds-sidebar-label"><span class="eds-visually-hidden">Módulo:</span> Pessoal</span>
     </button>
     <div class="eds-dropdown" id="modulo-lista" popover role="group" aria-labelledby="modulo-botao">
-      <a class="eds-dropdown-item" href="#/componentes/sidebar" aria-current="true">
-        <span class="eds-dropdown-item-text">Pessoal <span class="eds-dropdown-item-description">Folha e cadastro funcional</span></span>
-      </a>
-      <a class="eds-dropdown-item" href="#/componentes/sidebar">
-        <span class="eds-dropdown-item-text">Financeiro <span class="eds-dropdown-item-description">Contas a pagar e a receber</span></span>
-      </a>
+      <div role="group" aria-labelledby="modulo-pessoas">
+        <div class="eds-dropdown-label" id="modulo-pessoas">Pessoas</div>
+        <a class="eds-dropdown-item" href="#/componentes/sidebar" aria-current="true">
+          <span class="eds-dropdown-item-text">Pessoal <span class="eds-dropdown-item-description">Folha e cadastro funcional</span></span>
+        </a>
+        <a class="eds-dropdown-item" href="#/componentes/sidebar">
+          <span class="eds-dropdown-item-text">Frequência <span class="eds-dropdown-item-description">Ponto e escalas</span></span>
+        </a>
+      </div>
+      <div role="group" aria-labelledby="modulo-financas">
+        <div class="eds-dropdown-label" id="modulo-financas">Finanças</div>
+        <a class="eds-dropdown-item" href="#/componentes/sidebar">
+          <span class="eds-dropdown-item-text">Financeiro <span class="eds-dropdown-item-description">Contas a pagar e a receber</span></span>
+        </a>
+      </div>
     </div>
   </div>
   <div class="eds-sidebar-body">

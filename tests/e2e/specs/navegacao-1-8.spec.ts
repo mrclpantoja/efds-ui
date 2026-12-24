@@ -59,6 +59,9 @@ for (const camada of camadas) {
       const atual = bloco.locator('.eds-dropdown-item[aria-current="true"]');
       await expect(atual).toBeVisible();
       await expect(atual).toContainText('Pessoal');
+      const area = bloco.getByRole('group', { name: 'Pessoas' });
+      await expect(area.locator('.eds-dropdown-item')).toHaveCount(2);
+      await expect(bloco.getByRole('group', { name: 'Finanças' })).toContainText('Financeiro');
       await page.keyboard.press('Escape');
       await expect(atual).toBeHidden();
     });

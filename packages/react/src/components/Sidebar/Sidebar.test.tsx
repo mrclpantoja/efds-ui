@@ -436,6 +436,36 @@ describe('Sidebar 1.8: corpo, grupos, seletor e useSidebar', () => {
     );
   });
 
+  it('seletor com grupos: cada área nomeada, na ordem em que aparece, e os sem grupo antes', () => {
+    const onValueChange = vi.fn();
+    render(
+      <SidebarSwitcher
+        label="Módulo"
+        value="rh"
+        onValueChange={onValueChange}
+        items={[
+          { value: 'rh', label: 'Pessoal', group: 'Pessoas' },
+          { value: 'fin', label: 'Financeiro', group: 'Finanças' },
+          { value: 'inicio', label: 'Início' },
+          { value: 'ponto', label: 'Ponto', group: 'Pessoas' },
+        ]}
+      />,
+    );
+    const labels = Array.from(document.querySelectorAll('.eds-dropdown-item'), (el) =>
+      el.textContent?.trim(),
+    );
+    expect(labels).toEqual(['Início', 'Pessoal', 'Ponto', 'Financeiro']);
+    const pessoas = screen.getByRole('group', { name: 'Pessoas', hidden: true });
+    expect(pessoas.querySelectorAll('.eds-dropdown-item')).toHaveLength(2);
+    expect(pessoas.querySelector('[aria-current="true"]')).toHaveTextContent('Pessoal');
+    expect(screen.getByText('Início').closest('[aria-labelledby]')).not.toBe(pessoas);
+    fireEvent.click(screen.getByText('Financeiro'));
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith(
+      'fin',
+      expect.objectContaining({ group: 'Finanças' }),
+    );
+  });
+
   it('useSidebar fora da Sidebar avisa', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(() => render(<Probe />)).toThrow('useSidebar deve ser usado dentro de <Sidebar>.');

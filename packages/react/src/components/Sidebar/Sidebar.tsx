@@ -29,7 +29,7 @@ import { SidebarCollapseGlyph } from '../../internal/glyphs-d';
 import { mergeRefs } from '../../internal/refs-d';
 import { CloseGlyph } from '../../internal/glyphs';
 import { useControllable } from '../../internal/useControllable';
-import { Dropdown, DropdownItem } from '../Dropdown';
+import { Dropdown, DropdownGroup, DropdownItem } from '../Dropdown';
 import { AppLink } from '../LinkProvider/AppLink';
 import { AppShellContext, SidebarSlotContext, useShellState } from '../AppShell/context';
 
@@ -476,6 +476,8 @@ export interface SidebarSwitcherItem {
   label: string;
   /** Linha de apoio, abaixo do rótulo. */
   description?: string;
+  /** Título do grupo (ex.: a área do módulo); itens sem grupo vêm antes, sem título. */
+  group?: string;
   /** Ícone (decorativo). O do item atual aparece no seletor. */
   icon?: ReactNode;
   /** Com `href`, escolher navega (pelo roteador, com `LinkProvider`). */
@@ -514,6 +516,50 @@ export const SidebarSwitcher = forwardRef<HTMLDivElement, SidebarSwitcherProps>(
   function SidebarSwitcher({ label, items, value, onValueChange, className, ...rest }, ref) {
     const sidebar = useContext(SidebarContext);
     const current = items.find((item) => item.value === value);
+    // Sem grupo primeiro (depois de um grupo, pareceriam parte dele); os grupos na ordem em que aparecem.
+    const byGroup = new Map<string | undefined, SidebarSwitcherItem[]>([[undefined, []]]);
+    for (const item of items) {
+      const list = byGroup.get(item.group);
+      if (list) list.push(item);
+      else byGroup.set(item.group, [item]);
+    }
+    const blocks = Array.from(byGroup);
+
+    const renderItem = (item: SidebarSwitcherItem) => {
+      const choose = () => {
+        if (item.value !== value) onValueChange?.(item.value, item);
+        if (item.href !== undefined) sidebar?.onNavigate();
+      };
+      const common = {
+        disabled: item.disabled,
+        'aria-current': item.value === value ? ('true' as const) : undefined,
+        onClick: choose,
+      };
+      const content = (
+        <>
+          {item.icon}
+          <span className="eds-dropdown-item-text">
+            {item.label}
+            {item.description ? (
+              <>
+                {' '}
+                <span className="eds-dropdown-item-description">{item.description}</span>
+              </>
+            ) : null}
+          </span>
+        </>
+      );
+      return item.href !== undefined ? (
+        <DropdownItem key={item.value} {...common} href={item.href}>
+          {content}
+        </DropdownItem>
+      ) : (
+        <DropdownItem key={item.value} {...common}>
+          {content}
+        </DropdownItem>
+      );
+    };
+
     return (
       <div {...rest} ref={ref} className={cx('eds-sidebar-switcher', className)}>
         <Dropdown
@@ -521,40 +567,15 @@ export const SidebarSwitcher = forwardRef<HTMLDivElement, SidebarSwitcherProps>(
             <SwitcherTrigger icon={current?.icon} prefix={label} text={current?.label ?? label} />
           }
         >
-          {items.map((item) => {
-            const choose = () => {
-              if (item.value !== value) onValueChange?.(item.value, item);
-              if (item.href !== undefined) sidebar?.onNavigate();
-            };
-            const common = {
-              disabled: item.disabled,
-              'aria-current': item.value === value ? ('true' as const) : undefined,
-              onClick: choose,
-            };
-            const content = (
-              <>
-                {item.icon}
-                <span className="eds-dropdown-item-text">
-                  {item.label}
-                  {item.description ? (
-                    <>
-                      {' '}
-                      <span className="eds-dropdown-item-description">{item.description}</span>
-                    </>
-                  ) : null}
-                </span>
-              </>
-            );
-            return item.href !== undefined ? (
-              <DropdownItem key={item.value} {...common} href={item.href}>
-                {content}
-              </DropdownItem>
+          {blocks.map(([group, list]) =>
+            group === undefined ? (
+              list.map(renderItem)
             ) : (
-              <DropdownItem key={item.value} {...common}>
-                {content}
-              </DropdownItem>
-            );
-          })}
+              <DropdownGroup key={`group:${group}`} label={group}>
+                {list.map(renderItem)}
+              </DropdownGroup>
+            ),
+          )}
         </Dropdown>
       </div>
     );

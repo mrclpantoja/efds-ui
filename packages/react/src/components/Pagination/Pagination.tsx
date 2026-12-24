@@ -1,5 +1,6 @@
 import { forwardRef, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { cx } from '../../utils/cx';
+import { AppLink } from '../LinkProvider/AppLink';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../internal/glyphs';
 
 export interface PaginationTexts {
@@ -76,9 +77,9 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
       onClick,
     };
     return getHref ? (
-      <a {...common} href={getHref(target)}>
+      <AppLink {...common} href={getHref(target)}>
         {children}
-      </a>
+      </AppLink>
     ) : (
       <button {...common} type="button">
         {children}

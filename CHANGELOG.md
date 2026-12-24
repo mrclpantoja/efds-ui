@@ -2,6 +2,41 @@
 
 Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `@efds-ui/core`, `@efds-ui/themes`, `@efds-ui/react`, `@efds-ui/icons`, `@efds-ui/behavior`, `@efds-ui/editor`, `@efds-ui/charts`, `@efds-ui/datagrid` e `@efds-ui/vue`.
 
+## Não publicado (1.8.0)
+
+Versão menor, sem quebra de API.
+
+### Novidades
+
+- **React: links pelo roteador**. Com `<LinkProvider component={Link} navigate={…}>` em volta da aplicação, Sidebar, Navbar, Breadcrumb, Pagination, Button, Dropdown, Card, Stepper, Agenda, notificações e a paleta de comandos deixam de recarregar a página. Há código pronto para Inertia, React Router e Next.js em "Uso com React". Outra origem, âncora, `target`, `download` e `rel="external"` continuam como link comum.
+- **Sidebar: grupos recolhíveis** (`details.eds-sidebar-group`; React e Vue `SidebarGroup`). Com o menu compacto, os itens abrem num painel ao lado do trilho.
+- **Sidebar: seletor de módulo, organização ou unidade** (`.eds-sidebar-switcher`; React `SidebarSwitcher` na prop `switcher`).
+- **Sidebar: marca e rodapé sempre à vista**. Só a lista do meio rola (`.eds-sidebar-body`). React e Vue já montam assim; no HTML, ponha a `div` em volta das seções. Sem ela, nada muda.
+- **Sidebar: saber se está compacta**, à mão ou pela largura. React `useSidebar()`; no HTML, o atributo `data-compact` e o evento `eds:sidebar-compact-change`. `texts.expand` dá um rótulo próprio ao botão quando o menu está recolhido.
+- **Paleta de comandos: "Buscando…"** enquanto a fonte remota responde. Os resultados da busca anterior saem na hora, e abaixo do mínimo de caracteres a lista diz quanto falta digitar.
+- **Paleta de comandos: Recentes com fonte remota**. O que foi escolhido desde que a página abriu aparece sem consultar o servidor. `rememberItems` (`data-eds-command-remember`) guarda também os textos para outra visita; não ligue se a busca devolve dados pessoais.
+- **Dropdown**: item de duas linhas (`.eds-dropdown-item-text` e `-description`) e marca no item com `aria-current="true"`.
+- **Editor Completo: anexar arquivo**. Inserir > Anexar arquivo envia ao seu sistema e insere o link com nome, tipo e tamanho. Só aparece com o envio configurado (`attachments`, `data-eds-editor-file-upload-url`). **Quem filtra o HTML no servidor** precisa liberar a classe `eds-prose-file` no `a` (`allowed-html.json` já traz).
+- **Tabela larga no conteúdo**: só a tabela rola, e não o texto inteiro, no editor e no conteúdo exibido (com `@efds-ui/behavior` ou o componente novo `<Prose>`). O HTML salvo não muda.
+- **Editor em tela cheia**: fica acima de cabeçalhos fixos, com o texto numa coluna de leitura. Token novo `--eds-z-fullscreen`.
+- **React: `Prose`**, para exibir o conteúdo salvo do editor. O HTML precisa vir sanitizado do servidor.
+- **Temas: folhas opcionais** no `@efds-ui/themes`: `mode-dark-class.css` (classes `.dark` e `.light`), `mode-system.css` (preferência do sistema, sem JavaScript) e `shadcn.css` (variáveis do shadcn/ui apontando para os tokens do efDS.ui).
+- **Tokens novos para conviver com outro CSS**: `--eds-font-size-base` e `--eds-line-height-base` (só o texto do `body`; padrão 14px e 20px) e `--eds-layout-app-height` (altura do `.eds-app`; padrão `100dvh`).
+- **Documentação**: páginas Uso com Tailwind e shadcn/ui, Importação seletiva e Novidades; tabela de cores por tema e modo com o contraste calculado; Políticas reescritas para a série 1.x; aviso sobre a fonte Inter na Instalação.
+- **Releases no GitHub**: cada publicação passa a criar a Release com o texto deste arquivo.
+
+### Mudou
+
+- **`data-theme` sozinho numa subárvore** agora troca a cor de ação e o foco, no modo herdado; antes exigia `data-mode` junto. Quem contava com a cor herdada nesse caso verá a cor do tema.
+- Agenda, filtro, barra da tabela, upload, cortador, item arrastável, Kanban e lista de etiquetas têm tamanho de texto próprio e não acompanham mais o do `body`.
+- **Paleta de comandos (React)**: o `href` de um item só navega se for http, https ou relativo, como já era no HTML.
+
+### Corrigido
+
+- **App shell**: textos só para leitor de tela no conteúdo esticavam o shell, que podia rolar por dentro e esconder o cabeçalho.
+- **Gráficos em área escura dentro de página clara** (e o contrário): cores das séries, grade e eixos seguem o modo da área.
+- **Impressão**: áreas com `data-theme` próprio também saem em preto.
+
 ## 1.7.1 (23/12/2026)
 
 Sem quebra de API. As novidades ficam no editor, que é experimental. Quem filtra no servidor o HTML dele precisa liberar as classes novas da figura (veja abaixo).

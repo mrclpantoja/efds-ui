@@ -1,5 +1,6 @@
 import { ClassTable } from '../../components/ClassTable';
 import { CodeBlock } from '../../components/CodeBlock';
+import { ModeColorTable, ThemeColorTables } from '../../components/ColorTables';
 import { Section } from '../../components/Section';
 import { ColorSwatches, RadiusScale, SpaceScale } from '../../components/TokenSamples';
 
@@ -198,6 +199,31 @@ export default function Tokens() {
           acompanham.
         </p>
         <ColorSwatches />
+        <h3 className="eds-text-h3">Valores e contraste por tema e modo</h3>
+        <p>
+          Valor hexadecimal final de cada cor e o contraste do par em que ela é usada, calculados a
+          partir dos arquivos de tokens quando esta página é montada. O mínimo do WCAG 2.2 AA é
+          4,5:1 para texto e 3:1 para borda de campo e anel de foco.
+        </p>
+        <ThemeColorTables />
+        <ModeColorTable />
+        <h3 className="eds-text-h3">Tamanho do texto do body e altura do app shell</h3>
+        <ClassTable
+          caption="Tokens para adaptar o efDS.ui ao app que o recebe"
+          headers={['Token', 'Uso']}
+          rows={[
+            {
+              name: '--eds-font-size-base, --eds-line-height-base',
+              effect:
+                'Só o body usa. Padrão: 14px e 20px. Os componentes têm tamanho próprio e não mudam.',
+            },
+            {
+              name: '--eds-layout-app-height',
+              effect:
+                'Altura do .eds-app. Padrão: 100dvh. Mude quando o shell divide a janela com outro elemento ou mora numa moldura.',
+            },
+          ]}
+        />
         <h3 className="eds-text-h3">Espaço</h3>
         <SpaceScale />
         <h3 className="eds-text-h3">Raio</h3>

@@ -1,9 +1,16 @@
 import { createRef } from 'react';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell, AppShellHeader, AppShellNavToggle } from '../AppShell';
-import { Sidebar, SidebarItem, SidebarSection } from './Sidebar';
+import {
+  Sidebar,
+  SidebarGroup,
+  SidebarItem,
+  SidebarSection,
+  SidebarSwitcher,
+  useSidebar,
+} from './Sidebar';
 
 /* jsdom não implementa a Popover API (e trata o popover fechado como oculto, daí `hidden: true`): simula só o que o componente usa (hidePopover + `toggle`). */
 function fireToggle(nav: HTMLElement, newState: 'open' | 'closed') {
@@ -316,5 +323,122 @@ describe('Sidebar: scrollTop do trilho', () => {
     });
     expect(nav.style.getPropertyValue('--_sidebar-scroll')).toBe('30px');
     vi.unstubAllGlobals();
+  });
+});
+
+describe('Sidebar 1.8: corpo, grupos, seletor e useSidebar', () => {
+  const summary = (name: string) => screen.getByText(name).closest('summary') as HTMLElement;
+  const details = (name: string) => summary(name).parentElement as HTMLDetailsElement;
+
+  function Probe() {
+    const { compact, collapsed, setCollapsed } = useSidebar();
+    return (
+      <button type="button" onClick={() => setCollapsed(!collapsed)}>
+        {compact ? 'compacta' : 'larga'}
+      </button>
+    );
+  }
+
+  function Nav({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
+    return (
+      <Sidebar footer={<Probe />}>
+        <SidebarGroup label="Folha" defaultOpen onOpenChange={onOpenChange} badge={2}>
+          <SidebarItem href="#calculo">Cálculo</SidebarItem>
+        </SidebarGroup>
+        <SidebarGroup label="Cadastros">
+          <SidebarItem href="#cargos">Cargos</SidebarItem>
+        </SidebarGroup>
+      </Sidebar>
+    );
+  }
+
+  it('só o conteúdo fica na área que rola; rodapé e seletor ficam fora dela', () => {
+    render(
+      <Sidebar
+        footer={<span>Rodapé</span>}
+        switcher={
+          <SidebarSwitcher label="Módulo" value="a" items={[{ value: 'a', label: 'RH' }]} />
+        }
+      >
+        <SidebarItem href="#a">Item</SidebarItem>
+      </Sidebar>,
+    );
+    const body = document.querySelector('.eds-sidebar-body') as HTMLElement;
+    expect(body).toContainElement(screen.getByText('Item'));
+    expect(body).not.toContainElement(screen.getByText('Rodapé'));
+    expect(body.previousElementSibling).toHaveClass('eds-sidebar-switcher');
+  });
+
+  it('grupo: abre e fecha com o título, controlado ou não', () => {
+    const onOpenChange = vi.fn();
+    render(<Nav onOpenChange={onOpenChange} />);
+    expect(details('Folha').open).toBe(true);
+    fireEvent.click(summary('Folha'));
+    expect(details('Folha').open).toBe(false);
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(details('Cadastros').open).toBe(false);
+  });
+
+  it('compacta: grupos viram painel, um por vez, e a escolha anterior volta ao expandir', async () => {
+    const onOpenChange = vi.fn();
+    render(<Nav onOpenChange={onOpenChange} />);
+    // O jsdom oculta (e não deixa focar) popover fechado.
+    document.querySelector('nav')?.removeAttribute('popover');
+    fireEvent.click(screen.getByText('larga'));
+    await waitFor(() => expect(screen.getByText('compacta')).toBeInTheDocument());
+    expect(details('Folha').open).toBe(false);
+    fireEvent.click(summary('Folha'));
+    expect(details('Folha')).toHaveAttribute('data-flyout');
+    fireEvent.click(summary('Cadastros'));
+    expect(details('Folha').open).toBe(false);
+    expect(details('Cadastros').open).toBe(true);
+    fireEvent.keyDown(screen.getByText('Cargos'), { key: 'Escape' });
+    expect(details('Cadastros').open).toBe(false);
+    expect(summary('Cadastros')).toHaveFocus();
+    fireEvent.click(screen.getByText('compacta'));
+    await waitFor(() => expect(details('Folha').open).toBe(true));
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('texts.expand troca o rótulo do botão quando recolhida', async () => {
+    const user = userEvent.setup();
+    render(<Sidebar texts={{ collapse: 'Recolher', expand: 'Expandir' }} />);
+    const button = document.querySelector('[aria-expanded]') as HTMLElement;
+    expect(button).toHaveTextContent('Recolher');
+    await user.click(button);
+    expect(button).toHaveTextContent('Expandir');
+  });
+
+  it('seletor: nome com o prefixo, atual marcado e escolha avisada uma vez', () => {
+    const onValueChange = vi.fn();
+    render(
+      <SidebarSwitcher
+        label="Módulo"
+        value="rh"
+        onValueChange={onValueChange}
+        items={[
+          { value: 'rh', label: 'Pessoal', description: 'Folha e cadastro' },
+          { value: 'fin', label: 'Financeiro' },
+        ]}
+      />,
+    );
+    const trigger = document.querySelector('button.eds-sidebar-item') as HTMLElement;
+    expect(trigger).toHaveAccessibleName('Módulo: Pessoal');
+    const items = Array.from(document.querySelectorAll<HTMLElement>('.eds-dropdown-item'));
+    expect(items[0]).toHaveAttribute('aria-current', 'true');
+    expect(items[1]).not.toHaveAttribute('aria-current');
+    fireEvent.click(items[0] as HTMLElement);
+    expect(onValueChange).not.toHaveBeenCalled();
+    fireEvent.click(items[1] as HTMLElement);
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith(
+      'fin',
+      expect.objectContaining({ label: 'Financeiro' }),
+    );
+  });
+
+  it('useSidebar fora da Sidebar avisa', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(() => render(<Probe />)).toThrow('useSidebar deve ser usado dentro de <Sidebar>.');
+    vi.restoreAllMocks();
   });
 });

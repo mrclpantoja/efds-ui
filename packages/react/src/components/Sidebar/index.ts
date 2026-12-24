@@ -1,9 +1,20 @@
-export { Sidebar, SidebarSection, SidebarItem } from './Sidebar';
+export {
+  Sidebar,
+  SidebarGroup,
+  SidebarItem,
+  SidebarSection,
+  SidebarSwitcher,
+  useSidebar,
+} from './Sidebar';
 export type {
-  SidebarProps,
-  SidebarTexts,
-  SidebarSectionProps,
-  SidebarItemProps,
-  SidebarItemAsLinkProps,
+  SidebarGroupProps,
   SidebarItemAsButtonProps,
+  SidebarItemAsLinkProps,
+  SidebarItemProps,
+  SidebarProps,
+  SidebarSectionProps,
+  SidebarState,
+  SidebarSwitcherItem,
+  SidebarSwitcherProps,
+  SidebarTexts,
 } from './Sidebar';

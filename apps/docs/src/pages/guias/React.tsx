@@ -323,6 +323,12 @@ export default function GuiaReact() {
         </p>
         <CodeBlock code={nextLayout} label="Código TypeScript: app/layout.tsx" />
         <CodeBlock code={nextProviders} label="Código TypeScript: app/providers.tsx" />
+        <p>
+          Para os links da Sidebar, da Navbar e dos demais componentes não recarregarem a página,
+          ponha o <code>LinkProvider</code> no mesmo <code>providers.tsx</code>: veja{' '}
+          <a href={toHref('/comecar/uso-com-react')}>Links e roteador</a>, com o código para
+          Next.js, React Router e Inertia.
+        </p>
         <Alert tone="info" title="Server Components e a diretiva use client">
           <p>
             A partir da 1.5.0, os componentes do <code>@efds-ui/react</code> já trazem a diretiva{' '}

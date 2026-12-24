@@ -117,15 +117,28 @@ export type {
   NavbarLinkProps,
   NavbarActionsProps,
 } from './components/Navbar';
-export { Sidebar, SidebarSection, SidebarItem } from './components/Sidebar';
-export type {
-  SidebarProps,
-  SidebarTexts,
-  SidebarSectionProps,
-  SidebarItemProps,
-  SidebarItemAsLinkProps,
-  SidebarItemAsButtonProps,
+export {
+  Sidebar,
+  SidebarGroup,
+  SidebarItem,
+  SidebarSection,
+  SidebarSwitcher,
+  useSidebar,
 } from './components/Sidebar';
+export type {
+  SidebarGroupProps,
+  SidebarItemAsButtonProps,
+  SidebarItemAsLinkProps,
+  SidebarItemProps,
+  SidebarProps,
+  SidebarSectionProps,
+  SidebarState,
+  SidebarSwitcherItem,
+  SidebarSwitcherProps,
+  SidebarTexts,
+} from './components/Sidebar';
+export { LinkProvider } from './components/LinkProvider';
+export type { LinkProviderProps } from './components/LinkProvider';
 export { Breadcrumb, BreadcrumbItem } from './components/Breadcrumb';
 export type {
   BreadcrumbProps,
@@ -553,6 +566,9 @@ export type {
   ImageCropperTexts,
 } from './components/ImageCropper';
 export type { Crop as ImageCrop, CropState as ImageCropState } from '@efds-ui/behavior/image';
+// Conteúdo rico salvo (`.eds-prose`)
+export { Prose } from './components/Prose';
+export type { ProseProps, ProseTexts } from './components/Prose';
 // Visualizador de arquivos
 export { FileViewer, useFileViewer } from './components/FileViewer';
 export type {

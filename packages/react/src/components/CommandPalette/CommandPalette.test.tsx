@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDialogPolyfill, installPopoverStyle } from '../../test-utils/dom-polyfills';
+import { LinkProvider } from '../LinkProvider';
 import { CommandPalette, type CommandPaletteItem } from '.';
 
 const items: CommandPaletteItem[] = [
@@ -202,6 +203,84 @@ describe('CommandPalette', () => {
     expect(document.querySelector('.eds-command-empty')).toHaveTextContent(
       'Não foi possível carregar os comandos.',
     );
+  });
+
+  it('nova busca tira na hora os resultados da anterior e mostra "Buscando…"', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const loadItems = vi.fn(async () => [{ value: 'p1', label: 'Pedido 0001' }]);
+    const onSelect = vi.fn();
+    render(<CommandPalette loadItems={loadItems} onSelect={onSelect} defaultOpen />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(labels()).toEqual(['Pedido 0001']);
+    fireEvent.change(combo(), { target: { value: 'nota' } });
+    expect(labels()).toEqual([]);
+    expect(document.querySelector('.eds-command-loading')).not.toHaveAttribute('hidden');
+    expect(document.querySelector('.eds-command-empty')).toHaveAttribute('hidden');
+    fireEvent.keyDown(combo(), { key: 'Enter' });
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('com minChars, mostra o que falta digitar e os Recentes escolhidos na página', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const loadItems = vi.fn(async () => [{ value: 'p1', label: 'Pedido 0001' }]);
+    render(<CommandPalette loadItems={loadItems} minChars={2} recent defaultOpen />);
+    expect(document.querySelector('.eds-command-empty')).toHaveTextContent(
+      'Digite pelo menos 2 caracteres para buscar.',
+    );
+    fireEvent.change(combo(), { target: { value: 'ped' } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    fireEvent.click(screen.getByRole('option', { hidden: true }));
+    expect(localStorage.getItem('eds:command-recent')).toBe('["p1"]');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
+    key({ key: 'k', ctrlKey: true });
+    await waitFor(() => expect(labels()).toEqual(['Pedido 0001']));
+    expect(loadItems).toHaveBeenCalledTimes(1);
+  });
+
+  it('rememberItems guarda rótulo e destino; desligado, apaga os rótulos guardados', () => {
+    localStorage.setItem(
+      'eds:command-recent',
+      JSON.stringify([{ value: 'p1', label: 'Pedido 0001', href: '/pedidos/1' }]),
+    );
+    const loadItems = vi.fn(async () => []);
+    const { unmount } = render(
+      <CommandPalette loadItems={loadItems} minChars={2} recent rememberItems defaultOpen />,
+    );
+    expect(labels()).toEqual(['Pedido 0001']);
+    unmount();
+    render(<CommandPalette loadItems={loadItems} minChars={2} recent defaultOpen />);
+    expect(labels()).toEqual([]);
+    expect(localStorage.getItem('eds:command-recent')).toBe('["p1"]');
+  });
+
+  it('com LinkProvider, o href vai para o roteador; destino inseguro é ignorado', async () => {
+    const navigate = vi.fn();
+    const user = userEvent.setup();
+    const list = [
+      { value: 'a', label: 'Pedidos', href: '/pedidos' },
+      { value: 'b', label: 'Ruim', href: 'javascript:alert(1)' },
+    ];
+    const { unmount } = render(
+      <LinkProvider navigate={navigate}>
+        <CommandPalette items={list} defaultOpen />
+      </LinkProvider>,
+    );
+    await user.click(screen.getByRole('option', { name: 'Pedidos', hidden: true }));
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/pedidos');
+    unmount();
+    render(
+      <LinkProvider navigate={navigate}>
+        <CommandPalette items={list} defaultOpen />
+      </LinkProvider>,
+    );
+    await user.click(screen.getByRole('option', { name: 'Ruim', hidden: true }));
+    expect(navigate).toHaveBeenCalledOnce();
   });
 
   it('textos configuráveis e rodapé', () => {

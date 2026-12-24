@@ -43,6 +43,11 @@ const eventos: Record<string, readonly Evento[]> = {
     { name: 'eds:popover-close', on: '.eds-popover', detail: '{ trigger }.' },
     { name: 'eds:sidebar-toggle', on: '.eds-sidebar', detail: '{ collapsed: boolean }.' },
     {
+      name: 'eds:sidebar-compact-change',
+      on: '.eds-sidebar',
+      detail: '{ compact: boolean }. O menu ficou compacto ou voltou, à mão ou pela largura.',
+    },
+    {
       name: 'eds:wizard-beforechange',
       on: 'form[data-eds-wizard]',
       cancelable: true,

@@ -124,6 +124,9 @@ import SegmentedPage from './pages/componentes/Segmented';
 import TagPage from './pages/componentes/Tag';
 import TimePickerPage from './pages/componentes/TimePicker';
 import IdiomasPage from './pages/comecar/Idiomas';
+import ImportacaoSeletivaPage from './pages/comecar/ImportacaoSeletiva';
+import NovidadesPage from './pages/comecar/Novidades';
+import GuiaTailwindPage from './pages/guias/Tailwind';
 // Imagem
 import CarouselPage from './pages/componentes/Carousel';
 import GalleryPage from './pages/componentes/Gallery';
@@ -309,6 +312,12 @@ const allRoutes: readonly DocRoute[] = [
   // Começar
   { path: '/', title: 'Introdução', section: 'comecar', page: Introducao },
   { path: '/comecar/instalacao', title: 'Instalação', section: 'comecar', page: Instalacao },
+  {
+    path: '/comecar/importacao-seletiva',
+    title: 'Importação seletiva',
+    section: 'comecar',
+    page: ImportacaoSeletivaPage,
+  },
   { path: '/comecar/uso-com-html', title: 'Uso com HTML', section: 'comecar', page: UsoComHtml },
   { path: '/comecar/uso-com-react', title: 'Uso com React', section: 'comecar', page: UsoComReact },
   {
@@ -373,6 +382,7 @@ const allRoutes: readonly DocRoute[] = [
     section: 'comecar',
     page: AcessibilidadePage,
   },
+  { path: '/comecar/novidades', title: 'Novidades', section: 'comecar', page: NovidadesPage },
   { path: '/comecar/politicas', title: 'Políticas', section: 'comecar', page: PoliticasPage },
   { path: '/comecar/quem-usa', title: 'Quem usa', section: 'comecar', page: QuemUsaPage },
 
@@ -384,6 +394,12 @@ const allRoutes: readonly DocRoute[] = [
     title: 'TanStack Query',
     section: 'guias',
     page: GuiaTanStackQueryPage,
+  },
+  {
+    path: '/guias/tailwind',
+    title: 'Uso com Tailwind e shadcn/ui',
+    section: 'guias',
+    page: GuiaTailwindPage,
   },
   { path: '/guias/angular', title: 'Angular', section: 'guias', page: GuiaAngularPage },
   { path: '/guias/laravel', title: 'Laravel', section: 'guias', page: GuiaLaravelPage },

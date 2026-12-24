@@ -31,17 +31,32 @@ export default function Instalacao() {
     <>
       <p className="eds-text-body-lg">
         Versão atual: <strong>{VERSION}</strong>, publicada no npm sob o escopo{' '}
-        <a href="https://www.npmjs.com/org/efds-ui">@efds-ui</a>, licença MIT. A API pode mudar até
-        a 1.0.
+        <a href="https://www.npmjs.com/org/efds-ui">@efds-ui</a>, licença MIT. A API segue o
+        versionamento semântico (veja <a href={toHref('/comecar/politicas')}>Políticas</a>).
       </p>
+
+      <Alert tone="warning" title="Carregue a fonte Inter: o efDS.ui não a traz">
+        <p>
+          Sem ela, a página continua funcionando, mas o texto sai na fonte do sistema (Segoe UI,
+          Roboto, Helvetica...): as larguras mudam e rótulos podem quebrar em outro ponto. Instale{' '}
+          <code>@fontsource-variable/inter</code> e importe-o no ponto de entrada.
+        </p>
+        <CodeBlock
+          code={`pnpm add @fontsource-variable/inter\n\n${fontSnippet}`}
+          label="Carregamento da fonte Inter"
+        />
+      </Alert>
 
       <Section title="Instalar os pacotes">
         <p>
-          Seis pacotes. <code>react</code> e <code>react-dom</code> (18 ou 19) são peer dependencies
-          de <code>@efds-ui/react</code> e <code>@efds-ui/icons</code>. Quem usa só HTML instala{' '}
-          <code>@efds-ui/core</code> e <code>@efds-ui/themes</code> (CSS) e, para o comportamento de
-          Tabs, Modal, Toast, Table, Combobox, DatePicker, FileUpload e PageLoader,{' '}
-          <code>@efds-ui/behavior</code> (JavaScript puro, sem dependências).
+          São nove pacotes: <code>core</code>, <code>themes</code>, <code>icons</code>,{' '}
+          <code>behavior</code>, <code>react</code>, <code>editor</code>, <code>charts</code>,{' '}
+          <code>datagrid</code> e <code>vue</code>. Instale só os que usar. <code>react</code> e{' '}
+          <code>react-dom</code> (18 ou 19) são peer dependencies de <code>@efds-ui/react</code> e{' '}
+          <code>@efds-ui/icons</code>. Quem usa só HTML instala <code>@efds-ui/core</code> e{' '}
+          <code>@efds-ui/themes</code> (CSS) e, para o comportamento de Tabs, Modal, Toast, Table,
+          Combobox, DatePicker, FileUpload e PageLoader, <code>@efds-ui/behavior</code> (JavaScript
+          puro, sem dependências).
         </p>
         <CodeBlock code={addPnpm} label="Instalação com pnpm" />
         <CodeBlock code={addNpm} label="Instalação com npm" />
@@ -87,20 +102,10 @@ export default function Instalacao() {
           dos imports.
         </p>
         <CodeBlock code={importSelective} label="Importação seletiva do CSS" />
-      </Section>
-
-      <Section title="Carregar a fonte Inter">
-        <Alert tone="info" title="A fonte é do consumidor">
-          <p>
-            O core define <code>Inter</code> como família padrão, mas não carrega a fonte. Se ela
-            não for carregada, o navegador usa a fonte de reserva do sistema.
-          </p>
-        </Alert>
-        <p>Uma forma é o pacote self-hosted do Fontsource:</p>
-        <CodeBlock
-          code={`pnpm add @fontsource-variable/inter\n\n${fontSnippet}`}
-          label="Carregamento da fonte"
-        />
+        <p>
+          Alguns componentes precisam de outros (o Dropdown usa o Button). A tabela está em{' '}
+          <a href={toHref('/comecar/importacao-seletiva')}>Importação seletiva</a>.
+        </p>
       </Section>
 
       <Section title="Declarar os eixos no HTML">

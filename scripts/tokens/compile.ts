@@ -1,5 +1,6 @@
 /** Pipeline puro: textos JSON → CSS gerados (ou lista de problemas). */
 
+import { buildDerived } from './derive.ts';
 import { parseTokenFile, type TokenFile, type TokenIssue } from './parse.ts';
 import { buildOutputs } from './render.ts';
 import { validateFiles } from './validate.ts';
@@ -24,7 +25,10 @@ export function compileTokens(sources: SourceInput[]): CompileResult {
   }
   // Só valida o conjunto quando todos os arquivos são estruturalmente válidos.
   if (issues.length === 0) issues.push(...validateFiles(files));
-  return { issues, outputs: issues.length === 0 ? buildOutputs(files) : new Map() };
+  if (issues.length > 0) return { issues, outputs: new Map() };
+  const derived = buildDerived(files);
+  if (derived.issues.length > 0) return { issues: derived.issues, outputs: new Map() };
+  return { issues, outputs: new Map([...buildOutputs(files), ...derived.outputs]) };
 }
 
 export function formatIssue(issue: TokenIssue): string {

@@ -1,5 +1,6 @@
 import { forwardRef, type OlHTMLAttributes } from 'react';
 import { cx } from '../../utils/cx';
+import { AppLink } from '../LinkProvider/AppLink';
 import { focusSectionTitle } from '../../internal/sections';
 import { mergeTexts } from '../../utils/texts';
 
@@ -85,7 +86,7 @@ export const Stepper = forwardRef<HTMLOListElement, StepperProps>(function Stepp
               <span className="eds-stepper-marker" aria-hidden="true" />
               <span className="eds-stepper-label">
                 {step.href !== undefined ? (
-                  <a
+                  <AppLink
                     className="eds-stepper-link"
                     href={step.href}
                     aria-current={isCurrent ? 'step' : undefined}
@@ -97,7 +98,7 @@ export const Stepper = forwardRef<HTMLOListElement, StepperProps>(function Stepp
                   >
                     {step.label}
                     {suffix}
-                  </a>
+                  </AppLink>
                 ) : (
                   <>
                     {step.label}

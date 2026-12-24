@@ -20,7 +20,7 @@ const normalize = (css: string): string => css.replace(/\s+/g, '');
 const expectedFiles = (pkg: 'core' | 'themes'): string[] => {
   const src = resolve(ROOT, pkg, 'src');
   if (pkg === 'themes') {
-    return ['index', ...cssNames(resolve(src, 'tokens'))].map((n) => `${n}.css`);
+    return ['index', 'shadcn', ...cssNames(resolve(src, 'tokens'))].map((n) => `${n}.css`);
   }
   return [
     'index.css',

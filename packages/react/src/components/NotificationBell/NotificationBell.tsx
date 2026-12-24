@@ -1,6 +1,7 @@
 import { forwardRef, type ReactNode } from 'react';
 import { useAnnouncer } from '../../internal/announcer';
 import { cx } from '../../utils/cx';
+import { AppLink } from '../LinkProvider/AppLink';
 import { mergeTexts } from '../../utils/texts';
 import { Button } from '../Button';
 import { IconDisc, type IconDiscTone } from '../IconDisc';
@@ -181,9 +182,9 @@ export const NotificationBell = forwardRef<HTMLButtonElement, NotificationBellPr
                     data-id={item.id}
                   >
                     {item.href !== undefined ? (
-                      <a className="eds-notification-link" href={item.href} onClick={click}>
+                      <AppLink className="eds-notification-link" href={item.href} onClick={click}>
                         {body}
-                      </a>
+                      </AppLink>
                     ) : (
                       <button type="button" className="eds-notification-link" onClick={click}>
                         {body}

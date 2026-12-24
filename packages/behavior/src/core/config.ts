@@ -280,6 +280,9 @@ export interface Messages extends ValidationMessages, Partial<FilesTexts> {
   commandRecent: string;
   commandEmpty: string;
   commandError: string;
+  commandLoading: string;
+  commandHintOne: string;
+  commandHintMany: string;
   // Agenda: `{count}`, `{date}`, `{title}`
   agendaMore: string;
   agendaMoreLabel: string;
@@ -301,6 +304,8 @@ export interface Messages extends ValidationMessages, Partial<FilesTexts> {
   bannerClose: string;
   // Imagem, galeria e corte de imagem: `{current}`, `{total}`, `{percent}`, `{degrees}`, `{size}`
   imageUnavailable: string;
+  /** Nome da região de uma tabela larga sem legenda em `.eds-prose`. */
+  proseTable: string;
   galleryTitle: string;
   galleryClose: string;
   galleryPrev: string;
@@ -761,6 +766,9 @@ export const defaultMessages: Messages = {
   commandRecent: 'Recentes',
   commandEmpty: 'Nenhum resultado para "{query}".',
   commandError: 'Não foi possível carregar os comandos.',
+  commandLoading: 'Buscando…',
+  commandHintOne: 'Digite para buscar.',
+  commandHintMany: 'Digite pelo menos {count} caracteres para buscar.',
   // Agenda
   agendaMore: '+{count} mais',
   agendaMoreLabel: '{count} mais eventos em {date}',
@@ -781,6 +789,7 @@ export const defaultMessages: Messages = {
   // Banner
   bannerClose: 'Fechar aviso',
   imageUnavailable: 'Imagem indisponível',
+  proseTable: 'Tabela',
   galleryTitle: 'Galeria de imagens',
   galleryClose: 'Fechar',
   galleryPrev: 'Imagem anterior',

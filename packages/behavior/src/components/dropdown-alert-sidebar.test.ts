@@ -369,3 +369,89 @@ describe('sidebar', () => {
     document.removeEventListener('eds:sidebar-toggle', onCollapse);
   });
 });
+
+describe('sidebar: compacta e grupos', () => {
+  let restore: () => void;
+  let destroy: () => void;
+  const group = (id: string) => byId(id) as HTMLDetailsElement;
+  const compact = async (on: boolean) => {
+    byId('nav').toggleAttribute('data-collapsed', on);
+    await flush();
+  };
+  beforeEach(() => {
+    restore = installDomPolyfills();
+    document.body.innerHTML = `
+      <nav class="eds-sidebar" id="nav" aria-label="Principal">
+        <div class="eds-sidebar-body">
+          <details class="eds-sidebar-group" id="folha" open>
+            <summary class="eds-sidebar-item" id="t-folha"><span class="eds-sidebar-label">Folha</span></summary>
+            <div class="eds-sidebar-group-items"><a class="eds-sidebar-item" id="calculo" href="#calculo">Cálculo</a></div>
+          </details>
+          <details class="eds-sidebar-group" id="cadastros">
+            <summary class="eds-sidebar-item" id="t-cadastros"><span class="eds-sidebar-label">Cadastros</span></summary>
+            <div class="eds-sidebar-group-items"><a class="eds-sidebar-item" href="#cargos">Cargos</a></div>
+          </details>
+        </div>
+      </nav>
+      <button type="button" id="fora">Fora</button>`;
+    destroy = initSidebar(document);
+  });
+  afterEach(() => {
+    destroy();
+    restore();
+    document.body.innerHTML = '';
+  });
+
+  it('marca data-compact, emite o evento e guarda os grupos abertos', async () => {
+    const log: boolean[] = [];
+    byId('nav').addEventListener('eds:sidebar-compact-change', (e) => log.push(e.detail.compact));
+    expect(byId('nav')).not.toHaveAttribute('data-compact');
+    await compact(true);
+    expect(byId('nav')).toHaveAttribute('data-compact');
+    expect(group('folha').open).toBe(false);
+    await compact(false);
+    expect(byId('nav')).not.toHaveAttribute('data-compact');
+    expect(group('folha').open).toBe(true);
+    expect(group('cadastros').open).toBe(false);
+    expect(log).toEqual([true, false]);
+  });
+
+  it('na compacta abre um painel por vez; Esc fecha e devolve o foco ao título', async () => {
+    await compact(true);
+    byId('t-folha').click();
+    expect(group('folha')).toHaveAttribute('data-flyout');
+    expect(group('folha').open).toBe(true);
+    expect(byId('calculo').parentElement).toHaveAttribute('data-title', 'Folha');
+    byId('t-cadastros').click();
+    expect(group('folha').open).toBe(false);
+    expect(group('cadastros').open).toBe(true);
+    byId('t-folha').click();
+    byId('calculo').focus();
+    byId('calculo').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    expect(group('folha').open).toBe(false);
+    expect(byId('t-folha')).toHaveFocus();
+    expect(byId('calculo').parentElement).not.toHaveAttribute('popover');
+  });
+
+  it('o painel fecha ao clicar fora, ao sair com o foco e ao escolher', async () => {
+    await compact(true);
+    byId('t-folha').click();
+    byId('fora').dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(group('folha').open).toBe(false);
+    byId('t-folha').click();
+    byId('fora').focus();
+    expect(group('folha').open).toBe(false);
+    byId('t-folha').click();
+    byId('calculo').click();
+    expect(group('folha').open).toBe(false);
+  });
+
+  it('destroy devolve os grupos e tira os atributos', async () => {
+    await compact(true);
+    destroy();
+    expect(group('folha').open).toBe(true);
+    expect(byId('nav')).not.toHaveAttribute('data-compact');
+  });
+});

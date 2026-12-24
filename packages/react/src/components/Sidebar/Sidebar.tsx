@@ -1,36 +1,77 @@
 import {
   createContext,
-  createElement,
   forwardRef,
   useContext,
   useEffect,
   useLayoutEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type AnchorHTMLAttributes,
   type ButtonHTMLAttributes,
+  type DetailsHTMLAttributes,
+  type ElementType,
   type HTMLAttributes,
   type MouseEvent,
   type ReactNode,
   type Ref,
 } from 'react';
-import { followScrollTop } from '@efds-ui/behavior/internal';
+import {
+  followScrollTop,
+  showSidebarFlyout,
+  watchSidebarCompact,
+} from '@efds-ui/behavior/internal';
 import { flushSync } from 'react-dom';
 import { cx } from '../../utils/cx';
 import { mergeTexts } from '../../utils/texts';
 import { SidebarCollapseGlyph } from '../../internal/glyphs-d';
 import { mergeRefs } from '../../internal/refs-d';
 import { CloseGlyph } from '../../internal/glyphs';
+import { useControllable } from '../../internal/useControllable';
+import { Dropdown, DropdownItem } from '../Dropdown';
+import { AppLink } from '../LinkProvider/AppLink';
 import { AppShellContext, SidebarSlotContext, useShellState } from '../AppShell/context';
 
-const SidebarContext = createContext<{ onNavigate: () => void } | null>(null);
+/** Estado da Sidebar para conteúdo próprio dentro dela (`useSidebar`). */
+export interface SidebarState {
+  /** Compacta de fato, à mão ou pela largura do shell: só ícones à vista. */
+  compact: boolean;
+  /** Escolha da pessoa no botão de recolher (não muda com a largura). */
+  collapsed: boolean;
+  setCollapsed: (collapsed: boolean) => void;
+  /** Aberta como painel lateral no celular. */
+  navOpen: boolean;
+  /** Fecha o painel lateral; não faz nada quando ele não está aberto. Chame ao navegar por código. */
+  closeNav: () => void;
+}
+
+interface SidebarContextValue extends SidebarState {
+  onNavigate: () => void;
+  /** Grupo aberto em painel ao lado do trilho (só na compacta). */
+  flyout: string | null;
+  setFlyout: (id: string | null) => void;
+}
+
+const SidebarContext = createContext<SidebarContextValue | null>(null);
+
+/** Estado da `<Sidebar>` em volta: use em conteúdo próprio (cartão, rodapé) para se adaptar à compacta. */
+export function useSidebar(): SidebarState {
+  const value = useContext(SidebarContext);
+  if (!value) throw new Error('useSidebar deve ser usado dentro de <Sidebar>.');
+  const { compact, collapsed, setCollapsed, navOpen, closeNav } = value;
+  return { compact, collapsed, setCollapsed, navOpen, closeNav };
+}
+
+const useIsoLayoutEffect = typeof document === 'undefined' ? useEffect : useLayoutEffect;
 
 export interface SidebarTexts {
   /** Nome do landmark `<nav>` (o `aria-label` da instância vence). Padrão: "Principal". */
   label: string;
-  /** Rótulo fixo do botão de colapsar (não muda com o estado). */
+  /** Rótulo do botão de recolher. Padrão: "Menu lateral", igual nos dois estados. */
   collapse: string;
+  /** Rótulo do mesmo botão com a sidebar recolhida (ex.: "Expandir menu"). Sem ele vale `collapse`. */
+  expand?: string;
   /** Nome do botão de fechar do off-canvas (mobile). */
   close: string;
 }
@@ -40,7 +81,9 @@ export interface SidebarProps extends Omit<HTMLAttributes<HTMLElement>, 'childre
   brandIcon?: ReactNode;
   /** Nome da marca (some na sidebar compacta, por CSS). */
   brandLabel?: ReactNode;
-  /** Seções (`<SidebarSection>`) e itens. */
+  /** Seletor de contexto (`<SidebarSwitcher>`), fixo abaixo da marca. */
+  switcher?: ReactNode;
+  /** Seções (`<SidebarSection>`), grupos e itens: a parte que rola. */
   children?: ReactNode;
   /** Itens do rodapé, antes do botão de colapsar. */
   footer?: ReactNode;
@@ -50,7 +93,7 @@ export interface SidebarProps extends Omit<HTMLAttributes<HTMLElement>, 'childre
   collapsed?: boolean;
   defaultCollapsed?: boolean;
   onCollapsedChange?: (collapsed: boolean) => void;
-  /** Textos internos (padrões em pt-BR): `label`, `collapse` ("Menu lateral") e `close` ("Fechar menu"). */
+  /** Textos internos (padrões em pt-BR): `label`, `collapse` ("Menu lateral"), `expand` e `close` ("Fechar menu"). */
   texts?: Partial<SidebarTexts>;
   /** Ícone do botão de colapsar. */
   collapseIcon?: ReactNode;
@@ -64,6 +107,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
   {
     brandIcon,
     brandLabel,
+    switcher,
     children,
     footer,
     collapsible = true,
@@ -85,13 +129,17 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
   const shellContext = useContext(AppShellContext);
   const shell = (inShellSlot ? shellContext : null) ?? local;
   const navRef = useRef<HTMLElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   const [innerCollapsed, setInnerCollapsed] = useState(defaultCollapsed);
   const isCollapsed = collapsed ?? innerCollapsed;
-  const toggleCollapsed = () => {
-    if (collapsed === undefined) setInnerCollapsed(!isCollapsed);
-    onCollapsedChange?.(!isCollapsed);
+  const setCollapsed = (next: boolean) => {
+    if (next === isCollapsed) return;
+    if (collapsed === undefined) setInnerCollapsed(next);
+    onCollapsedChange?.(next);
   };
+  const [compact, setCompact] = useState(isCollapsed);
+  const [flyout, setFlyout] = useState<string | null>(null);
 
   // O estado do shell muda a cada abertura; o listener nativo lê sempre o valor atual.
   // `id` do consumidor vence: o shell o adota como navId (o gatilho aponta para ele).
@@ -102,10 +150,26 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
   }, [ownId, setShellNavId]);
 
   // Tooltip da compacta sem anchor-scope: publica o scrollTop do trilho (ver sidebar.css).
-  useEffect(() => (navRef.current ? followScrollTop(navRef.current) : undefined), []);
+  useEffect(() => {
+    const stops = [navRef.current, bodyRef.current].map((el) => (el ? followScrollTop(el) : null));
+    return () => stops.forEach((stop) => stop?.());
+  }, []);
+
+  // Compacta à mão ou pela largura do shell: só o CSS sabe, o observador traz ao React.
+  useIsoLayoutEffect(() => {
+    if (!navRef.current) return undefined;
+    return watchSidebarCompact(navRef.current, (value) => {
+      setCompact(value);
+      if (!value) setFlyout(null);
+    });
+  }, []);
 
   const shellRef = useRef(shell);
-  shellRef.current = shell;
+  const setCollapsedRef = useRef(setCollapsed);
+  useIsoLayoutEffect(() => {
+    shellRef.current = shell;
+    setCollapsedRef.current = setCollapsed;
+  });
 
   useEffect(() => {
     const nav = navRef.current;
@@ -133,12 +197,25 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
     return () => nav.removeEventListener('toggle', onToggle);
   }, []);
 
-  const onNavigate = () => {
-    const current = shellRef.current;
-    if (!current.navOpen) return;
-    current.navigatedRef.current = true;
-    current.closeNav();
-  };
+  const { navOpen } = shell;
+  const context = useMemo<SidebarContextValue>(
+    () => ({
+      compact,
+      collapsed: isCollapsed,
+      setCollapsed: (next) => setCollapsedRef.current(next),
+      navOpen,
+      closeNav: () => shellRef.current.closeNav(),
+      onNavigate: () => {
+        const current = shellRef.current;
+        if (!current.navOpen) return;
+        current.navigatedRef.current = true;
+        current.closeNav();
+      },
+      flyout,
+      setFlyout,
+    }),
+    [compact, isCollapsed, navOpen, flyout],
+  );
 
   // A <nav> sempre tem id: o do consumidor, o do shell (slot) ou o local gerado com useId.
   const navId = ownId ?? shell.navId;
@@ -162,7 +239,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
   );
 
   return (
-    <SidebarContext.Provider value={{ onNavigate }}>
+    <SidebarContext.Provider value={context}>
       <nav
         {...rest}
         ref={mergeRefs(navRef, ref)}
@@ -170,6 +247,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
         popover="auto"
         aria-label={ariaLabel ?? t.label}
         data-collapsed={isCollapsed || undefined}
+        data-compact={compact || undefined}
         className={cx('eds-sidebar', className)}
       >
         {hasHeader ? (
@@ -181,7 +259,10 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
         ) : (
           closeButton
         )}
-        {children}
+        {switcher}
+        <div ref={bodyRef} className="eds-sidebar-body">
+          {children}
+        </div>
         {hasFooter ? (
           <div className="eds-sidebar-footer">
             {footer}
@@ -191,10 +272,12 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
                 className="eds-sidebar-item"
                 aria-expanded={!isCollapsed}
                 aria-controls={navId}
-                onClick={toggleCollapsed}
+                onClick={() => setCollapsed(!isCollapsed)}
               >
                 {collapseIcon ?? <SidebarCollapseGlyph />}
-                <span className="eds-sidebar-label">{t.collapse}</span>
+                <span className="eds-sidebar-label">
+                  {isCollapsed ? (t.expand ?? t.collapse) : t.collapse}
+                </span>
               </button>
             ) : null}
           </div>
@@ -240,10 +323,32 @@ export type SidebarItemAsButtonProps = SidebarItemOwnProps &
   ButtonHTMLAttributes<HTMLButtonElement> & { href?: undefined };
 export type SidebarItemProps = SidebarItemAsLinkProps | SidebarItemAsButtonProps;
 
+/** Contador do item ou do grupo, com o complemento só para leitor de tela. */
+function renderBadge(badge: ReactNode, badgeLabel: ReactNode): ReactNode {
+  if (badge === undefined || badge === null || badge === false) return null;
+  return (
+    <>
+      {/* Espaço: em flex não é desenhado, mas separa as palavras do nome acessível. */}{' '}
+      <span className="eds-sidebar-badge">
+        {badge}
+        {badgeLabel ? (
+          <>
+            {' '}
+            <span className="eds-visually-hidden">{badgeLabel}</span>
+          </>
+        ) : null}
+      </span>
+    </>
+  );
+}
+
 type SidebarItemImplProps = SidebarItemOwnProps &
   HTMLAttributes<HTMLElement> & { href?: string; type?: 'button' | 'submit' | 'reset' };
 
-/** Item de navegação: `<a>` com `href`; sem `href`, `<button>`. Links fecham o off-canvas. */
+/**
+ * Item de navegação: `<a>` com `href` (ou o link do roteador, com `LinkProvider`); sem `href`,
+ * `<button>`. Links fecham o off-canvas.
+ */
 export const SidebarItem = forwardRef<HTMLElement, SidebarItemImplProps>(function SidebarItem(
   { icon, current = false, badge, badgeLabel, href, type, className, onClick, children, ...rest },
   ref,
@@ -254,31 +359,20 @@ export const SidebarItem = forwardRef<HTMLElement, SidebarItemImplProps>(functio
     onClick?.(event);
     if (isLink) sidebar?.onNavigate();
   };
-  return createElement(
-    isLink ? 'a' : 'button',
-    {
-      'aria-current': current ? 'page' : undefined,
-      ...rest,
-      ref: ref as Ref<HTMLElement>,
-      className: cx('eds-sidebar-item', className),
-      ...(isLink ? { href } : { type: type ?? 'button' }),
-      onClick: handleClick,
-    },
-    icon,
-    <span className="eds-sidebar-label">{children}</span>,
-    // Espaço entre o rótulo e o contador: em flex não é desenhado, mas separa as palavras do nome acessível.
-    badge !== undefined && badge !== null && badge !== false ? ' ' : null,
-    badge !== undefined && badge !== null && badge !== false ? (
-      <span className="eds-sidebar-badge">
-        {badge}
-        {badgeLabel ? (
-          <>
-            {' '}
-            <span className="eds-visually-hidden">{badgeLabel}</span>
-          </>
-        ) : null}
-      </span>
-    ) : null,
+  const Tag = (isLink ? AppLink : 'button') as ElementType;
+  return (
+    <Tag
+      aria-current={current ? 'page' : undefined}
+      {...rest}
+      ref={ref}
+      className={cx('eds-sidebar-item', className)}
+      {...(isLink ? { href } : { type: type ?? 'button' })}
+      onClick={handleClick}
+    >
+      {icon}
+      <span className="eds-sidebar-label">{children}</span>
+      {renderBadge(badge, badgeLabel)}
+    </Tag>
   );
 }) as unknown as {
   (props: SidebarItemAsLinkProps & { ref?: Ref<HTMLAnchorElement> }): ReactNode;
@@ -286,3 +380,184 @@ export const SidebarItem = forwardRef<HTMLElement, SidebarItemImplProps>(functio
   displayName?: string;
 };
 SidebarItem.displayName = 'SidebarItem';
+
+export interface SidebarGroupProps extends Omit<
+  DetailsHTMLAttributes<HTMLDetailsElement>,
+  'open' | 'onToggle' | 'children'
+> {
+  /** Título do grupo (nome do botão que o abre). */
+  label: ReactNode;
+  /** Ícone (decorativo). Sem ele o grupo fica sem pista na sidebar compacta. */
+  icon?: ReactNode;
+  /** Contador ao fim do título. */
+  badge?: ReactNode;
+  /** Complemento do contador no nome acessível (ex.: `pendentes`). */
+  badgeLabel?: ReactNode;
+  /** Aberto (controlado). Use com `onOpenChange`. */
+  open?: boolean;
+  /** Aberto ao montar: em geral, o grupo que contém a página atual. */
+  defaultOpen?: boolean;
+  /** Só com os rótulos à vista: o painel da sidebar compacta não muda esta escolha. */
+  onOpenChange?: (open: boolean) => void;
+  /** `<SidebarItem>`s. */
+  children?: ReactNode;
+}
+
+/**
+ * Grupo recolhível de itens (`<details>` nativo). Na sidebar compacta, os itens abrem num painel ao
+ * lado do trilho, que fecha com Esc, ao sair dele ou ao escolher.
+ */
+export const SidebarGroup = forwardRef<HTMLDetailsElement, SidebarGroupProps>(function SidebarGroup(
+  {
+    label,
+    icon,
+    badge,
+    badgeLabel,
+    open,
+    defaultOpen = false,
+    onOpenChange,
+    className,
+    children,
+    ...rest
+  },
+  ref,
+) {
+  const id = useId();
+  const sidebar = useContext(SidebarContext);
+  const groupRef = useRef<HTMLDetailsElement>(null);
+  const [isOpen, setOpen] = useControllable<boolean>(open, defaultOpen, onOpenChange);
+  const compact = sidebar?.compact ?? false;
+  const inFlyout = compact && sidebar?.flyout === id;
+  const setFlyout = sidebar?.setFlyout;
+
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!inFlyout || !group) return undefined;
+    return showSidebarFlyout(group, (returnFocus) => {
+      if (returnFocus) group.querySelector('summary')?.focus();
+      setFlyout?.(null);
+    });
+  }, [inFlyout, setFlyout]);
+
+  return (
+    <details
+      {...rest}
+      ref={mergeRefs(groupRef, ref)}
+      className={cx('eds-sidebar-group', className)}
+      open={compact ? inFlyout : isOpen}
+      data-flyout={inFlyout ? '' : undefined}
+      // O navegador também abre sozinho (busca na página, link para âncora): o estado acompanha.
+      onToggle={(event) => {
+        const now = event.currentTarget.open;
+        if (event.target === event.currentTarget && !compact && now !== isOpen) setOpen(now);
+      }}
+    >
+      <summary
+        className="eds-sidebar-item"
+        onClick={(event) => {
+          event.preventDefault();
+          if (compact) setFlyout?.(inFlyout ? null : id);
+          else setOpen(!isOpen);
+        }}
+      >
+        {icon}
+        <span className="eds-sidebar-label">{label}</span>
+        {renderBadge(badge, badgeLabel)}
+      </summary>
+      <div className="eds-sidebar-group-items">{children}</div>
+    </details>
+  );
+});
+SidebarGroup.displayName = 'SidebarGroup';
+
+export interface SidebarSwitcherItem {
+  /** Identificador do contexto. */
+  value: string;
+  label: string;
+  /** Linha de apoio, abaixo do rótulo. */
+  description?: string;
+  /** Ícone (decorativo). O do item atual aparece no seletor. */
+  icon?: ReactNode;
+  /** Com `href`, escolher navega (pelo roteador, com `LinkProvider`). */
+  href?: string;
+  disabled?: boolean;
+}
+
+export interface SidebarSwitcherProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+  /** O que se escolhe (ex.: "Módulo"): entra no nome do botão, sem aparecer na tela. */
+  label: string;
+  items: readonly SidebarSwitcherItem[];
+  /** Contexto atual. */
+  value: string;
+  onValueChange?: (value: string, item: SidebarSwitcherItem) => void;
+}
+
+type SwitcherTriggerProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  icon?: ReactNode;
+  prefix: string;
+  text: string;
+};
+
+function SwitcherTrigger({ icon, prefix, text, ...rest }: SwitcherTriggerProps) {
+  return (
+    <button {...rest} type="button" className="eds-sidebar-item">
+      {icon}
+      <span className="eds-sidebar-label">
+        <span className="eds-visually-hidden">{prefix}:</span> {text}
+      </span>
+    </button>
+  );
+}
+
+/** Troca de módulo, organização ou unidade, no topo da sidebar. Passe na prop `switcher`. */
+export const SidebarSwitcher = forwardRef<HTMLDivElement, SidebarSwitcherProps>(
+  function SidebarSwitcher({ label, items, value, onValueChange, className, ...rest }, ref) {
+    const sidebar = useContext(SidebarContext);
+    const current = items.find((item) => item.value === value);
+    return (
+      <div {...rest} ref={ref} className={cx('eds-sidebar-switcher', className)}>
+        <Dropdown
+          trigger={
+            <SwitcherTrigger icon={current?.icon} prefix={label} text={current?.label ?? label} />
+          }
+        >
+          {items.map((item) => {
+            const choose = () => {
+              if (item.value !== value) onValueChange?.(item.value, item);
+              if (item.href !== undefined) sidebar?.onNavigate();
+            };
+            const common = {
+              disabled: item.disabled,
+              'aria-current': item.value === value ? ('true' as const) : undefined,
+              onClick: choose,
+            };
+            const content = (
+              <>
+                {item.icon}
+                <span className="eds-dropdown-item-text">
+                  {item.label}
+                  {item.description ? (
+                    <>
+                      {' '}
+                      <span className="eds-dropdown-item-description">{item.description}</span>
+                    </>
+                  ) : null}
+                </span>
+              </>
+            );
+            return item.href !== undefined ? (
+              <DropdownItem key={item.value} {...common} href={item.href}>
+                {content}
+              </DropdownItem>
+            ) : (
+              <DropdownItem key={item.value} {...common}>
+                {content}
+              </DropdownItem>
+            );
+          })}
+        </Dropdown>
+      </div>
+    );
+  },
+);
+SidebarSwitcher.displayName = 'SidebarSwitcher';

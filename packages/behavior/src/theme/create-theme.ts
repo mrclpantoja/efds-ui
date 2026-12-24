@@ -421,7 +421,7 @@ export function createTheme(hex: string, options: ThemeOptions = {}): ThemeResul
  * Aplica o tema num elemento (padrão `<html>`): `data-theme` e as variáveis `--eds-accent-*`
  * em `style` (valem sobre qualquer folha, sem `<style>`, compatível com CSP). Devolve o
  * resultado e `remove()`, que desfaz tudo e volta ao `data-theme` anterior. O `data-mode` do
- * elemento continua valendo; numa subárvore, declare `data-mode` junto.
+ * elemento continua valendo; numa subárvore sem `data-mode`, vale o modo herdado.
  */
 export function applyTheme(
   hex: string,

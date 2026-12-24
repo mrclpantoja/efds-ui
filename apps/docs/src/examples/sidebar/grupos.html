@@ -1,0 +1,57 @@
+<!-- Grupos: <details> nativo, abre e fecha sem JS. Com o @efds-ui/behavior, na sidebar compacta os
+     itens abrem num painel ao lado do trilho. Só o .eds-sidebar-body rola; marca, seletor e rodapé ficam. -->
+<nav class="eds-sidebar" popover aria-label="Menu com grupos (HTML)">
+  <div class="eds-sidebar-header">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" /></svg>
+    <span class="eds-sidebar-label">Gestão Exemplo</span>
+  </div>
+  <div class="eds-sidebar-switcher">
+    <button type="button" class="eds-sidebar-item" id="modulo-botao" popovertarget="modulo-lista" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5" /></svg>
+      <span class="eds-sidebar-label"><span class="eds-visually-hidden">Módulo:</span> Pessoal</span>
+    </button>
+    <div class="eds-dropdown" id="modulo-lista" popover role="group" aria-labelledby="modulo-botao">
+      <a class="eds-dropdown-item" href="#/componentes/sidebar" aria-current="true">
+        <span class="eds-dropdown-item-text">Pessoal <span class="eds-dropdown-item-description">Folha e cadastro funcional</span></span>
+      </a>
+      <a class="eds-dropdown-item" href="#/componentes/sidebar">
+        <span class="eds-dropdown-item-text">Financeiro <span class="eds-dropdown-item-description">Contas a pagar e a receber</span></span>
+      </a>
+    </div>
+  </div>
+  <div class="eds-sidebar-body">
+    <div class="eds-sidebar-section">
+      <a class="eds-sidebar-item" href="#/componentes/sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" /></svg>
+        <span class="eds-sidebar-label">Painel</span>
+      </a>
+      <details class="eds-sidebar-group" open>
+        <summary class="eds-sidebar-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5" /></svg>
+          <span class="eds-sidebar-label">Folha</span>
+        </summary>
+        <div class="eds-sidebar-group-items">
+          <a class="eds-sidebar-item" href="#/componentes/sidebar" aria-current="page"><span class="eds-sidebar-label">Cálculo mensal</span></a>
+          <a class="eds-sidebar-item" href="#/componentes/sidebar"><span class="eds-sidebar-label">Rubricas</span></a>
+        </div>
+      </details>
+      <details class="eds-sidebar-group">
+        <summary class="eds-sidebar-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" /></svg>
+          <span class="eds-sidebar-label">Avisos</span>
+          <span class="eds-sidebar-badge">4<span class="eds-visually-hidden"> não lidos</span></span>
+        </summary>
+        <div class="eds-sidebar-group-items">
+          <a class="eds-sidebar-item" href="#/componentes/sidebar"><span class="eds-sidebar-label">Recebidos</span></a>
+          <a class="eds-sidebar-item" href="#/componentes/sidebar"><span class="eds-sidebar-label">Enviados</span></a>
+        </div>
+      </details>
+    </div>
+  </div>
+  <div class="eds-sidebar-footer">
+    <button type="button" class="eds-sidebar-item" data-eds-sidebar-collapse aria-expanded="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" /></svg>
+      <span class="eds-sidebar-label">Menu lateral</span>
+    </button>
+  </div>
+</nav>

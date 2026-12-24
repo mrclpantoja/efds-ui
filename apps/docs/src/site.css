@@ -193,6 +193,21 @@
   border-radius: var(--eds-radius-sm);
 }
 
+/* Tabela de cores: amostra, valor e contraste na mesma célula */
+.docs-color-cell,
+.docs-color-pair {
+  display: grid;
+  gap: var(--eds-space-1);
+  justify-items: start;
+  font-size: var(--eds-font-size-small);
+}
+
+.docs-color-sample,
+.docs-color-sample > .docs-swatch-chip {
+  display: block;
+  inline-size: 100%;
+}
+
 /* Catálogo de ícones */
 .docs-icon-grid {
   display: grid;
@@ -277,6 +292,24 @@
 }
 .docs-sw-status-warning {
   background: var(--eds-color-status-warning);
+}
+.docs-sw-action-primary-hover {
+  background: var(--eds-color-action-primary-hover);
+}
+.docs-sw-action-primary-active {
+  background: var(--eds-color-action-primary-active);
+}
+.docs-sw-status-info-text {
+  background: var(--eds-color-status-info-text);
+}
+.docs-sw-status-success-text {
+  background: var(--eds-color-status-success-text);
+}
+.docs-sw-status-warning-text {
+  background: var(--eds-color-status-warning-text);
+}
+.docs-sw-status-danger-text {
+  background: var(--eds-color-status-danger-text);
 }
 .docs-sw-status-danger {
   background: var(--eds-color-status-danger);

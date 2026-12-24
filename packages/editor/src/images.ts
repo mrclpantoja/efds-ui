@@ -3,9 +3,11 @@
  * para a URL do próprio sistema. NADA é enviado sem o autor configurar `uploadUrl` (ou `upload`);
  * sem isso o editor só aceita o endereço de uma imagem que já existe.
  */
-import { sameOriginHeaders } from '@efds-ui/behavior/internal';
 import { baseName, blobToFile, buildSrcset, loadImage, resizeImage } from '@efds-ui/behavior/image';
 import { safeImageSrc } from './embed';
+import { serverMessage, UploadError, uploadHeaders } from './upload';
+
+export { formatBytes, serverMessage } from './upload';
 
 export interface ImageUploadResult {
   /** Endereço da imagem salva (http, https ou caminho do sistema). */
@@ -75,11 +77,6 @@ export function checkFile(file: File, options?: EditorImageOptions): FileProblem
   return null;
 }
 
-export function formatBytes(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${Math.round((bytes / (1024 * 1024)) * 10) / 10} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
-
 /** Reduz a imagem larga demais (no navegador). Em qualquer falha, segue com o arquivo original. */
 export async function prepareFile(file: File, options?: EditorImageOptions): Promise<File> {
   // GIF perderia a animação; as demais ficam como estão se já couberem.
@@ -119,34 +116,8 @@ export function srcsetFor(src: string, options?: EditorImageOptions): string | n
 }
 
 /** Recusa com um motivo que a pessoa pode ler. A mensagem aparece no diálogo como texto puro. */
-export class ImageUploadError extends Error {
+export class ImageUploadError extends UploadError {
   override name = 'ImageUploadError';
-}
-
-const MAX_MESSAGE = 200;
-
-/** O texto de erro como frase curta, em uma linha; `null` se não houver. */
-function messageOf(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const text = value.replace(/\s+/g, ' ').trim();
-  if (!text) return null;
-  return text.length > MAX_MESSAGE ? `${text.slice(0, MAX_MESSAGE - 1)}…` : text;
-}
-
-/**
- * Motivo da recusa no corpo JSON: `{ "error": "…" }` em qualquer resposta. Nas de erro do pedido
- * (4xx) valem também a primeira mensagem de `errors` (Laravel), `detail` (ProblemDetails) e
- * `message`; nas 5xx não, porque nesses campos costuma vir detalhe técnico do servidor.
- */
-export function serverMessage(data: unknown, status: number): string | null {
-  if (typeof data !== 'object' || data === null) return null;
-  const { error, errors, detail, message } = data as Record<string, unknown>;
-  const direct =
-    messageOf(error) ?? messageOf((error as { message?: unknown } | null | undefined)?.message);
-  if (direct !== null || status < 400 || status >= 500) return direct;
-  const first =
-    typeof errors === 'object' && errors !== null ? Object.values(errors).flat()[0] : undefined;
-  return messageOf(first) ?? messageOf(detail) ?? messageOf(message);
 }
 
 /** Envia o arquivo e devolve o endereço salvo. Lança `Error` se o servidor recusar ou responder mal. */
@@ -159,14 +130,7 @@ export async function uploadImage(
   if (!options.uploadUrl) throw new Error('uploadUrl ausente');
   const body = new FormData();
   body.append(options.uploadField ?? 'file', file, file.name);
-  // Um a um: `X-CSRF-TOKEN` e `X-CSRF-Token` são o mesmo cabeçalho, e juntos sairiam repetidos.
-  const headers = new Headers({ Accept: 'application/json' });
-  for (const [name, value] of [
-    ...Object.entries(sameOriginHeaders(options.uploadUrl)),
-    ...Object.entries(options.headers ?? {}),
-  ]) {
-    headers.set(name, value);
-  }
+  const headers = uploadHeaders(options.uploadUrl, options.headers);
   const response = await fetch(options.uploadUrl, {
     method: 'POST',
     body,

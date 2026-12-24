@@ -108,6 +108,12 @@
   },
   "full": {
     "a": {
+      "class": {
+        "type": "classes",
+        "values": [
+          "eds-prose-file"
+        ]
+      },
       "href": {
         "type": "url",
         "schemes": [

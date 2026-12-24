@@ -23,8 +23,8 @@ import { AreaChart, Sparkline } from '@efds-ui/charts/react';
 
 /*
  * Vitrine da Introdução: um mini painel fictício montado só com componentes do efDS.ui. O seletor
- * de tema, modo e densidade aplica os três atributos no ELEMENTO da vitrine (tema em subárvore
- * exige data-theme e data-mode juntos); o site e o localStorage não mudam. O estado inicial é fixo
+ * de tema, modo e densidade aplica os três atributos no ELEMENTO da vitrine (o modo vai junto
+ * porque a vitrine o escolhe à parte do site); o site e o localStorage não mudam. O estado inicial é fixo
  * (azul, claro, confortável), então o HTML pré-renderizado e o hidratado são idênticos.
  */
 

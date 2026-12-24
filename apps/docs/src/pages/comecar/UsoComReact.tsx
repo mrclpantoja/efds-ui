@@ -36,6 +36,49 @@ const idioma = `import { Alert, LocaleProvider, TableExport } from '@efds-ui/rea
 </Alert>
 <TableExport data={dados} texts={{ label: 'Export', csv: 'CSV file' }} />`;
 
+const linksInertia = `import { Link, router } from '@inertiajs/react';
+import { LinkProvider } from '@efds-ui/react';
+
+// No setup do createInertiaApp, em volta de <App {...props} />
+<LinkProvider component={Link} navigate={(href) => router.visit(href)}>
+  <App {...props} />
+</LinkProvider>`;
+
+const linksReactRouter = `import { forwardRef, type AnchorHTMLAttributes } from 'react';
+import { Link, Outlet, useNavigate } from 'react-router';
+import { LinkProvider } from '@efds-ui/react';
+
+// O Link do React Router recebe "to"; os componentes passam "href".
+const RouterLink = forwardRef<HTMLAnchorElement, AnchorHTMLAttributes<HTMLAnchorElement>>(
+  ({ href = '', ...rest }, ref) => <Link {...rest} ref={ref} to={href} />,
+);
+
+// Na rota de layout, dentro do roteador
+export function Raiz() {
+  const navigate = useNavigate();
+  return (
+    <LinkProvider component={RouterLink} navigate={navigate}>
+      <Outlet />
+    </LinkProvider>
+  );
+}`;
+
+const linksNext = `'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { LinkProvider } from '@efds-ui/react';
+
+// app/providers.tsx, usado no layout raiz
+export function Providers({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  return (
+    <LinkProvider component={Link} navigate={(href) => router.push(href)}>
+      {children}
+    </LinkProvider>
+  );
+}`;
+
 export default function UsoComReact() {
   return (
     <>
@@ -49,8 +92,9 @@ export default function UsoComReact() {
         <p>
           Importe o CSS uma vez, no ponto de entrada. Não há provider de tema: tema, modo, densidade
           e forma são atributos <code>data-*</code> no <code>html</code> (veja{' '}
-          <a href={toHref('/fundamentos/temas-e-eixos')}>Temas e eixos</a>). O único provider é o{' '}
-          <code>ToastProvider</code>, e só para quem usa Toast.
+          <a href={toHref('/fundamentos/temas-e-eixos')}>Temas e eixos</a>). Os providers são
+          opcionais: <code>ToastProvider</code>, para quem usa Toast, e <code>LinkProvider</code>,
+          para os links seguirem o roteador.
         </p>
         <CodeBlock code={entrada} label="Ponto de entrada React" />
         <CodeBlock code={toast} label="Provider do Toast" />
@@ -62,6 +106,25 @@ export default function UsoComReact() {
           html={undefined}
           react={{ Component: PrimeiroComponente, source: primeiroSource }}
         />
+      </Section>
+
+      <Section title="Links e roteador">
+        <p>
+          Os componentes com <code>href</code> geram <code>&lt;a&gt;</code>, que recarrega a página.
+          Com o <code>LinkProvider</code> em volta da aplicação, Sidebar, Navbar, Breadcrumb,
+          Pagination, Button, Dropdown, Card, Stepper, Agenda e notificações usam o link do seu
+          roteador, e a paleta de comandos navega por ele. Sem o provider, nada muda.
+        </p>
+        <CodeBlock code={linksInertia} label="Código React: Inertia" />
+        <CodeBlock code={linksReactRouter} label="Código React: React Router" />
+        <CodeBlock code={linksNext} label="Código React: Next.js (App Router)" />
+        <p>
+          Continuam como <code>&lt;a&gt;</code> comum os endereços de outra origem, as âncoras da
+          própria página (<code>#…</code>) e os links com <code>target</code>, <code>download</code>{' '}
+          ou <code>rel=&quot;external&quot;</code>. Use o último para uma tela do mesmo endereço que
+          não passa pelo roteador, como a saída da sessão ou um sistema antigo. Se só tiver uma
+          função de navegação, passe <code>navigate</code> sem <code>component</code>.
+        </p>
       </Section>
 
       <Section title="Idioma e textos">

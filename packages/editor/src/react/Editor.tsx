@@ -8,6 +8,7 @@ import {
   type HTMLAttributes,
 } from 'react';
 import type { EditorView } from 'prosemirror-view';
+import type { EditorAttachmentOptions } from '../attachments';
 import { createEditor, type EditorInstance } from '../bind';
 import type { CounterOptions } from '../counter';
 import type { EditorPreset } from '../editor';
@@ -46,6 +47,8 @@ export interface EditorProps extends Omit<
   preset?: EditorPreset;
   /** Edição Completa: imagens. Nada é enviado sem `uploadUrl` ou `upload`. Lido na montagem. */
   images?: EditorImageOptions;
+  /** Edição Completa: anexar arquivo. Nada é enviado sem `uploadUrl` ou `upload`. Lido na montagem. */
+  attachments?: EditorAttachmentOptions;
   /** Edição Completa: provedores de mídia permitidos (vazio por padrão). Lido na montagem. */
   embeds?: EmbedOptions;
   /** Edição Completa: trechos do menu Modelos. Lido na montagem. */
@@ -79,6 +82,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
     onValueChange,
     preset = 'basic',
     images,
+    attachments,
     embeds,
     templates,
     counter,
@@ -117,6 +121,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
     const instance = createEditor(host, {
       preset,
       images,
+      attachments,
       embeds,
       templates,
       counter,

@@ -118,6 +118,8 @@ export interface LinkInfo {
   href: string;
   /** Abre em nova aba (`target="_blank"`). */
   newTab: boolean;
+  /** Link de arquivo anexado (edição Completa). */
+  file: boolean;
   text: string;
   from: number;
   to: number;
@@ -133,20 +135,23 @@ export function findLink(state: EditorState): LinkInfo | null {
   if (!empty) {
     let href: string | null = null;
     let newTab = false;
+    let file = false;
     state.doc.nodesBetween(from, to, (node) => {
       const mark = node.isText ? link.isInSet(node.marks) : undefined;
       if (mark && href === null) {
         href = mark.attrs.href as string;
         newTab = mark.attrs.target === '_blank';
+        file = mark.attrs.file === true;
       }
     });
     if (href === null) return null;
-    return { href, newTab, text: state.doc.textBetween(from, to), from, to };
+    return { href, newTab, file, text: state.doc.textBetween(from, to), from, to };
   }
   const parent = $from.parent;
   const base = $from.start();
   let offset = 0;
-  let range: { start: number; end: number; href: string; newTab: boolean } | null = null;
+  type Range = { start: number; end: number; href: string; newTab: boolean; file: boolean };
+  let range: Range | null = null;
   parent.forEach((child) => {
     const start = base + offset;
     const end = start + child.nodeSize;
@@ -158,14 +163,16 @@ export function findLink(state: EditorState): LinkInfo | null {
     const href = mark.attrs.href as string;
     if (range && range.end === start && range.href === href) range.end = end;
     else if (!range || range.end < $from.pos) {
-      range = { start, end, href, newTab: mark.attrs.target === '_blank' };
+      const newTab = mark.attrs.target === '_blank';
+      range = { start, end, href, newTab, file: mark.attrs.file === true };
     }
   });
-  const found = range as { start: number; end: number; href: string; newTab: boolean } | null;
+  const found = range as Range | null;
   if (!found || !(found.start < $from.pos && $from.pos < found.end)) return null;
   return {
     href: found.href,
     newTab: found.newTab,
+    file: found.file,
     text: state.doc.textBetween(found.start, found.end),
     from: found.start,
     to: found.end,
@@ -392,7 +399,12 @@ export function applyLink(href: string, text?: string, newTab?: boolean): Comman
     const { from, to, empty } = state.selection;
     const range = existing ? { from: existing.from, to: existing.to } : { from, to };
     const blank = newTab ?? existing?.newTab ?? false;
-    const mark = link.create({ href: safe, target: blank ? '_blank' : null });
+    // Editar um anexo (endereço ou texto) mantém a marca de arquivo.
+    const mark = link.create({
+      href: safe,
+      target: blank ? '_blank' : null,
+      file: existing?.file ?? false,
+    });
     const tr = state.tr;
     const label = text?.trim();
     const current = state.doc.textBetween(range.from, range.to);
@@ -413,6 +425,35 @@ export function applyLink(href: string, text?: string, newTab?: boolean): Comman
       if (empty) tr.setSelection(TextSelection.create(tr.doc, state.selection.from));
     }
     dispatch(tr.scrollIntoView());
+    return true;
+  };
+}
+
+/**
+ * Insere o link de um arquivo anexado (texto comum, editável). Com seleção, entra depois dela;
+ * onde não cabe link (bloco de código, imagem selecionada), vira um parágrafo logo abaixo.
+ */
+export function insertFileLink(href: string, text: string): Command {
+  return (state, dispatch) => {
+    const safe = safeHref(href);
+    if (safe === null) return false;
+    if (!dispatch) return true;
+    const link = markType(state, 'link');
+    const mark = link.create({ href: safe, file: true });
+    const { $to } = state.selection;
+    const node = state.schema.text(text, [mark]);
+    const inline = $to.parent.inlineContent && $to.parent.type.allowsMarkType(link);
+    const tr = state.tr;
+    let end: number;
+    if (inline) {
+      tr.insert($to.pos, node);
+      end = $to.pos + text.length;
+    } else {
+      const at = $to.depth > 0 ? $to.after($to.depth) : $to.pos;
+      tr.insert(at, nodeType(state, 'paragraph').create(null, node));
+      end = at + 1 + text.length;
+    }
+    dispatch(tr.setSelection(TextSelection.create(tr.doc, end)).scrollIntoView());
     return true;
   };
 }

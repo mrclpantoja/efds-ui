@@ -1,6 +1,7 @@
 import { emit, ensureId, focusEl, hidePopover, safeMatches } from '../core/dom';
 import { followScrollTop } from '../core/position';
 import { bindAll, type Behavior } from '../core/registry';
+import { showSidebarFlyout, watchSidebarCompact } from '../core/sidebar';
 
 /**
  * Sidebar do app shell (`.eds-app > .eds-sidebar[popover]`, off-canvas no mobile): enquanto
@@ -109,10 +110,82 @@ export const sidebarCollapseBehavior: Behavior = {
 /** Tooltip da compacta sem anchor-scope: o trilho (qualquer .eds-sidebar) publica o scrollTop. */
 export const sidebarScrollBehavior: Behavior = {
   name: 'sidebar-scroll',
+  selector: '.eds-sidebar, .eds-sidebar-body',
+  bind: (scroller) => followScrollTop(scroller),
+};
+
+/**
+ * Compacta e grupos: escreve `data-compact` na sidebar enquanto ela está só com ícones (à mão ou
+ * pela largura do shell) e emite `eds:sidebar-compact-change`. Na compacta, os grupos abertos se
+ * recolhem e cada um abre num painel ao lado do trilho; ao voltar a ter rótulos, reabrem.
+ */
+export const sidebarCompactBehavior: Behavior = {
+  name: 'sidebar-compact',
   selector: '.eds-sidebar',
-  bind: (nav) => followScrollTop(nav),
+  bind(nav) {
+    let compact = false;
+    let started = false;
+    let flyout: { group: HTMLDetailsElement; stop: () => void } | null = null;
+    const reopen = new Set<HTMLDetailsElement>();
+
+    const closeFlyout = (returnFocus = false) => {
+      if (!flyout) return;
+      const { group, stop } = flyout;
+      flyout = null;
+      if (returnFocus) focusEl(group.querySelector<HTMLElement>(':scope > summary'));
+      stop();
+      group.open = false;
+      group.removeAttribute('data-flyout');
+    };
+
+    const onClick = (event: Event) => {
+      if (!compact) return;
+      const summary = (event.target as Element).closest('summary');
+      const group = summary?.parentElement;
+      if (!(group instanceof HTMLDetailsElement) || !group.matches('.eds-sidebar-group')) return;
+      event.preventDefault();
+      const same = flyout?.group === group;
+      closeFlyout();
+      if (same) return;
+      group.setAttribute('data-flyout', '');
+      group.open = true;
+      flyout = { group, stop: showSidebarFlyout(group, closeFlyout) };
+    };
+
+    const stopWatching = watchSidebarCompact(nav, (value) => {
+      compact = value;
+      nav.toggleAttribute('data-compact', compact);
+      if (compact) {
+        for (const group of nav.querySelectorAll<HTMLDetailsElement>('.eds-sidebar-group[open]')) {
+          reopen.add(group);
+          group.open = false;
+        }
+      } else {
+        closeFlyout();
+        for (const group of reopen) group.open = true;
+        reopen.clear();
+      }
+      if (started) emit(nav, 'sidebar-compact-change', { compact });
+      started = true;
+    });
+    nav.addEventListener('click', onClick);
+
+    return () => {
+      stopWatching();
+      nav.removeEventListener('click', onClick);
+      closeFlyout();
+      for (const group of reopen) group.open = true;
+      reopen.clear();
+      nav.removeAttribute('data-compact');
+    };
+  },
 };
 
 export function initSidebar(root: ParentNode = document): () => void {
-  return bindAll(root, [sidebarBehavior, sidebarCollapseBehavior, sidebarScrollBehavior]);
+  return bindAll(root, [
+    sidebarBehavior,
+    sidebarCollapseBehavior,
+    sidebarScrollBehavior,
+    sidebarCompactBehavior,
+  ]);
 }

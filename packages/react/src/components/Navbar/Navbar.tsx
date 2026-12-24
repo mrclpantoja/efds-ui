@@ -1,5 +1,6 @@
 import { forwardRef, type AnchorHTMLAttributes, type HTMLAttributes } from 'react';
 import { cx } from '../../utils/cx';
+import { AppLink } from '../LinkProvider/AppLink';
 
 export type NavbarProps = HTMLAttributes<HTMLElement>;
 
@@ -20,9 +21,9 @@ export const NavbarBrand = forwardRef<HTMLAnchorElement, NavbarBrandProps>(funct
   ref,
 ) {
   return (
-    <a {...rest} ref={ref} className={cx('eds-navbar-brand', className)}>
+    <AppLink {...rest} ref={ref} className={cx('eds-navbar-brand', className)}>
       {children}
-    </a>
+    </AppLink>
   );
 });
 NavbarBrand.displayName = 'NavbarBrand';
@@ -49,14 +50,14 @@ export const NavbarLink = forwardRef<HTMLAnchorElement, NavbarLinkProps>(functio
   ref,
 ) {
   return (
-    <a
+    <AppLink
       aria-current={current ? 'page' : undefined}
       {...rest}
       ref={ref}
       className={cx('eds-navbar-link', className)}
     >
       {children}
-    </a>
+    </AppLink>
   );
 });
 NavbarLink.displayName = 'NavbarLink';

@@ -380,6 +380,10 @@
       "description": "Quantos itens recentes lembrar (número) ou false.\n\nefDS.ui (command)"
     },
     {
+      "name": "data-eds-command-remember",
+      "description": "Guarda também rótulo, descrição e destino dos recentes (não use com dados pessoais).\n\nefDS.ui (command) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
       "name": "data-eds-command-shortcut",
       "description": "Atalho que abre a paleta (padrão mod+k) ou false.\n\nefDS.ui (command)"
     },
@@ -634,6 +638,18 @@
       "description": "Provedores de mídia permitidos (youtube, vimeo...), separados por vírgula.\n\nefDS.ui (editor)"
     },
     {
+      "name": "data-eds-editor-file-accept",
+      "description": "Tipos aceitos no anexo, como no accept do input (padrão application/pdf).\n\nefDS.ui (editor)"
+    },
+    {
+      "name": "data-eds-editor-file-max-size",
+      "description": "Tamanho máximo, em bytes, do arquivo anexado.\n\nefDS.ui (editor)"
+    },
+    {
+      "name": "data-eds-editor-file-upload-url",
+      "description": "URL de envio dos arquivos anexados (edição full).\n\nefDS.ui (editor)"
+    },
+    {
       "name": "data-eds-editor-hide",
       "description": "Controles que não aparecem na barra do editor, separados por vírgula.\n\nefDS.ui (editor) · Aceita uma lista separada por vírgula.",
       "values": [
@@ -690,6 +706,9 @@
         },
         {
           "name": "embed"
+        },
+        {
+          "name": "attachment"
         },
         {
           "name": "rule"
@@ -750,7 +769,7 @@
     },
     {
       "name": "data-eds-editor-upload-headers",
-      "description": "Cabeçalhos do envio das imagens, em JSON (ex.: X-CSRF-TOKEN). Só vão para URL de mesma origem.\n\nefDS.ui (editor)"
+      "description": "Cabeçalhos do envio de imagens e anexos, em JSON (ex.: X-CSRF-TOKEN). Só vão para URL de mesma origem.\n\nefDS.ui (editor)"
     },
     {
       "name": "data-eds-editor-upload-url",

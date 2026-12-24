@@ -42,6 +42,12 @@ const descriptions: Record<string, string> = {
     'Textos e idioma dos componentes do efDS.ui: mensagens pt-BR configuráveis, locale de datas e números e como traduzir.',
   '/comecar/acessibilidade':
     'Acessibilidade no efDS.ui: WCAG 2.2 AA, teclado, foco visível, leitores de tela, contraste e o que cabe a quem usa os componentes.',
+  '/comecar/importacao-seletiva':
+    'Importação seletiva do CSS do efDS.ui: quais arquivos cada componente precisa e o tamanho comprimido de recortes reais.',
+  '/comecar/novidades':
+    'Novidades do efDS.ui: o que mudou em cada versão dos pacotes, com correções e mudanças que pedem atenção.',
+  '/guias/tailwind':
+    'Guia do efDS.ui com Tailwind CSS 4 e shadcn/ui: ordem das camadas, tokens, classe .dark, variáveis do shadcn e adoção gradual.',
   '/comecar/politicas':
     'Políticas do efDS.ui: versionamento semântico, depreciação, navegadores e versões de React suportados, suporte, segurança e selo de estabilidade dos componentes.',
   '/comecar/uso-com-vue':

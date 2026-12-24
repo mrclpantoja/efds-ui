@@ -8,7 +8,7 @@
  *   - o app shell deixa de ter altura de viewport e rolagem interna (senão só a primeira "tela"
  *     sairia no papel); a Table perde a rolagem e repete o cabeçalho a cada página.
  *   - cores em preto e branco legíveis, também a partir do modo escuro (texto claro em papel branco
- *     some): os tokens semânticos são remapeados para cores de sistema, sem sombras.
+ *     some) e em subárvores com data-mode ou data-theme: os tokens semânticos são remapeados para cores de sistema, sem sombras.
  *   - linhas de tabela, cards, alertas e itens não são cortados entre páginas; títulos não ficam
  *     órfãos no fim da página.
  *   - links externos no conteúdo mostram o endereço depois do texto.
@@ -16,7 +16,8 @@
 @layer eds.utilities {
   @media print {
     :root,
-    [data-mode] {
+    [data-mode],
+    [data-theme] {
       color-scheme: light;
 
       --eds-color-bg-page: Canvas;

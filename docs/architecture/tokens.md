@@ -41,6 +41,22 @@ Seletores dos eixos (um arquivo por valor, nunca por combinação):
 
 `:where(:root)` tem especificidade zero, então qualquer atributo de eixo vence os padrões — e eixos podem ser aplicados também em subárvores, não só no `<html>`. Os arquivos dos valores padrão (blue, light, comfortable, soft) existem para permitir voltar ao padrão dentro de uma subárvore.
 
+## CSS derivado dos modos
+
+`scripts/tokens/derive.ts` gera, a partir de `mode-light.json` e `mode-dark.json` (nada é copiado à mão; `tokens:check` cobre):
+
+| Saída                                                | Seletor                                                    | Papel                                                               |
+| ---------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------- |
+| `packages/themes/src/tokens/mode-dark-class.css`     | `.dark:not([data-mode])`, `.light:not([data-mode])`        | ponte opcional para a convenção de classes                          |
+| `packages/themes/src/tokens/mode-system.css`         | `:root:not([data-mode], .light)` em `prefers-color-scheme` | modo do sistema, opcional                                           |
+| `packages/core/src/tokens/derived-theme-subtree.css` | `[data-theme]:not([data-mode])`                            | tema em subárvore recalcula o que depende do acento no modo herdado |
+
+As duas primeiras são só de tela (`@media screen`), para a impressão continuar em preto, e declaram `color-scheme` em `eds.base` (vence o `:root` do core). Nenhuma entra no `index.css` de themes.
+
+A terceira lê o modo herdado de `--_scheme-light` / `--_scheme-dark`, um interruptor privado (uma fica `initial`, a outra vazia). Não usa `light-dark()`: os empacotadores reescrevem a função e o valor lido por `getComputedStyle` deixaria de ser uma cor. Entram nela, automaticamente, os tokens de modo que referenciam `accent-*`, direta ou indiretamente; eles precisam existir nos dois modos.
+
+Fora do gerador, `packages/themes/src/shadcn.css` (à mão) mapeia as variáveis do shadcn/ui para tokens semânticos; `scripts/tokens/shadcn.test.ts` confere os nomes e o contraste.
+
 ## Tema × modo: escala de acento
 
 Temas **não** definem `action-primary` diretamente. Cada tema define a escala de acento `--eds-accent-{50,100,200,300,400,500,600,700,800,900}` apontando para os seus primitivos (`{blue-500}`, `{green-500}`...). Os tokens semânticos de ação e foco (`color-action-primary`, `-hover`, `-active`, `-subtle`, `color-focus-ring`...) referenciam passos de `accent-*`, e o **modo** escolhe os passos (ex.: light usa `accent-500`; dark pode usar `accent-400`). Assim tema e modo combinam sem arquivo por combinação.

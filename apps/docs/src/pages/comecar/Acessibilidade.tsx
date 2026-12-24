@@ -146,9 +146,47 @@ export default function AcessibilidadePage() {
             Em alturas muito baixas (zoom de 400%, celular deitado, até 30rem) Drawer e Modal rolam
             por inteiro, com cabeçalho e rodapé compactos; o corpo não tem rolagem própria.
           </li>
+        </ul>
+      </Section>
+
+      <Section title="O que já foi verificado e o que falta">
+        <p>
+          Registro do que há, sem selo de conformidade: nenhuma verificação abaixo substitui o teste
+          da sua aplicação.
+        </p>
+        <h3 className="eds-text-h3">Automatizado, a cada mudança (CI)</h3>
+        <ul className="docs-list">
           <li>
-            A validação com leitores de tela (NVDA, VoiceOver), Safari e forced-colors reais é a
-            Fase 7 do roteiro manual: a parte automatizável foi feita em jsdom e Chromium.
+            axe-core com as regras WCAG A e AA (2.0 a 2.2) em todas as rotas deste site, nos motores
+            Chromium, Firefox e WebKit no modo claro, e no Chromium no modo escuro. A tela com o
+            mapa fica fora do axe no Firefox do ambiente de teste, que fecha a aba.
+          </li>
+          <li>
+            Testes de teclado, foco e ARIA (unitários e no navegador) e contraste calculado dos
+            tokens de cor.
+          </li>
+        </ul>
+        <h3 className="eds-text-h3">Manual</h3>
+        <ul className="docs-list">
+          <li>
+            Novembro de 2026, antes da 1.0: rodada automatizada em Chrome, Edge e Firefox instalados
+            e sessões manuais com NVDA, toque, contraste do Windows, animação reduzida, zoom e
+            320px, sem falha relatada. O registro não traz o detalhe de cada sessão e cobre só os
+            componentes que existiam então.
+          </li>
+        </ul>
+        <h3 className="eds-text-h3">Pendente</h3>
+        <ul className="docs-list">
+          <li>
+            Leitor de tela e toque real nos componentes criados depois da 1.0 (visualizador e
+            gerenciador de arquivos, editor Completo, Dropdown em modo menu, Kanban, DataGrid,
+            gráficos, carrossel, comparação de imagens, entre outros). Há um roteiro para parte
+            deles, sem resultado registrado.
+          </li>
+          <li>VoiceOver (macOS e iOS): não há registro.</li>
+          <li>
+            Safari real: não há registro. O WebKit usado nos testes é o mesmo motor, não o mesmo
+            navegador.
           </li>
         </ul>
       </Section>

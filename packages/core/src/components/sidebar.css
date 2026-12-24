@@ -4,16 +4,28 @@
  *
  *   <nav class="eds-sidebar" id="nav" popover aria-label="Principal">
  *     <div class="eds-sidebar-header"><svg …/><span class="eds-sidebar-label">Marca</span></div>
- *     <div class="eds-sidebar-section">
- *       <p class="eds-sidebar-section-title">Geral</p>
- *       <a class="eds-sidebar-item" href="…" aria-current="page">
- *         <svg aria-hidden="true" …/><span class="eds-sidebar-label">Dashboard</span>
- *       </a>
- *       <a class="eds-sidebar-item" href="…"><svg …/><span class="eds-sidebar-label">Contas</span>
- *         <span class="eds-sidebar-badge">3<span class="eds-visually-hidden"> vencidas</span></span></a>
+ *     <div class="eds-sidebar-switcher">…botão .eds-sidebar-item + .eds-dropdown (opcional)…</div>
+ *     <div class="eds-sidebar-body">   (só esta parte rola; cabeçalho e rodapé ficam à vista)
+ *       <div class="eds-sidebar-section">
+ *         <p class="eds-sidebar-section-title">Geral</p>
+ *         <a class="eds-sidebar-item" href="…" aria-current="page">
+ *           <svg aria-hidden="true" …/><span class="eds-sidebar-label">Dashboard</span>
+ *         </a>
+ *         <a class="eds-sidebar-item" href="…"><svg …/><span class="eds-sidebar-label">Contas</span>
+ *           <span class="eds-sidebar-badge">3<span class="eds-visually-hidden"> vencidas</span></span></a>
+ *         <details class="eds-sidebar-group" open>
+ *           <summary class="eds-sidebar-item"><svg …/><span class="eds-sidebar-label">Folha</span></summary>
+ *           <div class="eds-sidebar-group-items">…itens .eds-sidebar-item…</div>
+ *         </details>
+ *       </div>
  *     </div>
  *     <div class="eds-sidebar-footer">…itens (<a> ou <button class="eds-sidebar-item">)…</div>
  *   </nav>
+ *
+ * Sem .eds-sidebar-body (marcação anterior à 1.8) a sidebar rola inteira, como antes.
+ * Grupo na compacta: o JS abre os itens num painel ao lado do trilho ([data-flyout]); sem JS eles
+ * aparecem no próprio trilho, com ícone ou ponto e o rótulo no tooltip. [data-compact] (escrito pelo
+ * JS) diz que a sidebar está compacta, à mão ou pela largura: use-o em conteúdo próprio.
  *
  * Compacta = trocar --_tokens: a largura, a opacidade dos textos e o "modo tooltip" do
  * rótulo. O ícone não se move (padding inicial calculado a partir da largura compacta); o
@@ -106,6 +118,44 @@
       flex: none;
       inline-size: var(--_sidebar-icon);
       block-size: var(--_sidebar-icon);
+    }
+  }
+
+  /* Área que rola: cabeçalho, seletor e rodapé ficam fixos. */
+  .eds-sidebar-body {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Janela muito baixa (zoom de 400%, celular deitado): a sidebar inteira volta a rolar, senão
+     cabeçalho e rodapé esmagariam a lista (WCAG 1.4.10). Mesma medida do Drawer. */
+  @media (max-height: 30rem) {
+    .eds-sidebar-body {
+      flex: 1 0 auto;
+      overflow: visible;
+    }
+  }
+
+  .eds-sidebar-header,
+  .eds-sidebar-switcher,
+  .eds-sidebar-footer {
+    flex: none;
+  }
+
+  /* Seletor de contexto (módulo, organização): botão .eds-sidebar-item que abre um .eds-dropdown. */
+  .eds-sidebar-switcher {
+    padding: var(--eds-space-2) var(--_sidebar-pad);
+    border-block-end: var(--eds-border-width) solid var(--eds-color-border-default);
+
+    & > .eds-sidebar-item {
+      box-sizing: border-box;
+      inline-size: 100%;
+      padding-inline-start: calc(var(--_sidebar-item-start) - var(--eds-border-width));
+      border: var(--eds-border-width) solid var(--eds-color-border-default);
+      color: var(--eds-color-text-primary);
     }
   }
 
@@ -280,6 +330,7 @@
       var(--_badge-dot) + var(--_badge-t) * (var(--eds-icon-size-md) - var(--_badge-dot))
     );
 
+    position: relative; /* prende o complemento oculto (absoluto), que esticaria o .eds-app */
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -317,6 +368,144 @@
     margin-inline-start: calc(
       (1 - var(--_badge-t)) * (-1 * var(--eds-space-3) - var(--_badge-dot) / 2)
     );
+  }
+
+  /* Grupo recolhível: <details> nativo; o <summary> é um .eds-sidebar-item. */
+  .eds-sidebar-group > .eds-sidebar-item {
+    list-style: none;
+    user-select: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  /* Seta do grupo e do seletor (dois lados de um quadrado girado); some na compacta. */
+  .eds-sidebar-group > .eds-sidebar-item::after,
+  .eds-sidebar-switcher > .eds-sidebar-item::after {
+    content: '';
+    flex: none;
+    box-sizing: border-box;
+    inline-size: 0.4375rem;
+    block-size: 0.4375rem;
+    margin-inline-end: var(--eds-space-1);
+    border-inline-end: var(--eds-border-width-strong) solid currentColor;
+    border-block-end: var(--eds-border-width-strong) solid currentColor;
+    translate: 0 -25%;
+    rotate: 45deg;
+    opacity: var(--_sidebar-text);
+    transition: rotate var(--eds-motion-duration-fast) var(--eds-motion-easing-standard);
+  }
+
+  .eds-sidebar-group[open] > .eds-sidebar-item::after,
+  .eds-sidebar-switcher > .eds-sidebar-item[aria-expanded='true']::after {
+    translate: 0 25%;
+    rotate: 225deg;
+  }
+
+  /* Grupo fechado com a página atual dentro: a pista sobe para o título (cor e peso). */
+  .eds-sidebar-group:not([open]):has([aria-current='page']) > .eds-sidebar-item {
+    --_item-fg: var(--eds-color-action-primary);
+    --_item-icon: var(--eds-color-action-primary);
+
+    font-weight: var(--eds-font-weight-semibold);
+  }
+
+  .eds-sidebar-group-items {
+    --_sidebar-indent: var(--_sidebar-text);
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--eds-space-1);
+    padding-block-start: var(--eds-space-1);
+
+    /* Recuo só com rótulos à vista; na compacta tudo se alinha ao eixo dos ícones. */
+    & > .eds-sidebar-item {
+      padding-inline-start: calc(
+        var(--_sidebar-item-start) + var(--_sidebar-indent) * var(--eds-space-5)
+      );
+
+      /* Sem ícone: alinha ao rótulo do grupo; no trilho, um ponto ocupa o lugar do ícone. */
+      &:not(:has(> svg)) {
+        padding-inline-start: calc(
+          var(--_sidebar-item-start) + var(--_sidebar-indent) *
+            (var(--_sidebar-icon) + var(--eds-space-3))
+        );
+
+        &::before {
+          content: '';
+          flex: none;
+          box-sizing: border-box;
+          inline-size: calc((1 - var(--_sidebar-text)) * var(--eds-space-2));
+          block-size: calc((1 - var(--_sidebar-text)) * var(--eds-space-2));
+          margin-inline: calc(
+              (1 - var(--_sidebar-text)) * (var(--_sidebar-icon) - var(--eds-space-2)) / 2
+            )
+            calc(
+              (1 - var(--_sidebar-text)) * (var(--_sidebar-icon) - var(--eds-space-2)) / 2 -
+                var(--_sidebar-text) * var(--eds-space-3)
+            );
+
+          /* Borda, não fundo: sobrevive a forced-colors. */
+          border: calc((1 - var(--_sidebar-text)) * var(--eds-space-1)) solid currentColor;
+          border-radius: var(--eds-radius-full);
+        }
+      }
+    }
+  }
+
+  /* Compacta: painel ao lado do trilho (top layer, popover="manual" posto pelo JS, que também grava
+     o canto em --_sidebar-fly-x/-y). Dentro dele os itens voltam a ter rótulo. */
+  .eds-sidebar-group[data-flyout] {
+    /* O tooltip do título sairia por cima do painel. */
+    & > .eds-sidebar-item > .eds-sidebar-label {
+      opacity: 0;
+    }
+
+    & > .eds-sidebar-group-items {
+      --_sidebar-text: 1;
+      --_sidebar-indent: 0;
+      --_sidebar-item-start: var(--eds-space-3);
+      --_sidebar-tip-position: static;
+      --_sidebar-tip-offset: 0;
+      --_sidebar-tip-gap: 0;
+      --_sidebar-tip-follow: 0;
+      --_sidebar-tip-pad: 0;
+      --_sidebar-tip-bg: transparent;
+      --_sidebar-tip-fg: currentColor;
+
+      position: fixed;
+      inset: auto;
+      left: var(--_sidebar-fly-x, 0);
+      top: var(--_sidebar-fly-y, 0);
+      z-index: var(--eds-z-dropdown);
+      box-sizing: border-box;
+      inline-size: var(--eds-layout-sidebar-width);
+      max-block-size: calc(100dvh - var(--eds-space-5));
+      margin: 0;
+      padding: var(--eds-space-2);
+      overflow: hidden auto;
+      border: var(--eds-border-width) solid var(--eds-color-border-default);
+      border-radius: var(--eds-radius-md);
+      background: var(--eds-color-bg-surface);
+      color: var(--eds-color-text-secondary);
+      font-size: var(--eds-font-size-body);
+      line-height: var(--eds-line-height-body);
+      box-shadow: var(--eds-shadow-md);
+
+      /* Nome do grupo, só visual (o título já o diz ao leitor de tela). */
+      &::before {
+        content: attr(data-title);
+        content: attr(data-title) / '';
+        flex: none;
+        padding-block: var(--eds-space-1);
+        padding-inline: var(--eds-space-3);
+        color: var(--eds-color-text-muted);
+        font-size: var(--eds-font-size-small);
+        font-weight: var(--eds-font-weight-semibold);
+        line-height: var(--eds-line-height-small);
+      }
+    }
   }
 
   /* Compacta à mão. */

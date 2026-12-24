@@ -60,6 +60,9 @@ export interface FullToolbar {
   hasEmbeds: boolean;
   templates: EditorTemplate[];
   openImage: () => void;
+  /** Há envio de arquivo configurado. */
+  hasAttachments: boolean;
+  openAttachment: () => void;
   openEmbed: () => void;
   openChars: () => void;
   openFind: () => void;
@@ -97,6 +100,7 @@ export const EDITOR_CONTROLS = [
   'insert',
   'image',
   'embed',
+  'attachment',
   'rule',
   'quoteAuthor',
   'listStart',
@@ -695,6 +699,14 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
         name: 'embed',
         label: (s) => (findEmbed(s) ? t.embedEdit : t.embed),
         run: () => full.openEmbed(),
+        dialog: true,
+      });
+    }
+    if (full.hasAttachments) {
+      more.item({
+        name: 'attachment',
+        label: t.attachment,
+        run: () => full.openAttachment(),
         dialog: true,
       });
     }

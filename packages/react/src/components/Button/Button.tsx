@@ -3,6 +3,7 @@ import {
   forwardRef,
   type AnchorHTMLAttributes,
   type ButtonHTMLAttributes,
+  type ElementType,
   type HTMLAttributes,
   type KeyboardEvent,
   type MouseEvent,
@@ -11,6 +12,7 @@ import {
   type RefAttributes,
 } from 'react';
 import { cx } from '../../utils/cx';
+import { AppLink } from '../LinkProvider/AppLink';
 import { mergeTexts } from '../../utils/texts';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'danger';
@@ -120,7 +122,7 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ImplProp
     onKeyDown?.(event);
   };
 
-  return createElement(isLink ? 'a' : 'button', {
+  return createElement((isLink ? AppLink : 'button') as ElementType, {
     ...rest,
     ref: ref as Ref<HTMLElement>,
     className: cx(

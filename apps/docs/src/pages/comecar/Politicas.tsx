@@ -11,9 +11,9 @@ export default function Politicas() {
   return (
     <>
       <p className="eds-text-body-lg">
-        Regras que valem a partir da 1.0.0: o que conta como mudança que quebra, como uma API deixa
-        de existir, o que é suportado e por quanto tempo. Ter isso por escrito permite planejar
-        atualizações sem surpresa.
+        Regras da série 1.x: o que conta como mudança que quebra, como uma API deixa de existir, o
+        que é suportado e por quanto tempo. Ter isso por escrito permite planejar atualizações sem
+        surpresa.
       </p>
 
       <Section title="Versionamento (SemVer)">
@@ -36,17 +36,6 @@ export default function Politicas() {
             <strong>Correção (1.0.1):</strong> conserta defeito sem alterar a API.
           </li>
         </ul>
-
-        <h3 className="eds-text-h3">Atualizar da 0.1 para a 1.0</h3>
-        <p>
-          A 1.0.0 revisou a API inteira antes de congelá-la e renomeou eventos, atributos, props e
-          tipos. O{' '}
-          <a href="https://github.com/mrclpantoja/efds-ui/blob/main/docs/migracao-1.0.md">
-            guia de migração
-          </a>{' '}
-          traz cada nome antigo ao lado do novo, separado por camada (HTML, JavaScript puro e
-          React).
-        </p>
 
         <h3 className="eds-text-h3">O que faz parte da API pública</h3>
         <p>Mudar ou remover qualquer item abaixo é uma quebra e só acontece numa versão maior:</p>
@@ -185,7 +174,6 @@ export default function Politicas() {
       </Section>
 
       <Section title="Suporte às versões">
-        <p>Os prazos abaixo valem a partir da 1.0.0.</p>
         <ul className="docs-list">
           <li>
             <strong>Versão maior atual:</strong> recebe correções, melhorias e funcionalidades
@@ -199,10 +187,15 @@ export default function Politicas() {
             <strong>Versões mais antigas:</strong> sem suporte. O CHANGELOG traz o guia para
             atualizar.
           </li>
-          <li>
-            <strong>Pré-1.0 (0.x):</strong> sem garantia de compatibilidade entre versões menores.
-          </li>
         </ul>
+        <p>
+          Histórico: as versões 0.x não garantiam compatibilidade entre versões menores. Quem ainda
+          está nelas tem o{' '}
+          <a href="https://github.com/mrclpantoja/efds-ui/blob/main/docs/migracao-1.0.md">
+            guia de migração para a 1.0
+          </a>
+          .
+        </p>
         <p>
           Quem precisa de prazo contratual (órgãos públicos, por exemplo) pode falar com a{' '}
           <a href="https://innovationtech.com.br/">Innovation Tech</a>, que mantém o projeto.

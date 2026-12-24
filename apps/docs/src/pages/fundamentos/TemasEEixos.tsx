@@ -13,6 +13,9 @@ import subarvoreSource from '../../examples/temas/subarvore.tsx?raw';
 const importSeletivo = `import '@efds-ui/themes/theme-green.css';   // só o tema verde
 import '@efds-ui/themes/mode-dark.css';      // só o modo escuro`;
 
+const pontes = `import '@efds-ui/themes/mode-dark-class.css'; // .dark e .light
+import '@efds-ui/themes/mode-system.css';     // prefers-color-scheme, sem data-mode`;
+
 const usoTemaPorCor = `import { createTheme, applyTheme } from '@efds-ui/behavior/theme';
 
 // Só gera (CSS em string, para guardar no servidor ou injetar)
@@ -120,8 +123,8 @@ export default function TemasEEixos() {
       <Section title="Os cinco temas">
         <p>
           Cada célula abaixo declara um <code>data-theme</code> diferente, nos dois modos (o{' '}
-          <code>data-mode</code> vai junto, ver “Em uma subárvore”). A densidade e a forma seguem as
-          do site.
+          <code>data-mode</code> vai junto porque cada bloco força um modo). A densidade e a forma
+          seguem as do site.
         </p>
         <ThemeGrid />
       </Section>
@@ -138,14 +141,54 @@ export default function TemasEEixos() {
         <p>
           Os atributos funcionam em qualquer elemento, não só no <code>html</code>: a subárvore
           herda o resto do documento e sobrescreve só o que declarar. Útil para um painel escuro
-          dentro de uma página clara. Para trocar o tema numa subárvore, declare também o{' '}
-          <code>data-mode</code> no mesmo elemento: a cor de ação é recalculada junto com o modo.
+          dentro de uma página clara. Só o <code>data-theme</code> já troca a cor de ação: ela é
+          recalculada no modo herdado do elemento de cima. Declare <code>data-mode</code> quando a
+          subárvore tiver de ter um modo diferente.
+        </p>
+        <p>
+          Isso vale para quem define o modo com <code>data-mode</code> ou com as folhas opcionais
+          abaixo. Um <code>color-scheme</code> escrito à mão, sem <code>data-mode</code>, não muda
+          os tokens.
         </p>
         <Example
           title="Subárvore com outros eixos"
           html={subarvoreHtml}
           react={{ Component: Subarvore, source: subarvoreSource }}
         />
+      </Section>
+
+      <Section title="Modo pela classe .dark ou pelo sistema">
+        <p>
+          Duas folhas opcionais do <code>@efds-ui/themes</code>, fora do <code>index.css</code>,
+          geradas dos mesmos tokens do modo escuro. O atributo <code>data-mode</code> no mesmo
+          elemento sempre vence, e nenhuma delas vale na impressão.
+        </p>
+        <ClassTable
+          caption="Folhas opcionais de modo"
+          headers={['Arquivo', 'Efeito']}
+          rows={[
+            {
+              name: '@efds-ui/themes/mode-dark-class.css',
+              effect: (
+                <>
+                  A classe <code>.dark</code> (convenção do Tailwind e do shadcn/ui) liga o modo
+                  escuro; <code>.light</code> volta ao claro. Veja{' '}
+                  <a href="/guias/tailwind">Uso com Tailwind e shadcn/ui</a>.
+                </>
+              ),
+            },
+            {
+              name: '@efds-ui/themes/mode-system.css',
+              effect: (
+                <>
+                  Sem <code>data-mode</code> no <code>&lt;html&gt;</code> (e sem a classe{' '}
+                  <code>.light</code>), o modo escuro segue <code>prefers-color-scheme</code>.
+                </>
+              ),
+            },
+          ]}
+        />
+        <CodeBlock code={pontes} label="Importação das folhas opcionais de modo" />
       </Section>
 
       <Section title="Tema por cor da organização">

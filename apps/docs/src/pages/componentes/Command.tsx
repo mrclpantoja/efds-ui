@@ -39,7 +39,7 @@ export default function CommandPage() {
         />
         <Example
           title="Fonte remota"
-          description="A busca vai ao servidor depois de uma pausa, com mínimo de caracteres, e o pedido anterior é cancelado quando a busca muda. Falha mostra uma mensagem na lista."
+          description="A busca vai ao servidor depois de uma pausa, com mínimo de caracteres, e o pedido anterior é cancelado quando a busca muda. Enquanto o servidor responde, os resultados da busca anterior saem e aparece “Buscando…”. Falha mostra uma mensagem na lista."
           html={remotoHtml}
           react={{ Component: Remoto, source: remotoSource }}
         />
@@ -71,9 +71,11 @@ export default function CommandPage() {
             <code>
               detail {'{'} value, label, href, item {'}'}
             </code>
-            ; sem cancelar, um item com <code>href</code> navega. O reaproveitamento do Combobox
-            está no formato dos itens e na consulta remota (sem o PageLoader automático); a lista
-            fica aberta dentro do diálogo em vez de num popup.
+            ; sem cancelar, um item com <code>href</code> navega (só http, https e endereço
+            relativo). <code>data-eds-command-remember</code> guarda também o rótulo, a descrição e
+            o destino dos Recentes. O reaproveitamento do Combobox está no formato dos itens e na
+            consulta remota (sem o PageLoader automático); a lista fica aberta dentro do diálogo em
+            vez de num popup.
           </p>
         </Alert>
       </Section>
@@ -97,13 +99,14 @@ export default function CommandPage() {
               name: 'minChars',
               type: 'number',
               default: '0',
-              description: 'Mínimo para consultar loadItems.',
+              description:
+                'Mínimo para consultar loadItems. Abaixo dele a lista mostra items, os Recentes ou quanto falta digitar.',
             },
             {
               name: 'onSelect',
               type: '(item, event) => void',
               description:
-                'Item escolhido (o diálogo já fechou). event.preventDefault() impede a navegação por href.',
+                'Item escolhido (o diálogo já fechou). event.preventDefault() impede a navegação por href, que segue o LinkProvider quando houver.',
             },
             {
               name: 'open / defaultOpen / onOpenChange',
@@ -119,7 +122,15 @@ export default function CommandPage() {
             {
               name: 'recent',
               type: 'boolean | number',
-              description: 'Recentes (true = 5; máximo 10). Só ids no localStorage.',
+              description:
+                'Recentes (true = 5; máximo 10). Só ids no localStorage; o que foi escolhido desde que a página abriu aparece sem consultar a fonte.',
+            },
+            {
+              name: 'rememberItems',
+              type: 'boolean',
+              default: 'false',
+              description:
+                'Guarda também rótulo, descrição e destino, para mostrar os Recentes de uma fonte remota em outra visita. Não ligue se os itens trazem dados pessoais.',
             },
             {
               name: 'recentStorageKey',
@@ -130,7 +141,7 @@ export default function CommandPage() {
             { name: 'footer', type: 'ReactNode', description: 'Dicas de teclado (kbd).' },
             {
               name: 'texts',
-              type: '{ title, search, recent, empty(query), error, results(count) }',
+              type: '{ title, search, recent, empty(query), loading, hint(minChars), error, results(count) }',
               description: 'Textos (pt-BR por padrão).',
             },
           ]}
@@ -163,7 +174,7 @@ export default function CommandPage() {
             },
             {
               name: '.eds-command[aria-busy]',
-              effect: 'Lista esmaecida enquanto a fonte remota responde.',
+              effect: 'A fonte remota está respondendo.',
             },
           ]}
         />
@@ -184,8 +195,11 @@ export default function CommandPage() {
             digitação; o vazio e a falha também.
           </li>
           <li>
-            <strong>Privacidade:</strong> os Recentes guardam só ids, ficam desligados por padrão e
-            não saem do navegador.
+            <strong>Privacidade:</strong> os Recentes ficam desligados por padrão, guardam só ids e
+            não saem do navegador. <code>rememberItems</code> (
+            <code>data-eds-command-remember</code>) grava também os textos, legíveis por quem usar o
+            mesmo computador: não ligue se a busca devolve pessoas, documentos ou processos.
+            Desligar a opção apaga os textos guardados.
           </li>
         </ul>
       </Section>

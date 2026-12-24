@@ -1,4 +1,5 @@
 import { sameOriginHeaders } from '@efds-ui/behavior/internal';
+import type { EditorAttachmentOptions } from './attachments';
 import { mountEditor, type EditorCoreOptions, type EditorHandle } from './editor';
 import { embedProviders, type KnownEmbedProvider } from './embed';
 import { getMessages } from './messages';
@@ -49,7 +50,7 @@ function readTemplates(el: Element): EditorTemplate[] | undefined {
 /**
  * Configuração pelos atributos do elemento: `data-eds-editor="full"` (edição Completa),
  * `-upload-url`, `-upload-field`, `-upload-headers` (JSON, só para a mesma origem), `-max-width`,
- * `-max-bytes`, `-embeds="youtube,vimeo"`,
+ * `-max-bytes`, `-file-upload-url`, `-file-accept`, `-file-max-size`, `-embeds="youtube,vimeo"`,
  * `-templates="id-de-um-script-json"`, `-counter="off|live"`, `-hide="font,source"` e
  * `-draft="chave"`. As opções do código vencem.
  */
@@ -66,6 +67,16 @@ function fromAttributes(el: Element): EditorCoreOptions {
       ...(uploadField ? { uploadField } : {}),
       ...(maxWidth ? { maxWidth } : {}),
       ...(maxBytes ? { maxBytes } : {}),
+    };
+  }
+  const fileUrl = el.getAttribute('data-eds-editor-file-upload-url');
+  const fileAccept = el.getAttribute('data-eds-editor-file-accept');
+  const fileSize = numberAttr(el, 'data-eds-editor-file-max-size');
+  if (fileUrl || fileAccept || fileSize) {
+    out.attachments = {
+      ...(fileUrl ? { uploadUrl: fileUrl } : {}),
+      ...(fileAccept ? { accept: fileAccept } : {}),
+      ...(fileSize ? { maxSize: fileSize } : {}),
     };
   }
   const embeds = el.getAttribute('data-eds-editor-embeds');
@@ -96,14 +107,22 @@ export function withAttributes(el: Element, options: CreateEditorOptions): Creat
   const attrs = fromAttributes(el);
   const images =
     attrs.images || options.images ? { ...attrs.images, ...options.images } : undefined;
+  const attachments: EditorAttachmentOptions | undefined =
+    attrs.attachments || options.attachments
+      ? { ...attrs.attachments, ...options.attachments }
+      : undefined;
+  // O mesmo atributo de cabeçalhos vale para a imagem e para o anexo, cada um na sua origem.
   const attribute = el.getAttribute('data-eds-editor-upload-headers');
-  if (images?.uploadUrl && attribute) {
-    images.headers = { ...sameOriginHeaders(images.uploadUrl, { attribute }), ...images.headers };
+  for (const target of [images, attachments]) {
+    if (target?.uploadUrl && attribute) {
+      target.headers = { ...sameOriginHeaders(target.uploadUrl, { attribute }), ...target.headers };
+    }
   }
   return {
     ...attrs,
     ...options,
     images,
+    attachments,
     embeds: options.embeds ?? attrs.embeds,
   };
 }

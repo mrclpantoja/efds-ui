@@ -4,6 +4,7 @@ import { ChevronLeftGlyph, ChevronRightGlyph } from '../../internal/glyphs';
 import { useControllable } from '../../internal/useControllable';
 import type { Tone } from '../../internal/tone';
 import { cx } from '../../utils/cx';
+import { AppLink } from '../LinkProvider/AppLink';
 import { mergeTexts } from '../../utils/texts';
 import { useLocale } from '../Locale';
 import { Button } from '../Button';
@@ -210,9 +211,9 @@ export const Agenda = forwardRef<HTMLElement, AgendaProps>(function Agenda(
     return (
       <li key={`${event.id}-${day}`}>
         {event.href !== undefined ? (
-          <a {...common} href={event.href} onClick={() => onEventClick?.(event)}>
+          <AppLink {...common} href={event.href} onClick={() => onEventClick?.(event)}>
             {content}
-          </a>
+          </AppLink>
         ) : (
           <button {...common} type="button" onClick={() => onEventClick?.(event)}>
             {content}

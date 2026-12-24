@@ -48,19 +48,41 @@ export function matchesShortcut(event: KeyboardEvent, spec: string): boolean {
   return event.altKey === want('alt') && event.shiftKey === want('shift');
 }
 
-function readRecent(storageKey: string): string[] {
+/** Item recente: só o id ou, com `data-eds-command-remember`, o bastante para mostrá-lo sem a fonte. */
+type StoredRecent = Pick<CommandItem, 'value'> & Partial<CommandItem>;
+
+function readRecent(storageKey: string): StoredRecent[] {
   try {
     const raw = window.localStorage.getItem(storageKey);
     const data: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(data) ? data.filter((v): v is string => typeof v === 'string') : [];
+    if (!Array.isArray(data)) return [];
+    return data.flatMap((entry: unknown): StoredRecent[] => {
+      if (typeof entry === 'string') return [{ value: entry }];
+      const item = cleanItem(entry);
+      return item ? [item] : [];
+    });
   } catch {
     return [];
   }
 }
 
-function writeRecent(storageKey: string, ids: string[]): void {
+/** Lê os Recentes; com a opção de guardar rótulos desligada, apaga os que ficaram de antes. */
+function loadRecent(storageKey: string, remember: boolean): StoredRecent[] {
+  const list = readRecent(storageKey);
+  if (!remember && list.some((item) => item.label)) {
+    const ids = list.map(({ value }) => ({ value }));
+    writeRecent(storageKey, ids, false);
+    return ids;
+  }
+  return list;
+}
+
+function writeRecent(storageKey: string, list: StoredRecent[], remember: boolean): void {
   try {
-    window.localStorage.setItem(storageKey, JSON.stringify(ids));
+    const data = list.map(({ value, label, description, href }) =>
+      remember && label ? { value, label, description, href } : value,
+    );
+    window.localStorage.setItem(storageKey, JSON.stringify(data));
   } catch {
     /* armazenamento indisponível: segue sem lembrar */
   }
@@ -111,7 +133,8 @@ function cleanItem(raw: unknown): CommandItem | null {
  * `<script type="application/json" data-eds-command-items>` ou remotos (`data-eds-source`, com a
  * busca no fim da URL e `[{value,label,description?,group?,href?,shortcut?}]` de volta).
  * "Recentes" é opcional (`data-eds-command-recent="5"`; só ids em `localStorage`, chave em
- * `data-eds-command-storage`). Evento `eds:command-select` (cancelável): `detail { value, label, href }`;
+ * `data-eds-command-storage`; `data-eds-command-remember` guarda também rótulo, descrição e destino, para
+ * mostrá-los sem consultar a fonte: não use com dados pessoais). Evento `eds:command-select` (cancelável): `detail { value, label, href }`;
  * sem cancelar, um item com `href` navega.
  */
 export const commandBehavior: Behavior = {
@@ -163,6 +186,16 @@ export const commandBehavior: Behavior = {
       status.setAttribute('role', 'status');
       dialog.append(status);
     }
+    let loading = dialog.querySelector<HTMLElement>('.eds-command-loading');
+    if (!loading) {
+      loading = make('p', 'eds-command-loading');
+      loading.hidden = true;
+      const spinner = make('span', 'eds-spinner eds-spinner-sm');
+      spinner.setAttribute('aria-hidden', 'true');
+      loading.append(spinner, doc.createTextNode(m().commandLoading));
+      empty.before(loading);
+    }
+    const loadingEl = loading;
     const list = listbox;
     const field = input;
     const emptyEl = empty;
@@ -194,6 +227,7 @@ export const commandBehavior: Behavior = {
         ? 0
         : Math.min(RECENT_MAX, Math.max(1, Number(recentAttr) || RECENT_DEFAULT));
     const storageKey = dialog.getAttribute('data-eds-command-storage') || RECENT_KEY;
+    const remember = flag(dialog, 'data-eds-command-remember');
 
     const readDomEntries = (): Entry[] =>
       Array.from(list.querySelectorAll<HTMLElement>('[role="option"]')).map((el) => {
@@ -247,6 +281,13 @@ export const commandBehavior: Behavior = {
     let statusTimer: ReturnType<typeof setTimeout> | null = null;
     let controller: AbortController | null = null;
     let errored = false;
+    // Da primeira tecla à resposta (conta a pausa da digitação): os resultados da busca anterior saem.
+    let pending = false;
+    const setPending = (value: boolean) => {
+      pending = value;
+      if (value) dialog.setAttribute('aria-busy', 'true');
+      else dialog.removeAttribute('aria-busy');
+    };
 
     // ---- Renderização ---------------------------------------------------------------------
     const options = () => Array.from(list.querySelectorAll<HTMLElement>('[role="option"]'));
@@ -322,16 +363,27 @@ export const commandBehavior: Behavior = {
 
     const recents = (): Entry[] => {
       if (recentMax === 0) return [];
-      return readRecent(storageKey)
-        .map((id) => known.get(id))
+      return loadRecent(storageKey, remember)
+        .map((stored): Entry | undefined => {
+          const seen = known.get(stored.value);
+          if (seen || !remember || !stored.label) return seen;
+          return { ...stored, label: stored.label, template: null };
+        })
         .filter((e): e is Entry => e !== undefined && e.disabled !== true)
         .slice(0, recentMax);
     };
 
+    const emptyText = (query: string): string =>
+      source && query.trim().length < minChars
+        ? minChars === 1
+          ? m().commandHintOne
+          : format(m().commandHintMany, { count: minChars })
+        : format(m().commandEmpty, { query: query.trim() });
+
     const render = (query: string): void => {
       list.textContent = '';
       setHighlight(null);
-      const shown = entries.filter((e) => matches(e, query));
+      const shown = pending ? [] : entries.filter((e) => matches(e, query));
       const blocks: HTMLElement[] = [];
       if (query.trim() === '') {
         const recent = recents();
@@ -363,11 +415,13 @@ export const commandBehavior: Behavior = {
         );
       }
       list.append(...blocks);
-      if (errored) {
+      loadingEl.hidden = !pending;
+      if (pending) emptyEl.hidden = true;
+      else if (errored) {
         emptyEl.textContent = m().commandError;
         emptyEl.hidden = false;
-      } else if (shown.length === 0) {
-        emptyEl.textContent = format(m().commandEmpty, { query: query.trim() });
+      } else if (blocks.length === 0) {
+        emptyEl.textContent = emptyText(query);
         emptyEl.hidden = false;
       } else emptyEl.hidden = true;
       setHighlight(enabled()[0] ?? null, false);
@@ -376,7 +430,7 @@ export const commandBehavior: Behavior = {
     const resultsText = (): string => {
       const count = enabled().length;
       return count === 0
-        ? format(m().commandEmpty, { query: field.value.trim() })
+        ? emptyText(field.value)
         : count === 1
           ? m().comboboxResultsOne
           : format(m().comboboxResultsMany, { count });
@@ -396,9 +450,10 @@ export const commandBehavior: Behavior = {
       const current = new AbortController();
       controller = current;
       errored = false;
-      dialog.setAttribute('aria-busy', 'true');
+      setPending(true);
+      render(query);
       // Busca remota: quem usa leitor de tela ouve que está carregando (o resultado vem depois).
-      announcer.say(m().comboboxLoading);
+      announcer.say(m().commandLoading);
       try {
         const init: FetchInit = {
           signal: current.signal,
@@ -421,7 +476,7 @@ export const commandBehavior: Behavior = {
       } finally {
         if (controller === current) {
           controller = null;
-          dialog.removeAttribute('aria-busy');
+          setPending(false);
         }
       }
       if (current.signal.aborted) return;
@@ -444,9 +499,15 @@ export const commandBehavior: Behavior = {
         // Abaixo do mínimo a fonte não é consultada: valem os itens locais, se houver.
         entries = local;
         errored = false;
+        setPending(false);
         render(query);
+        scheduleStatus();
         return;
       }
+      if (statusTimer) clearTimeout(statusTimer);
+      errored = false;
+      setPending(true);
+      render(query);
       timer = setTimeout(() => {
         timer = null;
         void fetchRemote(query);
@@ -464,11 +525,9 @@ export const commandBehavior: Behavior = {
       ).trim();
       const href = option.getAttribute('data-href');
       if (recentMax > 0) {
-        const ids = [value, ...readRecent(storageKey).filter((id) => id !== value)].slice(
-          0,
-          recentMax,
-        );
-        writeRecent(storageKey, ids);
+        const others = loadRecent(storageKey, remember).filter((item) => item.value !== value);
+        const chosen = known.get(value) ?? { value, label, href: href ?? undefined };
+        writeRecent(storageKey, [chosen, ...others].slice(0, recentMax), remember);
       }
       const proceed = emit(dialog, 'command-select', { value, label, href, item: option }, true);
       dialog.close();
@@ -555,6 +614,7 @@ export const commandBehavior: Behavior = {
       field.setAttribute('aria-expanded', 'false');
       field.removeAttribute('aria-activedescendant');
       controller?.abort();
+      setPending(false);
       if (timer) clearTimeout(timer);
       if (statusTimer) clearTimeout(statusTimer);
       timer = statusTimer = null;

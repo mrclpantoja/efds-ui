@@ -16,8 +16,8 @@
     background: var(--eds-color-bg-page);
     color: var(--eds-color-text-primary);
     font-family: var(--eds-font-family);
-    font-size: var(--eds-font-size-body);
-    line-height: var(--eds-line-height-body);
+    font-size: var(--eds-font-size-base);
+    line-height: var(--eds-line-height-base);
     font-weight: var(--eds-font-weight-regular);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;

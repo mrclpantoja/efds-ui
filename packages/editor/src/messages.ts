@@ -106,6 +106,20 @@ export interface EditorTexts {
   insertMenu: string;
   image: string;
   imageEdit: string;
+  /** Item do menu Inserir e diálogo do anexo. */
+  attachment: string;
+  attachmentDialogTitle: string;
+  attachmentFile: string;
+  attachmentText: string;
+  attachmentTextHint: string;
+  attachmentApply: string;
+  attachmentRequired: string;
+  attachmentNotAllowed: string;
+  /** `{size}` = limite. */
+  attachmentTooBig: string;
+  attachmentUploading: string;
+  attachmentUploadFailed: string;
+  attachmentInserted: string;
   embed: string;
   embedEdit: string;
   codeBlock: string;
@@ -356,6 +370,18 @@ export const defaultMessages: EditorTexts = {
   insertMenu: 'Inserir',
   image: 'Imagem…',
   imageEdit: 'Propriedades da imagem…',
+  attachment: 'Anexar arquivo…',
+  attachmentDialogTitle: 'Anexar arquivo',
+  attachmentFile: 'Arquivo',
+  attachmentText: 'Texto do link',
+  attachmentTextHint: 'O tipo e o tamanho do arquivo vão ao final do texto.',
+  attachmentApply: 'Inserir',
+  attachmentRequired: 'Escolha um arquivo.',
+  attachmentNotAllowed: 'Tipo de arquivo não aceito.',
+  attachmentTooBig: 'O arquivo passa do limite de {size}.',
+  attachmentUploading: 'Enviando arquivo…',
+  attachmentUploadFailed: 'Não foi possível enviar o arquivo. Tente de novo.',
+  attachmentInserted: 'Arquivo anexado.',
   embed: 'Mídia incorporada…',
   embedEdit: 'Propriedades da mídia…',
   codeBlock: 'Bloco de código',

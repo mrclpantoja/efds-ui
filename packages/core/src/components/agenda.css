@@ -41,6 +41,8 @@
    - .eds-agenda-empty só aparece em contêiner estreito e sem nenhum evento (a grade vazia já é clara). */
 @layer eds.components {
   .eds-agenda {
+    font-size: var(--eds-font-size-body);
+    line-height: var(--eds-line-height-body);
     container: eds-agenda / inline-size;
 
     display: flex;

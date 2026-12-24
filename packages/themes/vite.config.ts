@@ -4,9 +4,9 @@ import { defineConfig, type Plugin } from 'vite';
 // Mesma declaração de ordem das camadas do core: cada CSS isolado a repete no início.
 const LAYER_ORDER = '@layer eds.reset,eds.tokens,eds.base,eds.layout,eds.components,eds.utilities;';
 
-// Entradas: index (todos os eixos) + um arquivo por eixo-valor (src/tokens/<eixo>-<valor>.css),
-// descobertos por glob e emitidos em dist/<eixo>-<valor>.css.
-const input: Record<string, string> = { index: 'src/index.css' };
+// Entradas: index (todos os eixos), shadcn (opcional) e um arquivo por CSS de src/tokens (eixo-valor
+// e as pontes mode-dark-class e mode-system), descobertos por glob e emitidos em dist/.
+const input: Record<string, string> = { index: 'src/index.css', shadcn: 'src/shadcn.css' };
 for (const file of readdirSync('src/tokens')
   .filter((f) => f.endsWith('.css'))
   .sort()) {

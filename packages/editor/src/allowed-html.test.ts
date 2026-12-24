@@ -47,6 +47,7 @@ const DOMAIN: Record<string, readonly unknown[]> = {
   'embed.ratio': EMBED_RATIOS,
   'link.href': ['/a'],
   'link.target': [null, '_blank'],
+  'link.file': [false, true],
   'font.family': ['serif', 'mono'],
 };
 
@@ -191,7 +192,7 @@ function outsideOf(preset: EditorPreset, html: string): string[] {
 const sample = `
   <h2 align="center">t</h2><h3>t</h3><h4>t</h4><p style="text-align:justify">a<br>b
   <b>b</b><i>i</i><u>u</u><s>s</s><sup>1</sup><sub>2</sub><small>n</small><cite>c</cite>
-  <a href="https://exemplo.test" target="_blank">l</a><font face="Georgia">x</font><code>m</code></p>
+  <a href="https://exemplo.test" target="_blank">l</a><a class="eds-prose-file" href="/a.pdf">anexo</a><font face="Georgia">x</font><code>m</code></p>
   <blockquote><p>q</p><cite>a</cite></blockquote><hr><ul><li>a</li></ul><ol start="4"><li>b</li></ol>
   <dl><dt>t</dt><dd>d</dd></dl><pre>x</pre>
   <table><caption>l</caption><tr><th colspan="2" data-colwidth="90,80">a</th></tr>

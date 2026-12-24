@@ -1,5 +1,6 @@
 import { forwardRef, type AnchorHTMLAttributes, type HTMLAttributes } from 'react';
 import { cx } from '../../utils/cx';
+import { AppLink } from '../LinkProvider/AppLink';
 import { mergeTexts } from '../../utils/texts';
 
 export interface BreadcrumbTexts {
@@ -46,9 +47,9 @@ export const BreadcrumbItem = forwardRef<HTMLLIElement, BreadcrumbItemProps>(
     if (current) content = <span aria-current="page">{children}</span>;
     else if (href !== undefined)
       content = (
-        <a {...linkProps} href={href}>
+        <AppLink {...linkProps} href={href}>
           {children}
-        </a>
+        </AppLink>
       );
     return (
       <li {...rest} ref={ref} className={cx('eds-breadcrumb-item', className)}>

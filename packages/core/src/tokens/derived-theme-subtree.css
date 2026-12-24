@@ -1,0 +1,21 @@
+/* Gerado por scripts/build-tokens.ts — não edite. Fonte: packages/themes/tokens/mode-light.json e packages/themes/tokens/mode-dark.json */
+/* data-theme sem data-mode: a cor de ação é recalculada com o acento do tema, no modo herdado. */
+
+/* prettier-ignore */
+@layer eds.tokens {
+  :where(:root), [data-mode='light'] {
+    --_scheme-light: initial;
+    --_scheme-dark: ;
+  }
+  [data-mode='dark'] {
+    --_scheme-light: ;
+    --_scheme-dark: initial;
+  }
+  [data-theme]:not([data-mode]) {
+    --eds-color-action-primary: var(--_scheme-light, var(--eds-accent-500)) var(--_scheme-dark, var(--eds-accent-400));
+    --eds-color-action-primary-hover: var(--_scheme-light, var(--eds-accent-600)) var(--_scheme-dark, var(--eds-accent-300));
+    --eds-color-action-primary-active: var(--_scheme-light, var(--eds-accent-700)) var(--_scheme-dark, var(--eds-accent-200));
+    --eds-color-action-primary-subtle: var(--_scheme-light, var(--eds-accent-50)) var(--_scheme-dark, color-mix(in srgb, var(--eds-accent-400) 10%, var(--eds-ink-900)));
+    --eds-color-focus-ring: var(--_scheme-light, var(--eds-accent-500)) var(--_scheme-dark, var(--eds-accent-400));
+  }
+}

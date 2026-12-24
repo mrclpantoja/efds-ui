@@ -5,6 +5,7 @@ import {
   applyLink,
   findLink,
   findListStart,
+  insertFileLink,
   insertTable,
   inTable,
   removeLink,
@@ -23,6 +24,8 @@ import {
   updateEmbed,
   updateImage,
 } from './commands-full';
+import { openAttachmentDialog } from './attachment-dialog';
+import { canAttach, type EditorAttachmentOptions } from './attachments';
 import { createCounter, type Counter, type CounterOptions } from './counter';
 import { openCharsDialog } from './chars-dialog';
 import { createDraft, type Draft } from './draft';
@@ -37,9 +40,11 @@ import { docToMarkdown, markdownToHtml } from './markdown';
 import { fmt, getMessages, type EditorTexts } from './messages';
 import { prepareClipboardHtml } from './paste';
 import { createPlugins } from './plugins';
+import { createTopLayer } from './top-layer';
 import { schemaFor, type EditorPreset } from './schema';
 import { createAnnouncer } from './status';
 import { openTableDialog } from './table-dialog';
+import { tableNodeView } from './table-view';
 import { openTextDialog } from './text-dialog';
 import {
   createToolbar,
@@ -84,6 +89,11 @@ export interface EditorCoreOptions extends EditorDynamicOptions {
   onBlur?: () => void;
   /** Edição Completa: envio e tratamento de imagens. Nada é enviado sem `uploadUrl` ou `upload`. */
   images?: EditorImageOptions;
+  /**
+   * Edição Completa: anexar arquivo (PDF por padrão). Sem `uploadUrl` ou `upload`, o menu não
+   * mostra "Anexar arquivo" e nada é enviado.
+   */
+  attachments?: EditorAttachmentOptions;
   /** Edição Completa: provedores de mídia permitidos. Vazio por padrão (nenhum iframe). */
   embeds?: EmbedOptions;
   /** Edição Completa: trechos de HTML que o usuário insere pelo menu "Modelos". */
@@ -315,6 +325,20 @@ export function mountEditor(
     );
   };
 
+  const attachable = isFull && canAttach(options.attachments);
+  const openAttachment = () => {
+    if (!editable() || !attachable) return;
+    openAttachmentDialog(
+      { host: root, messages, attachments: options.attachments!, onClose: refocus },
+      (href, text) => {
+        // O envio demora: o editor pode ter sido desabilitado ou destruído no meio.
+        if (destroyed || !editable()) return;
+        insertFileLink(href, text)(view.state, view.dispatch);
+        say(messages.attachmentInserted);
+      },
+    );
+  };
+
   const openEmbed = () => {
     if (!editable() || providers.length === 0) return;
     const found = findEmbed(view.state);
@@ -489,12 +513,15 @@ export function mountEditor(
       for (const sibling of Array.from(node.parentElement.children)) {
         if (sibling === node || !(sibling instanceof HTMLElement) || sibling.hasAttribute('inert'))
           continue;
+        // Os toasts continuam anunciados e clicáveis por cima da tela cheia.
+        if (sibling.classList.contains('eds-toast-region')) continue;
         sibling.setAttribute('inert', '');
         inerted.push(sibling);
       }
     }
   };
 
+  const topLayer = createTopLayer(root);
   const setFullscreen = (on: boolean) => {
     if (fullscreen === on) return;
     fullscreen = on;
@@ -503,7 +530,9 @@ export function mountEditor(
     if (on) {
       root.setAttribute('data-fullscreen', '');
       doc.documentElement.setAttribute('data-eds-editor-fullscreen', '');
+      topLayer.raise();
     } else {
+      topLayer.lower();
       root.removeAttribute('data-fullscreen');
       doc.documentElement.removeAttribute('data-eds-editor-fullscreen');
     }
@@ -517,6 +546,8 @@ export function mountEditor(
         hasEmbeds: providers.length > 0,
         templates: options.templates ?? [],
         openImage: () => openImage(),
+        hasAttachments: attachable,
+        openAttachment,
         openEmbed,
         openChars,
         openFind: () => findPanel?.open('find'),
@@ -554,7 +585,9 @@ export function mountEditor(
       editable,
       attributes,
       transformPastedHTML: (html) => prepareClipboardHtml(html, { office: isFull }),
-      nodeViews: isFull ? { embed: embedNodeView(messages) } : undefined,
+      nodeViews: isFull
+        ? { table: tableNodeView, embed: embedNodeView(messages) }
+        : { table: tableNodeView },
       handleDoubleClickOn(_view, _pos, node, nodePos) {
         if (!editable() || !isFull) return false;
         if (node.type.name === 'image') {
@@ -748,6 +781,7 @@ export function mountEditor(
       destroyed = true;
       if (timer) clearTimeout(timer);
       releaseBackground();
+      topLayer.lower();
       if (fullscreen) doc.documentElement.removeAttribute('data-eds-editor-fullscreen');
       root.removeEventListener('keydown', onRootKeydown, true);
       draft?.destroy();

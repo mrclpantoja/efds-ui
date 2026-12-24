@@ -1,6 +1,6 @@
 # @efds-ui/editor
 
-Editor de conteúdo do efDS.ui, edições **Básica** e **Completa**, sobre o [ProseMirror](https://prosemirror.net). A Básica (padrão) traz parágrafos, títulos 2 a 4, negrito, itálico, sublinhado, tachado, listas, alinhamento, três fontes, link e tabela simples. A Completa (`preset="full"` ou `data-eds-editor="full"`) soma imagens (URL ou envio ao seu sistema, legenda, texto alternativo obrigatório, `srcset`, corte), mídia incorporada só de provedores liberados por você, tabela avançada (mesclar, alinhar, legenda), código-fonte e bloco de código, busca e troca, modelos, colunas, caracteres especiais, tela cheia, Markdown, contador de palavras e colar do Word com limpeza. A saída é HTML limpo, sem `style=`. Nada é enviado a lugar nenhum sem você configurar.
+Editor de conteúdo do efDS.ui, edições **Básica** e **Completa**, sobre o [ProseMirror](https://prosemirror.net). A Básica (padrão) traz parágrafos, títulos 2 a 4, negrito, itálico, sublinhado, tachado, listas, alinhamento, três fontes, link e tabela simples. A Completa (`preset="full"` ou `data-eds-editor="full"`) soma imagens (URL ou envio ao seu sistema, legenda, texto alternativo obrigatório, `srcset`, corte), anexo de arquivo (envio ao seu sistema), mídia incorporada só de provedores liberados por você, tabela avançada (mesclar, alinhar, legenda), código-fonte e bloco de código, busca e troca, modelos, colunas, caracteres especiais, tela cheia, Markdown, contador de palavras e colar do Word com limpeza. A saída é HTML limpo, sem `style=`. Nada é enviado a lugar nenhum sem você configurar.
 
 > **Versão 1.7.1.** Licença MIT. Documentação: https://efds-ui.com.br. **Componente experimental:** a API pode mudar numa versão menor (veja as [Políticas](https://efds-ui.com.br/comecar/politicas)). A edição Pro é planejada para uma versão futura.
 
@@ -51,6 +51,23 @@ import { Editor } from '@efds-ui/editor/react';
 
 <Editor label="Descrição" name="descricao" value={html} onValueChange={setHtml} rows={8} />;
 ```
+
+## Anexos (edição Completa)
+
+```html
+<textarea
+  data-eds-editor="full"
+  data-eds-editor-file-upload-url="/api/anexos"
+  data-eds-editor-file-accept="application/pdf"
+  data-eds-editor-file-max-size="10485760"
+></textarea>
+```
+
+Em JavaScript ou React: `attachments: { uploadUrl }` ou `attachments: { upload(file, { signal, onProgress }) }`, que devolve `{ url }`. O servidor responde `{ "url": "…" }` e, na recusa, `{ "error": "motivo" }`. O link gravado é `<a class="eds-prose-file" href="…">Nome (PDF, 240 KB)</a>`. Sem endereço ou função de envio, o item nem aparece. Cabeçalhos e CSRF são os do envio de imagem, só para a mesma origem.
+
+## Tabelas largas
+
+Dentro do editor, só a tabela rola. Na página que exibe o conteúdo, quem faz isso é o `@efds-ui/behavior` (ou `<Prose html={html} />` do `@efds-ui/react`), sem mudar o HTML salvo.
 
 ## Barra e texto não salvo
 

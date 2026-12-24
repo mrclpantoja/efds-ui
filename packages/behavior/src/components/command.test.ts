@@ -311,7 +311,7 @@ describe('paleta de comandos', () => {
     vi.unstubAllGlobals();
   });
 
-  it('fonte remota: anuncia "Carregando" enquanto a busca está pendente', async () => {
+  it('fonte remota: mostra e anuncia "Buscando" enquanto a busca está pendente', async () => {
     vi.useFakeTimers();
     vi.stubGlobal(
       'fetch',
@@ -323,8 +323,76 @@ describe('paleta de comandos', () => {
     key({ key: 'k', ctrlKey: true });
     await vi.advanceTimersByTimeAsync(300);
     expect(dialog()).toHaveAttribute('aria-busy', 'true');
-    expect($('[role="status"]').textContent).toBe('Carregando…');
+    expect($('[role="status"]').textContent).toBe('Buscando…');
+    expect($('.eds-command-loading').hidden).toBe(false);
+    expect($('.eds-command-empty').hidden).toBe(true);
     vi.unstubAllGlobals();
+  });
+
+  it('fonte remota: nova busca tira na hora os resultados da anterior (Enter não escolhe)', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify([{ value: 'p1', label: 'Pedido 0001' }]))),
+    );
+    document.body.innerHTML =
+      '<dialog id="cmd" class="eds-modal eds-command" data-eds-command data-eds-source="/busca?q="></dialog>';
+    destroy = initCommand(document);
+    const onSelect = vi.fn((event: Event) => event.preventDefault());
+    dialog().addEventListener('eds:command-select', onSelect);
+    key({ key: 'k', ctrlKey: true });
+    await vi.advanceTimersByTimeAsync(400);
+    expect(labels()).toEqual(['Pedido 0001']);
+    input().value = 'nota';
+    input().dispatchEvent(new Event('input', { bubbles: true }));
+    expect(labels()).toEqual([]);
+    expect($('.eds-command-loading').hidden).toBe(false);
+    input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(onSelect).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('fonte remota com mínimo: mostra o que falta digitar e os escolhidos na sessão', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify([{ value: 'p1', label: 'Pedido 0001' }]))),
+    );
+    document.body.innerHTML =
+      '<dialog id="cmd" class="eds-modal eds-command" data-eds-command data-eds-command-recent data-eds-source="/busca?q=" data-eds-min-chars="2"></dialog>';
+    destroy = initCommand(document);
+    key({ key: 'k', ctrlKey: true });
+    expect($('.eds-command-empty').textContent).toBe('Digite pelo menos 2 caracteres para buscar.');
+    input().value = 'ped';
+    input().dispatchEvent(new Event('input', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(400);
+    $('#cmd [data-value="p1"]').click();
+    expect(localStorage.getItem('eds:command-recent')).toBe('["p1"]');
+    key({ key: 'k', ctrlKey: true });
+    expect(labels()).toEqual(['Pedido 0001']);
+    expect($('#cmd [role="group"]')).toHaveAccessibleName('Recentes');
+    vi.unstubAllGlobals();
+  });
+
+  it('data-eds-command-remember guarda o rótulo e o destino; desligado, apaga os rótulos', () => {
+    const remote = (attrs: string) =>
+      `<dialog id="cmd" class="eds-modal eds-command" data-eds-command data-eds-command-recent data-eds-source="/busca?q=" data-eds-min-chars="2" ${attrs}></dialog>`;
+    localStorage.setItem(
+      'eds:command-recent',
+      JSON.stringify([{ value: 'p1', label: 'Pedido 0001', href: '/pedidos/1' }]),
+    );
+    document.body.innerHTML = remote('data-eds-command-remember');
+    destroy = initCommand(document);
+    key({ key: 'k', ctrlKey: true });
+    expect(labels()).toEqual(['Pedido 0001']);
+    expect($('#cmd [data-value="p1"]')).toHaveAttribute('data-href', '/pedidos/1');
+    destroy();
+
+    document.body.innerHTML = remote('');
+    destroy = initCommand(document);
+    key({ key: 'k', ctrlKey: true });
+    expect(labels()).toEqual([]);
+    expect(localStorage.getItem('eds:command-recent')).toBe('["p1"]');
   });
 
   it('textos configuráveis', () => {

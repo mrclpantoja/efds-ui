@@ -1,0 +1,60 @@
+/*
+ * Variáveis do shadcn/ui apontando para os tokens do efDS.ui (opcional, fora do index.css).
+ * Os componentes do shadcn/ui passam a usar o tema, o modo e a forma do efDS.ui.
+ *
+ * Como usar: apague os blocos :root e .dark de cores do globals.css do app e importe este arquivo.
+ * Fica em eds.tokens: qualquer variável que o app mantiver (fora de camada) continua vencendo.
+ *
+ * Os seletores repetem as declarações onde o modo, o tema ou a ponte .dark podem mudar, porque
+ * var() é resolvida no elemento que declara a variável.
+ *
+ * Contraste conferido nos cinco temas e nos dois modos (scripts/tokens/shadcn.test.ts).
+ */
+@layer eds.tokens {
+  :root,
+  .dark,
+  .light,
+  [data-mode],
+  [data-theme] {
+    --background: var(--eds-color-bg-page);
+    --foreground: var(--eds-color-text-primary);
+    --card: var(--eds-color-bg-surface);
+    --card-foreground: var(--eds-color-text-primary);
+    --popover: var(--eds-color-bg-surface);
+    --popover-foreground: var(--eds-color-text-primary);
+    --primary: var(--eds-color-action-primary);
+    --primary-foreground: var(--eds-color-text-on-action);
+    --secondary: var(--eds-color-bg-subtle);
+    --secondary-foreground: var(--eds-color-text-primary);
+    --muted: var(--eds-color-bg-subtle);
+    --muted-foreground: var(--eds-color-text-muted);
+    --accent: var(--eds-color-bg-subtle);
+    --accent-foreground: var(--eds-color-text-primary);
+    --destructive: var(--eds-color-action-danger);
+    /* Fora do shadcn/ui atual; presente em versões anteriores. */
+    --destructive-foreground: var(--eds-color-text-on-action);
+    --border: var(--eds-color-border-default);
+    /* Borda de campo no tom forte: 3:1 para o limite do controle (WCAG 1.4.11). */
+    --input: var(--eds-color-border-strong);
+    --ring: var(--eds-color-focus-ring);
+    --chart-1: var(--eds-chart-1);
+    --chart-2: var(--eds-chart-2);
+    --chart-3: var(--eds-chart-3);
+    --chart-4: var(--eds-chart-4);
+    --chart-5: var(--eds-chart-5);
+    --sidebar: var(--eds-color-bg-surface);
+    --sidebar-foreground: var(--eds-color-text-primary);
+    --sidebar-primary: var(--eds-color-action-primary);
+    --sidebar-primary-foreground: var(--eds-color-text-on-action);
+    --sidebar-accent: var(--eds-color-action-primary-subtle);
+    --sidebar-accent-foreground: var(--eds-color-action-primary);
+    --sidebar-border: var(--eds-color-border-default);
+    --sidebar-ring: var(--eds-color-focus-ring);
+  }
+
+  /* O shadcn/ui deriva a escala de raios deste valor (o "lg" dele). */
+  :root,
+  [data-shape] {
+    --radius: var(--eds-radius-lg);
+  }
+}

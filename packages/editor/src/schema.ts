@@ -232,13 +232,47 @@ const baseMarks: Record<string, MarkSpec> = {
   },
 };
 
+const FILE_CLASS = 'eds-prose-file';
+
+/** Link da edição Completa: o mesmo da Básica, mais a marca de arquivo anexado. */
+const fileLink: MarkSpec = {
+  ...baseMarks.link,
+  attrs: { ...baseMarks.link!.attrs, file: { default: false } },
+  parseDOM: [
+    {
+      tag: 'a[href]',
+      getAttrs(dom) {
+        const href = safeHref(dom.getAttribute('href'));
+        if (href === null) return false;
+        return {
+          href,
+          target: dom.getAttribute('target') === '_blank' ? '_blank' : null,
+          file: dom.classList.contains(FILE_CLASS),
+        };
+      },
+    },
+  ],
+  toDOM(mark): DOMOutputSpec {
+    const attrs: Record<string, string> = {};
+    if (mark.attrs.file) attrs.class = FILE_CLASS;
+    attrs.href = mark.attrs.href as string;
+    if (mark.attrs.target === '_blank') {
+      attrs.target = '_blank';
+      attrs.rel = 'noopener noreferrer';
+    }
+    return ['a', attrs, 0];
+  },
+};
+
 /** Só na edição Completa: nota em letra menor (fonte de tabela, observação). */
 const fullMarks: Record<string, MarkSpec> = {
   small: {
     parseDOM: [{ tag: 'small' }],
     toDOM: () => ['small', 0],
   },
+  // A chave repetida mantém a posição (ordem de aninhamento) das marcas da Básica.
   ...baseMarks,
+  link: fileLink,
 };
 
 export type EditorPreset = 'basic' | 'full';

@@ -1,3 +1,4 @@
+export type { AttachmentUploadContext, EditorAttachmentOptions } from './attachments';
 export { initEditors } from './auto';
 export { createEditor, getEditor, type CreateEditorOptions, type EditorInstance } from './bind';
 export type { CounterOptions } from './counter';
@@ -18,5 +19,6 @@ export { docToMarkdown, markdownToHtml } from './markdown';
 export { configure, defaultMessages, resetMessages, type EditorTexts } from './messages';
 export { basicSchema, createFullSchema, schemaFor, type Align, type FontFamily } from './schema';
 export { EDITOR_CONTROLS, type EditorControl, type EditorTemplate } from './toolbar';
+export { UploadError } from './upload';
 export { safeHref } from './url';
 export * as commands from './commands';

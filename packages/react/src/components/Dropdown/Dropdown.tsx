@@ -10,6 +10,7 @@ import {
   useState,
   type AnchorHTMLAttributes,
   type ButtonHTMLAttributes,
+  type ElementType,
   type HTMLAttributes,
   type MouseEvent,
   type ReactElement,
@@ -19,6 +20,7 @@ import {
 } from 'react';
 import { bindMenuKeys, placeMenuFallback } from '@efds-ui/behavior/internal';
 import { cx } from '../../utils/cx';
+import { AppLink } from '../LinkProvider/AppLink';
 
 interface MenuContextValue {
   menuId: string;
@@ -255,7 +257,7 @@ export const DropdownItem = forwardRef<HTMLElement, DropdownItemImplProps>(funct
     else hideMenu(menuId);
     onClick?.(event);
   };
-  return createElement(isLink ? 'a' : 'button', {
+  return createElement((isLink ? AppLink : 'button') as ElementType, {
     ...rest,
     ref: ref as Ref<HTMLElement>,
     className: cx(

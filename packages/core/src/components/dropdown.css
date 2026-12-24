@@ -135,6 +135,18 @@
     margin-inline-start: auto;
   }
 
+  /* Escolha atual numa lista de opções (seletor de módulo): aria-current="true", mesma marca. */
+  .eds-dropdown-item[aria-current='true'] {
+    font-weight: var(--eds-font-weight-medium);
+
+    &::after {
+      content: '';
+      flex: none;
+      margin-inline-start: auto;
+    }
+  }
+
+  .eds-dropdown-item[aria-current='true']::after,
   .eds-dropdown-item[role='menuitemcheckbox'][aria-checked='true']::after {
     inline-size: 0.35em;
     block-size: 0.65em;
@@ -150,6 +162,22 @@
     block-size: 0.5em;
     border: 0.25em solid currentColor; /* borda, não fundo: sobrevive a forced-colors */
     border-radius: var(--eds-radius-full);
+  }
+
+  /* Item de duas linhas: <span class="eds-dropdown-item-text">Rótulo<span
+     class="eds-dropdown-item-description">apoio</span></span>. */
+  .eds-dropdown-item-text {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    padding-block: var(--eds-space-1);
+  }
+
+  .eds-dropdown-item-description {
+    color: var(--eds-color-text-secondary);
+    font-size: var(--eds-font-size-small);
+    font-weight: var(--eds-font-weight-regular);
+    line-height: var(--eds-line-height-small);
   }
 
   /* Rótulo de grupo no menu (não é item nem foco). */

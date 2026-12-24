@@ -22,6 +22,8 @@
    - Alinhamento: os controles se alinham pela base (rótulos acima), ações na mesma linha quando cabem. */
 @layer eds.components {
   .eds-filter-bar {
+    font-size: var(--eds-font-size-body);
+    line-height: var(--eds-line-height-body);
     container: eds-filter-bar / inline-size;
     display: flex;
     flex-wrap: wrap;

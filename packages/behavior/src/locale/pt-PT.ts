@@ -123,6 +123,9 @@ export const messagesPtPT: Partial<Messages> = {
   sessionContinue: 'Manter sessão iniciada',
   sessionExpired: 'Sessão terminada por inatividade.',
   commandSearch: 'Pesquisar comandos e páginas',
+  commandLoading: 'A pesquisar…',
+  commandHintOne: 'Escreva para pesquisar.',
+  commandHintMany: 'Escreva pelo menos {count} caracteres para pesquisar.',
 
   // TimePicker (hora, não "horário")
   timeChoose: 'Escolher hora',

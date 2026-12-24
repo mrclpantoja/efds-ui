@@ -2,6 +2,7 @@ import {
   cloneElement,
   forwardRef,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useMemo,
@@ -12,6 +13,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { safeUrl } from '@efds-ui/behavior/internal';
 import { useAnnouncer } from '../../internal/announcer';
 import { SearchGlyph } from '../../internal/glyphs-c1';
 import { normalize } from '../../internal/combobox-shared';
@@ -19,6 +21,9 @@ import { mergeRefs } from '../../internal/refs-d';
 import { useControllable } from '../../internal/useControllable';
 import { cx } from '../../utils/cx';
 import { mergeTexts } from '../../utils/texts';
+import { LinkContext } from '../LinkProvider/LinkProvider';
+import { isRoutable } from '../LinkProvider/routable';
+import { Spinner } from '../Spinner';
 
 export interface CommandPaletteItem {
   /** Identificador estável (guardado nos Recentes). */
@@ -33,7 +38,10 @@ export interface CommandPaletteItem {
   shortcut?: string;
   /** Palavras extras que a busca também procura. */
   keywords?: string;
-  /** Destino: navega ao escolher, se `onSelect` não chamar `preventDefault()`. */
+  /**
+   * Destino: navega ao escolher (pelo `navigate` do `LinkProvider`, se houver), a menos que
+   * `onSelect` chame `preventDefault()`. Só http, https e endereço relativo.
+   */
   href?: string;
   disabled?: boolean;
 }
@@ -47,6 +55,10 @@ export interface CommandPaletteTexts {
   recent: string;
   /** Sem resultado (recebe a busca). */
   empty: (query: string) => string;
+  /** Enquanto a fonte remota responde. Padrão: "Buscando…". */
+  loading: string;
+  /** Busca abaixo de `minChars` (recebe o mínimo). */
+  hint: (minChars: number) => string;
   /** Falha da fonte remota. */
   error: string;
   /** Contagem anunciada depois de uma pausa na digitação. */
@@ -58,6 +70,9 @@ const defaultTexts: CommandPaletteTexts = {
   search: 'Buscar comandos e páginas',
   recent: 'Recentes',
   empty: (query) => `Nenhum resultado para "${query}".`,
+  loading: 'Buscando…',
+  hint: (min) =>
+    min === 1 ? 'Digite para buscar.' : `Digite pelo menos ${min} caracteres para buscar.`,
   error: 'Não foi possível carregar os comandos.',
   results: (count) =>
     count === 0
@@ -91,19 +106,46 @@ function matchesShortcut(event: globalThis.KeyboardEvent, spec: string): boolean
   return event.altKey === want('alt') && event.shiftKey === want('shift');
 }
 
-function readRecent(key: string): string[] {
+/** Item recente: só o id ou, com `rememberItems`, o que é preciso para mostrá-lo sem a fonte. */
+type StoredRecent = Pick<CommandPaletteItem, 'value'> & Partial<CommandPaletteItem>;
+
+function readRecent(key: string): StoredRecent[] {
   try {
     const raw = window.localStorage.getItem(key);
     const data: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(data) ? data.filter((v): v is string => typeof v === 'string') : [];
+    if (!Array.isArray(data)) return [];
+    return data.flatMap((entry: unknown): StoredRecent[] => {
+      if (typeof entry === 'string') return [{ value: entry }];
+      if (typeof entry !== 'object' || entry === null) return [];
+      const { value, label, description, href } = entry as Record<string, unknown>;
+      if (typeof value !== 'string') return [];
+      const text = (v: unknown) => (typeof v === 'string' && v !== '' ? v : undefined);
+      return [{ value, label: text(label), description: text(description), href: text(href) }];
+    });
   } catch {
     return [];
   }
 }
 
-function writeRecent(key: string, ids: string[]): void {
+/** Lê os Recentes; com `rememberItems` desligado, apaga os rótulos que ficaram de antes. */
+function loadRecent(key: string, rememberItems: boolean): StoredRecent[] {
+  const list = readRecent(key);
+  if (!rememberItems && list.some((item) => item.label)) {
+    const ids = list.map(({ value }) => ({ value }));
+    writeRecent(key, ids, false);
+    return ids;
+  }
+  return list;
+}
+
+function writeRecent(key: string, list: StoredRecent[], rememberItems: boolean): void {
   try {
-    window.localStorage.setItem(key, JSON.stringify(ids));
+    const data = rememberItems
+      ? list.map(({ value, label, description, href }) =>
+          label ? { value, label, description, href } : value,
+        )
+      : list.map((item) => item.value);
+    window.localStorage.setItem(key, JSON.stringify(data));
   } catch {
     /* armazenamento indisponível: segue sem lembrar */
   }
@@ -123,7 +165,10 @@ export interface CommandPaletteProps {
    * quando a busca muda). Sem ela, vale `items`.
    */
   loadItems?: (query: string, signal: AbortSignal) => Promise<readonly CommandPaletteItem[]>;
-  /** Mínimo de caracteres para consultar `loadItems`. Padrão: `0`. */
+  /**
+   * Mínimo de caracteres para consultar `loadItems`. Padrão: `0`. Abaixo dele valem `items` e os
+   * Recentes.
+   */
   minChars?: number;
   /**
    * Um item foi escolhido (o diálogo já fechou). `event.preventDefault()` impede a navegação
@@ -141,10 +186,17 @@ export interface CommandPaletteProps {
    */
   shortcut?: string | false;
   /**
-   * Itens usados há pouco, no topo com a busca vazia. Só os ids ficam no `localStorage`.
+   * Itens usados há pouco, no topo com a busca vazia. Só os ids ficam no `localStorage` (veja
+   * `rememberItems`); o que foi escolhido desde que a página abriu aparece sem consultar a fonte.
    * `true` mostra 5; um número, até 10. Padrão: desligado.
    */
   recent?: boolean | number;
+  /**
+   * Guarda também o rótulo, a descrição e o destino dos Recentes, para mostrá-los antes de a fonte
+   * remota responder e em outra visita. Fica no navegador, legível por quem usa o computador:
+   * **não ligue se os itens trazem dados pessoais** (nome, CPF, processo). Padrão: `false`.
+   */
+  rememberItems?: boolean;
   /** Chave do `localStorage` dos Recentes. Padrão: `eds:command-recent`. */
   recentStorageKey?: string;
   /** Dicas de teclado no rodapé (`<kbd>`). */
@@ -171,6 +223,7 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
       onOpenChange,
       shortcut = DEFAULT_SHORTCUT,
       recent = false,
+      rememberItems = false,
       recentStorageKey = RECENT_KEY,
       footer,
       className,
@@ -187,10 +240,16 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
     const [open, setOpen] = useControllable<boolean>(openProp, defaultOpen, onOpenChange);
     const [query, setQuery] = useState('');
     const [active, setActive] = useState(-1);
-    const [remote, setRemote] = useState<readonly CommandPaletteItem[]>([]);
-    const [busy, setBusy] = useState(false);
+    const { navigate } = useContext(LinkContext);
+    // Resposta da fonte e a busca que a pediu: resultado de outra busca não vale mais.
+    const [remote, setRemote] = useState<{
+      query: string | null;
+      items: readonly CommandPaletteItem[];
+    }>({ query: null, items: [] });
     const [failed, setFailed] = useState(false);
-    const [recentIds, setRecentIds] = useState<string[]>([]);
+    const [recentList, setRecentList] = useState<StoredRecent[]>([]);
+    // Itens escolhidos nesta página, com ícone e grupo: só em memória.
+    const chosenRef = useRef(new Map<string, CommandPaletteItem>());
     const { text: status, announce } = useAnnouncer();
     const openRef = useRef(open);
     const setOpenRef = useRef(setOpen);
@@ -210,13 +269,13 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
       if (!dialog) return;
       if (open && !dialog.open) {
         setQuery('');
-        setRemote([]);
+        setRemote({ query: null, items: [] });
         setFailed(false);
-        setRecentIds(recentMax > 0 ? readRecent(recentStorageKey) : []);
+        setRecentList(recentMax > 0 ? loadRecent(recentStorageKey, rememberItems) : []);
         dialog.showModal();
         inputRef.current?.focus();
       } else if (!open && dialog.open) dialog.close();
-    }, [open, recentMax, recentStorageKey]);
+    }, [open, recentMax, recentStorageKey, rememberItems]);
 
     useEffect(() => {
       const dialog = dialogRef.current;
@@ -267,42 +326,41 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
     }, [shortcut]);
 
     // ---- Fonte remota ----------------------------------------------------------------------
+    const belowMin = loadItems !== undefined && query.trim().length < minChars;
+    const usesRemote = loadItems !== undefined && !belowMin;
+    // Da primeira tecla à resposta: conta a pausa da digitação, não só o pedido em curso.
+    const busy = open && usesRemote && remote.query !== query;
+
     useEffect(() => {
       if (!open || !loadItems) return undefined;
-      if (query.trim().length < minChars) {
-        setRemote([]);
-        setFailed(false);
-        return undefined;
-      }
+      setFailed(false);
+      if (query.trim().length < minChars) return undefined;
       const controller = new AbortController();
+      const settle = (list: readonly CommandPaletteItem[], error: boolean) => {
+        if (controller.signal.aborted) return;
+        setRemote({ query, items: list });
+        setFailed(error);
+      };
       const timer = setTimeout(
         () => {
-          setBusy(true);
-          setFailed(false);
-          loadItems(query, controller.signal)
-            .then((list) => {
-              if (controller.signal.aborted) return;
-              setRemote(list);
-              setBusy(false);
-            })
-            .catch(() => {
-              if (controller.signal.aborted) return;
-              setRemote([]);
-              setFailed(true);
-              setBusy(false);
-            });
+          loadItems(query, controller.signal).then(
+            (list) => settle(list, false),
+            () => settle([], true),
+          );
         },
         query === '' ? 0 : DEBOUNCE_MS,
       );
       return () => {
         clearTimeout(timer);
         controller.abort();
-        setBusy(false);
       };
     }, [open, query, loadItems, minChars]);
 
     // ---- Linhas ----------------------------------------------------------------------------
-    const source = loadItems ? remote : items;
+    const source = useMemo(
+      () => (usesRemote ? (remote.query === query ? remote.items : []) : items),
+      [usesRemote, remote, query, items],
+    );
     const rows = useMemo(() => {
       const needle = normalize(query.trim());
       const matches = (item: CommandPaletteItem) =>
@@ -314,11 +372,18 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
               `${item.label} ${item.description ?? ''} ${item.keywords ?? ''} ${item.group ?? ''}`,
             ).includes(word),
           );
-      const shown = loadItems ? source : source.filter(matches);
+      const shown = usesRemote ? source : source.filter(matches);
       const result: { group?: string; rows: Row[] }[] = [];
       if (needle === '' && recentMax > 0) {
-        const list = recentIds
-          .map((rid) => source.find((item) => item.value === rid))
+        const list = recentList
+          .map((stored): CommandPaletteItem | undefined => {
+            const known =
+              source.find((item) => item.value === stored.value) ??
+              items.find((item) => item.value === stored.value) ??
+              chosenRef.current.get(stored.value);
+            if (known) return known;
+            return rememberItems && stored.label ? { ...stored, label: stored.label } : undefined;
+          })
           .filter((item): item is CommandPaletteItem => item !== undefined && !item.disabled)
           .slice(0, recentMax);
         if (list.length > 0) {
@@ -336,7 +401,7 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
       }
       for (const group of order) result.push({ group, rows: byGroup.get(group) ?? [] });
       return result;
-    }, [source, query, loadItems, recentIds, recentMax, t.recent]);
+    }, [source, items, query, usesRemote, recentList, rememberItems, recentMax, t.recent]);
 
     const flat = useMemo(() => rows.flatMap((block) => block.rows), [rows]);
     const enabledCount = flat.filter((row) => !row.item.disabled).length;
@@ -348,15 +413,19 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
     }, [firstEnabled, flat]);
 
     useEffect(() => {
-      if (!open || busy) return undefined;
-      const timer = setTimeout(
-        () => announce(failed ? t.error : t.results(enabledCount)),
-        STATUS_MS,
-      );
+      if (!open) return undefined;
+      const text = busy
+        ? t.loading
+        : failed
+          ? t.error
+          : belowMin && enabledCount === 0
+            ? t.hint(minChars)
+            : t.results(enabledCount);
+      const timer = setTimeout(() => announce(text), STATUS_MS);
       return () => clearTimeout(timer);
       // Anuncia a contagem depois de uma pausa; `announce` e os textos são estáveis por render.
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [open, query, enabledCount, busy, failed]);
+    }, [open, query, enabledCount, busy, failed, belowMin]);
 
     useEffect(() => {
       if (active < 0) return;
@@ -368,13 +437,11 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
       (row: Row) => {
         if (row.item.disabled) return;
         if (recentMax > 0) {
-          writeRecent(
-            recentStorageKey,
-            [
-              row.item.value,
-              ...readRecent(recentStorageKey).filter((v) => v !== row.item.value),
-            ].slice(0, recentMax),
+          chosenRef.current.set(row.item.value, row.item);
+          const others = loadRecent(recentStorageKey, rememberItems).filter(
+            (r) => r.value !== row.item.value,
           );
+          writeRecent(recentStorageKey, [row.item, ...others].slice(0, recentMax), rememberItems);
         }
         let prevented = false;
         dialogRef.current?.close();
@@ -383,9 +450,12 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
             prevented = true;
           },
         });
-        if (!prevented && row.item.href) window.location.assign(row.item.href);
+        const href = safeUrl(row.item.href);
+        if (prevented || !href) return;
+        if (navigate && isRoutable({ href })) navigate(href);
+        else window.location.assign(href);
       },
-      [onSelect, recentMax, recentStorageKey],
+      [onSelect, navigate, recentMax, recentStorageKey, rememberItems],
     );
 
     const move = (step: number) => {
@@ -529,8 +599,13 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
             );
           })}
         </div>
-        <p className="eds-command-empty" hidden={flat.length > 0 && !failed}>
-          {failed ? t.error : t.empty(query.trim())}
+        {/* Com os Recentes à vista, "Buscando…" ainda diz que a lista não está completa. */}
+        <p className="eds-command-loading" hidden={!busy}>
+          <Spinner size="sm" decorative />
+          {t.loading}
+        </p>
+        <p className="eds-command-empty" hidden={busy || (flat.length > 0 && !failed)}>
+          {failed ? t.error : belowMin ? t.hint(minChars) : t.empty(query.trim())}
         </p>
         {footer ? <footer className="eds-command-footer">{footer}</footer> : null}
         <span className="eds-visually-hidden" role="status">

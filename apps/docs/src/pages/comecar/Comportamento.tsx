@@ -478,10 +478,11 @@ export default function Comportamento() {
           <code>eds:upload-progress</code>, <code>eds:upload-complete</code>,{' '}
           <code>eds:upload-error</code>, <code>eds:alert-close</code>, <code>eds:toast-close</code>,{' '}
           <code>eds:loader-open</code>, <code>eds:loader-close</code>,{' '}
-          <code>eds:sidebar-toggle</code>, <code>eds:sortable-change</code>,{' '}
-          <code>eds:tree-change</code>, <code>eds:tree-beforechange</code>,{' '}
-          <code>eds:tree-select</code>, <code>eds:tree-activate</code>, <code>eds:tree-toggle</code>
-          , <code>eds:table-beforeexport</code>, <code>eds:table-export</code>). Todos fazem bubble;{' '}
+          <code>eds:sidebar-toggle</code>, <code>eds:sidebar-compact-change</code>,{' '}
+          <code>eds:sortable-change</code>, <code>eds:tree-change</code>,{' '}
+          <code>eds:tree-beforechange</code>, <code>eds:tree-select</code>,{' '}
+          <code>eds:tree-activate</code>, <code>eds:tree-toggle</code>,{' '}
+          <code>eds:table-beforeexport</code>, <code>eds:table-export</code>). Todos fazem bubble;{' '}
           <code>eds:table-sort</code> (da Table), <code>eds:alert-close</code>,{' '}
           <code>eds:tree-beforechange</code> e <code>eds:table-beforeexport</code> são canceláveis.
         </p>

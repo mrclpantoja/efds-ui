@@ -3,6 +3,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { cssSizes } from './vite-plugin-css-sizes';
 
 /** Os pacotes do workspace vêm do código-fonte: o dev server reflete a edição sem rebuild. */
 const fromSource = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -49,7 +50,7 @@ function demos(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), demos()],
+  plugins: [react(), demos(), cssSizes()],
   // IPv4 explícito: o Firefox resolve localhost para 127.0.0.1 e o padrão do Vite escuta só em ::1.
   // Porta fixa: o playground usa a 5173 e os roteiros apontam para a 5199.
   server: { host: '127.0.0.1', port: 5199 },

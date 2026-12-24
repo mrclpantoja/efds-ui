@@ -25,6 +25,8 @@
    texto (a cor nunca é o único sinal). Variante de uma linha: .eds-upload-compact. */
 @layer eds.components {
   .eds-upload {
+    font-size: var(--eds-font-size-body);
+    line-height: var(--eds-line-height-body);
     --_upload-border: var(--eds-color-border-strong);
     --_upload-border-style: dashed;
     --_upload-bg: var(--eds-color-bg-surface);

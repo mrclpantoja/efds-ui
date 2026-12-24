@@ -12,6 +12,10 @@ import estaticaSource from '../../examples/sidebar/estatica.tsx?raw';
 import Contador from '../../examples/sidebar/contador';
 import contadorHtml from '../../examples/sidebar/contador.html?raw';
 import contadorSource from '../../examples/sidebar/contador.tsx?raw';
+import Grupos from '../../examples/sidebar/grupos';
+import gruposHtml from '../../examples/sidebar/grupos.html?raw';
+import gruposSource from '../../examples/sidebar/grupos.tsx?raw';
+import useSidebarSource from '../../examples/sidebar/use-sidebar.tsx?raw';
 import colapsavelSource from '../../examples/sidebar/colapsavel.tsx?raw';
 
 export default function SidebarPage() {
@@ -64,9 +68,30 @@ export default function SidebarPage() {
           html={contadorHtml}
           react={{ Component: Contador, source: contadorSource }}
         />
+        <Example
+          title="Grupos e seletor de módulo"
+          description={
+            <>
+              Os grupos abrem e fecham; recolha o menu para ver os itens num painel ao lado do
+              trilho. O seletor fica fixo sob a marca e troca de módulo, organização ou unidade. Só
+              a lista do meio rola: marca, seletor e rodapé continuam à vista.
+            </>
+          }
+          html={gruposHtml}
+          react={{ Component: Grupos, source: gruposSource }}
+        />
+        <h3 className="eds-text-h4">Conteúdo próprio dentro da sidebar</h3>
+        <p className="docs-muted">
+          <code>useSidebar()</code> diz se a sidebar está <code>compact</code>, à mão ou pela
+          largura do shell, e traz <code>collapsed</code>, <code>setCollapsed</code>,{' '}
+          <code>navOpen</code> e <code>closeNav</code>. No HTML, a mesma informação está no atributo{' '}
+          <code>data-compact</code>, escrito pelo <code>@efds-ui/behavior</code>, e no evento{' '}
+          <code>eds:sidebar-compact-change</code>.
+        </p>
+        <CodeBlock code={useSidebarSource} label="Código React: useSidebar" />
         <h3 className="eds-text-h4">Colapso controlado, dentro do app shell</h3>
         <p className="docs-muted">
-          Código para o React: o botão de colapsar (rótulo fixo, <code>aria-expanded</code> e{' '}
+          Código para o React: o botão de colapsar (<code>aria-expanded</code> e{' '}
           <code>aria-controls</code>) já vem na sidebar. Controle <code>collapsed</code> para
           persistir a escolha. No HTML, o{' '}
           <a href={toHref('/comecar/comportamento')}>@efds-ui/behavior</a> liga um botão com{' '}
@@ -106,11 +131,17 @@ export default function SidebarPage() {
               description: 'Nome da marca; some na sidebar compacta, por CSS.',
             },
             {
+              name: 'switcher',
+              type: 'ReactNode',
+              description: 'Um SidebarSwitcher, fixo abaixo da marca.',
+            },
+            {
               name: 'children',
               type: 'ReactNode',
               description: (
                 <>
-                  <code>SidebarSection</code> e <code>SidebarItem</code>.
+                  <code>SidebarSection</code>, <code>SidebarGroup</code> e <code>SidebarItem</code>:
+                  a parte que rola.
                 </>
               ),
             },
@@ -143,7 +174,8 @@ export default function SidebarPage() {
                 <>
                   Textos internos: <code>label</code> (&quot;Principal&quot;), o nome do landmark
                   quando não há <code>aria-label</code>; <code>collapse</code> (&quot;Menu
-                  lateral&quot;), o rótulo fixo do botão de colapsar, que não muda com o estado.
+                  lateral&quot;), o rótulo do botão de colapsar, igual nos dois estados;{' '}
+                  <code>expand</code>, opcional, o rótulo do mesmo botão com a sidebar recolhida.
                 </>
               ),
             },
@@ -165,6 +197,54 @@ export default function SidebarPage() {
           ]}
         />
         <PropsTable
+          caption="Props de SidebarGroup"
+          rows={[
+            { name: 'label', type: 'ReactNode', description: 'Título do grupo (obrigatório).' },
+            {
+              name: 'icon',
+              type: 'ReactNode',
+              description: 'Ícone. Ponha sempre que a sidebar puder ficar compacta.',
+            },
+            {
+              name: 'open / defaultOpen',
+              type: 'boolean',
+              default: 'false',
+              description: 'Aberto, controlado ou não. Abra o grupo que contém a página atual.',
+            },
+            {
+              name: 'onOpenChange',
+              type: '(open: boolean) => void',
+              description: 'A pessoa abriu ou fechou. O painel da compacta não conta.',
+            },
+            {
+              name: 'badge / badgeLabel',
+              type: 'ReactNode',
+              description: 'Contador do grupo, como no SidebarItem.',
+            },
+          ]}
+        />
+        <PropsTable
+          caption="Props de SidebarSwitcher"
+          rows={[
+            {
+              name: 'label',
+              type: 'string',
+              description: 'O que se escolhe (ex.: "Módulo"); entra no nome do botão, oculto.',
+            },
+            {
+              name: 'items',
+              type: 'SidebarSwitcherItem[]',
+              description: 'value, label, description, icon, href, disabled.',
+            },
+            { name: 'value', type: 'string', description: 'Contexto atual.' },
+            {
+              name: 'onValueChange',
+              type: '(value, item) => void',
+              description: 'Outro contexto foi escolhido. Com href no item, também navega.',
+            },
+          ]}
+        />
+        <PropsTable
           caption="Props de SidebarItem"
           rows={[
             {
@@ -172,8 +252,9 @@ export default function SidebarPage() {
               type: 'string',
               description: (
                 <>
-                  Com <code>href</code> renderiza <code>&lt;a&gt;</code> (e fecha o off-canvas ao
-                  navegar); sem, <code>&lt;button type=&quot;button&quot;&gt;</code>.
+                  Com <code>href</code> renderiza <code>&lt;a&gt;</code>, ou o link do roteador com
+                  o <a href={toHref('/comecar/uso-com-react')}>LinkProvider</a> (e fecha o
+                  off-canvas ao navegar); sem, <code>&lt;button type=&quot;button&quot;&gt;</code>.
                 </>
               ),
             },
@@ -229,7 +310,22 @@ export default function SidebarPage() {
               effect:
                 'Botão de fechar do off-canvas (com .eds-button-ghost.eds-button-icon, popovertarget e popovertargetaction="hide", aria-label "Fechar menu"): no fim do cabeçalho, só aparece com o menu aberto no mobile. Funciona sem JS. O React o põe sozinho (texts.close).',
             },
+            {
+              name: '.eds-sidebar-switcher',
+              effect:
+                'Seletor de contexto: um button.eds-sidebar-item com popovertarget e o seu .eds-dropdown. O item atual leva aria-current="true".',
+            },
+            {
+              name: '.eds-sidebar-body',
+              effect:
+                'A parte que rola, entre a marca e o rodapé. Sem ela (marcação anterior à 1.8) a sidebar inteira rola. O React a põe sozinho.',
+            },
             { name: '.eds-sidebar-section', effect: 'Grupo de itens.' },
+            {
+              name: 'details.eds-sidebar-group',
+              effect:
+                'Grupo recolhível: <summary class="eds-sidebar-item"> e <div class="eds-sidebar-group-items">. Fechado com a página atual dentro, o título fica na cor de ação.',
+            },
             { name: '.eds-sidebar-section-title', effect: 'Título do grupo; some na compacta.' },
             {
               name: '.eds-sidebar-item',
@@ -253,6 +349,11 @@ export default function SidebarPage() {
             {
               name: '[data-collapsed]',
               effect: 'Compacta à mão: 72px, só ícones.',
+            },
+            {
+              name: '[data-compact]',
+              effect:
+                'Escrito pelo JS: a sidebar está só com ícones, à mão ou pela largura do shell. Use em conteúdo próprio.',
             },
             {
               name: '[popover]',
@@ -279,13 +380,19 @@ export default function SidebarPage() {
               SPA, <code>SidebarItem</code> com <code>href</code> fecha o painel ao navegar.
             </li>
             <li>
-              <strong>Colapsar:</strong> botão de rótulo fixo, com <code>aria-expanded</code> e{' '}
-              <code>aria-controls</code> (aponta para a sidebar); sem <code>title</code> no modo
-              expandido. Abaixo de 1024px o botão some, porque o contêiner já compacta.
+              <strong>Colapsar:</strong> botão com <code>aria-expanded</code> e{' '}
+              <code>aria-controls</code> (aponta para a sidebar). O rótulo é o mesmo nos dois
+              estados, a menos que você passe <code>texts.expand</code>; sem <code>title</code> no
+              modo expandido. Abaixo de 1024px o botão some, porque o contêiner já compacta.
             </li>
             <li>
               <strong>Compacta:</strong> o rótulo continua o nome acessível do link; o tooltip é CSS
               puro e aparece também no foco por teclado.
+            </li>
+            <li>
+              <strong>Grupos:</strong> o título é um botão nativo (<code>&lt;summary&gt;</code>),
+              com Enter e Espaço. Na compacta, o painel fecha com Esc (o foco volta ao título), ao
+              clicar ou levar o foco para fora e ao escolher um item; um painel por vez.
             </li>
             <li>
               <strong>Contador:</strong> o número entra no nome acessível do link (texto visível ou{' '}

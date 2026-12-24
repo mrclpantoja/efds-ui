@@ -68,6 +68,7 @@ import { initPassword } from './components/password';
 // Avatar, imagem, banner e hora
 import { initAvatar } from './components/avatar';
 import { initImage } from './components/image';
+import { initProse } from './components/prose';
 import { initBanner } from './components/banner';
 import { initTimepicker } from './components/timepicker';
 
@@ -217,6 +218,7 @@ export {
   // Avatar, imagem, banner e hora
   initAvatar,
   initImage,
+  initProse,
   initBanner,
   initTimepicker,
   loader,

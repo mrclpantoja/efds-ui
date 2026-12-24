@@ -98,8 +98,7 @@ const modes = [
 
 /**
  * Os cinco temas lado a lado, nos dois modos: cada célula declara `data-theme` e `data-mode`.
- * O modo vai junto porque os tokens semânticos de cor são recalculados com ele; só o tema não
- * troca a cor de ação numa subárvore.
+ * O modo vai junto porque a célula força claro ou escuro, qualquer que seja o modo do site.
  */
 export function ThemeGrid() {
   return (

@@ -26,5 +26,7 @@
   "line-height-body": "{line-height-20}",
   "line-height-label": "{line-height-18}",
   "line-height-small": "{line-height-16}",
+  "font-size-base": "{font-size-body}",
+  "line-height-base": "{line-height-body}",
   "letter-spacing-caps": "{letter-spacing-wide}"
 }

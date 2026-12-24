@@ -48,5 +48,8 @@
     --eds-chart-8: #e66767;
     --eds-chart-seq: #4a8fd8;
     --eds-chart-seq-neg: #e07a3f;
+    --eds-chart-grid: var(--eds-color-border-default);
+    --eds-chart-axis: var(--eds-color-text-muted);
+    --eds-chart-ring: var(--eds-color-bg-surface);
   }
 }

@@ -142,6 +142,8 @@
   }
 
   .eds-tag-list {
+    font-size: var(--eds-font-size-body);
+    line-height: var(--eds-line-height-body);
     display: flex;
     flex-wrap: wrap;
     align-items: center;

@@ -337,7 +337,7 @@ export default function UsoComVue() {
             <code>Breadcrumb</code> (<code>BreadcrumbItem</code>), <code>Pagination</code> (e{' '}
             <code>getPaginationSlots</code>), <code>AppShell</code> (<code>AppShellHeader</code>,{' '}
             <code>AppShellNavToggle</code>), <code>Sidebar</code> (<code>SidebarSection</code>,{' '}
-            <code>SidebarItem</code>).
+            <code>SidebarGroup</code>, <code>SidebarItem</code>).
           </li>
           <li>
             <strong>Dados:</strong> <code>Table</code>, <code>TableSortHeader</code> e{' '}

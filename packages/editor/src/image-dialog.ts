@@ -23,11 +23,11 @@ import {
   formatBytes,
   prepareFile,
   srcsetFor,
-  ImageUploadError,
   uploadImage,
   type EditorImageOptions,
 } from './images';
 import { openCropDialog } from './crop-dialog';
+import { UploadError } from './upload';
 import { fmt, type EditorTexts } from './messages';
 
 export interface ImageDialogContext {
@@ -222,8 +222,7 @@ export function openImageDialog(
         src = result.src;
         uploaded = result;
       } catch (reason) {
-        failure.textContent =
-          reason instanceof ImageUploadError ? reason.message : t.imageUploadFailed;
+        failure.textContent = reason instanceof UploadError ? reason.message : t.imageUploadFailed;
         failure.hidden = false;
         return;
       } finally {

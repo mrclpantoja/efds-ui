@@ -46,7 +46,7 @@ export default function EditorPage() {
         parágrafos, títulos, negrito, itálico, sublinhado, tachado, sobrescrito, subscrito, listas,
         citação, linha divisória, alinhamento, três fontes, link e tabela simples. A{' '}
         <strong>Completa</strong> (<code>preset="full"</code>) soma nota em letra menor, lista de
-        termos, imagens, mídia incorporada, tabela avançada, código, busca e troca, modelos,
+        termos, imagens, anexos, mídia incorporada, tabela avançada, código, busca e troca, modelos,
         colunas, caracteres especiais, tela cheia, Markdown, contador e colar do Word com limpeza. É
         um pacote à parte, <code>@efds-ui/editor</code>, sobre o ProseMirror, e entrega HTML limpo e
         sem o atributo <code>style</code>.
@@ -144,9 +144,19 @@ export default function EditorPage() {
               effect: 'Nome do campo do arquivo no envio (padrão file).',
             },
             {
+              name: 'data-eds-editor-file-upload-url',
+              effect:
+                'Edição Completa: endereço do seu sistema que recebe o arquivo anexado (POST multipart). Sem ele, o menu não mostra "Anexar arquivo".',
+            },
+            {
+              name: 'data-eds-editor-file-accept / -file-max-size',
+              effect:
+                'Tipos aceitos no anexo, como no accept do input (padrão application/pdf), e tamanho máximo em bytes (padrão 10 MB).',
+            },
+            {
               name: 'data-eds-editor-upload-headers',
               effect:
-                'Só na edição full: cabeçalhos do envio, em JSON (ex.: {"X-CSRF-TOKEN":"…"}). Só vão para um endereço da mesma origem da página. O token de <meta name="csrf-token"> já vai sozinho, como X-CSRF-TOKEN.',
+                'Só na edição full: cabeçalhos do envio de imagem e de anexo, em JSON (ex.: {"X-CSRF-TOKEN":"…"}). Só vão para um endereço da mesma origem da página. O token de <meta name="csrf-token"> já vai sozinho, como X-CSRF-TOKEN.',
             },
             {
               name: 'data-eds-editor-max-width / -max-bytes',
@@ -243,6 +253,12 @@ export default function EditorPage() {
               type: 'EditorImageOptions',
               description:
                 "Só 'full'. uploadUrl (ou upload: função própria), uploadField, headers, credentials, maxBytes, maxWidth, accept, format, quality, variantUrl + widths (srcset pronto) e sizes. Nada é enviado sem uploadUrl ou upload.",
+            },
+            {
+              name: 'attachments',
+              type: 'EditorAttachmentOptions',
+              description:
+                "Só 'full'. uploadUrl (ou upload(file, { signal, onProgress }) que devolve { url }), uploadField, headers, credentials, accept (padrão application/pdf) e maxSize (padrão 10 MB). Lido na montagem.",
             },
             {
               name: 'embeds',
@@ -435,6 +451,30 @@ export default function EditorPage() {
         </p>
       </Section>
 
+      <Section title="Tabelas largas" id="tabelas-largas">
+        <p>
+          Numa tela estreita, só a tabela rola; o texto em volta fica parado. No editor isso é
+          automático. Na página que exibe o conteúdo, o <code>eds-behavior.js</code> (ou{' '}
+          <code>init()</code>) envolve cada tabela de um <code>.eds-prose</code> num{' '}
+          <code>div.eds-prose-table</code>; quando ela não cabe, o contêiner recebe foco pelo
+          teclado e vira uma região com o nome da legenda (sem legenda, "Tabela", trocável em{' '}
+          <code>
+            configure({'{'} messages: {'{'} proseTable {'}'} {'}'})
+          </code>
+          ). O HTML salvo não muda. Sem JavaScript, o conteúdo inteiro rola, como antes.
+        </p>
+        <p>
+          Em React, use{' '}
+          <code>
+            &lt;Prose html={'{'}html{'}'} /&gt;
+          </code>
+          , de <code>@efds-ui/react</code>. O <code>html</code> é inserido como está:{' '}
+          <strong>sanitize no servidor</strong>. Com <code>children</code>, o componente não move
+          nada de lugar: ponha a tabela dentro de{' '}
+          <code>&lt;div className="eds-prose-table"&gt;</code>.
+        </p>
+      </Section>
+
       <Section title="Esconder controles">
         <p>
           Quem escreve notícia não precisa de código-fonte nem de fonte monoespaçada. Liste em{' '}
@@ -454,7 +494,8 @@ export default function EditorPage() {
             { name: 'Menus inteiros', effect: 'insert, table, templates' },
             {
               name: 'Itens de Inserir',
-              effect: 'image, embed, rule, quoteAuthor, listStart, codeBlock, columns, chars',
+              effect:
+                'image, embed, attachment, rule, quoteAuthor, listStart, codeBlock, columns, chars',
             },
             {
               name: 'Ferramentas',
@@ -521,7 +562,8 @@ export default function EditorPage() {
           menu <strong>Modelos</strong>, o botão <strong>Lista de termos</strong>, a opção{' '}
           <strong>Nota</strong>, mais itens nos menus <strong>Inserir</strong> e{' '}
           <strong>Tabela</strong> e o grupo <strong>Ferramentas</strong>. Nenhuma chamada de rede
-          acontece sem você configurar: o envio de imagem e a mídia incorporada vêm desligados.
+          acontece sem você configurar: o envio de imagem e de arquivo e a mídia incorporada vêm
+          desligados.
         </p>
         <ClassTable
           caption="Recursos da edição Completa"
@@ -541,6 +583,11 @@ export default function EditorPage() {
               name: 'Envio recusado',
               effect:
                 'O diálogo mostra o motivo que o servidor mandar em JSON: { "error": "O arquivo passa de 2 MB." }. Nas respostas 4xx valem também errors (Laravel), detail (ProblemDetails) e message. O texto entra puro, sem HTML, com até 200 caracteres; sem motivo, aparece a mensagem padrão. No envio próprio (upload), rejeite com new ImageUploadError("motivo").',
+            },
+            {
+              name: 'Anexar arquivo',
+              effect:
+                'Inserir > Anexar arquivo…, só com envio configurado. O diálogo pede o arquivo e o texto do link (o padrão é o nome sem a extensão), mostra o andamento e permite cancelar. O link entra como texto comum, com o tipo e o tamanho no fim: <a class="eds-prose-file" href="…">Edital (PDF, 240 KB)</a>. O servidor responde { "url": "…" } (ou href, location) e, na recusa, o motivo como no envio de imagem. Aceite http, https ou caminho do próprio sistema.',
             },
             {
               name: 'Mídia incorporada',
@@ -580,7 +627,7 @@ export default function EditorPage() {
             {
               name: 'Tela cheia',
               effect:
-                'O editor ocupa a janela (sem a API Fullscreen) e o resto da página fica inerte, para o foco e o leitor de tela não escaparem por trás. Esc, no texto ou na barra, sai e o foco volta ao botão, que mantém o rótulo e usa aria-pressed.',
+                'O editor ocupa a janela (sem a API Fullscreen), acima de cabeçalhos fixos do site, com o texto numa coluna de leitura de cerca de 72 caracteres. O resto da página fica inerte, para o foco e o leitor de tela não escaparem por trás; os toasts continuam à vista. Esc, no texto ou na barra, sai e o foco volta ao botão, que mantém o rótulo e usa aria-pressed.',
             },
             {
               name: 'Markdown',

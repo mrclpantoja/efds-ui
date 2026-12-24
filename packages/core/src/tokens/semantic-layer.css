@@ -10,5 +10,6 @@
     --eds-z-overlay: 30;
     --eds-z-toast: 40;
     --eds-z-drag: 50;
+    --eds-z-fullscreen: 1000;
   }
 }

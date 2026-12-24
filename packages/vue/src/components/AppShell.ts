@@ -100,8 +100,8 @@ export interface SidebarTexts {
 
 /**
  * Navegação principal: `<nav class="eds-sidebar" popover>`; no mobile vira off-canvas. Dentro de um
- * `AppShell` usa o id dele. Slots: `brand` (ícone da marca), `default` (`SidebarSection`s) e
- * `footer`. `brandLabel` é o nome do sistema.
+ * `AppShell` usa o id dele. Slots: `brand` (ícone da marca), `switcher` (botão `.eds-sidebar-item` e
+ * o seu `.eds-dropdown`), `default` (`SidebarSection`s e `SidebarGroup`s, a parte que rola) e `footer`. `brandLabel` é o nome do sistema.
  */
 export const Sidebar = defineComponent({
   name: 'EdsSidebar',
@@ -143,7 +143,8 @@ export const Sidebar = defineComponent({
               [closeGlyph()],
             ),
           ]),
-          slots.default?.(),
+          slots.switcher ? h('div', { class: 'eds-sidebar-switcher' }, slots.switcher()) : null,
+          h('div', { class: 'eds-sidebar-body' }, slots.default?.()),
           footer ? h('div', { class: 'eds-sidebar-footer' }, footer) : null,
         ],
       );
@@ -184,5 +185,29 @@ export const SidebarItem = defineComponent({
         },
         [slots.icon?.(), h('span', { class: 'eds-sidebar-label' }, slots.default?.())],
       );
+  },
+});
+
+/**
+ * Grupo recolhível de itens (`<details>` nativo). Na sidebar compacta o behavior abre os itens num
+ * painel ao lado do trilho. Slots: `icon` e `default` (`SidebarItem`s).
+ */
+export const SidebarGroup = defineComponent({
+  name: 'EdsSidebarGroup',
+  props: {
+    label: { type: String, required: true },
+    /** Aberto ao montar: em geral, o grupo que contém a página atual. */
+    defaultOpen: { type: Boolean, default: false },
+  },
+  setup(props, { slots }) {
+    const open = props.defaultOpen;
+    return () =>
+      h('details', { class: 'eds-sidebar-group', open }, [
+        h('summary', { class: 'eds-sidebar-item' }, [
+          slots.icon?.(),
+          h('span', { class: 'eds-sidebar-label' }, props.label),
+        ]),
+        h('div', { class: 'eds-sidebar-group-items' }, slots.default?.()),
+      ]);
   },
 });

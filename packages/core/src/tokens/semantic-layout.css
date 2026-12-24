@@ -11,6 +11,7 @@
     --eds-layout-sidebar-width: 240px;
     --eds-layout-sidebar-width-collapsed: 72px;
     --eds-layout-navbar-height: 64px;
+    --eds-layout-app-height: 100dvh;
     --eds-layout-container-sm: 640px;
     --eds-layout-container-md: 768px;
     --eds-layout-container-lg: 1024px;

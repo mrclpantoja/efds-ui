@@ -29,6 +29,8 @@
    - Cabe a 320px (largura 100%; fora do diálogo limitada a 70dvh, no diálogo a altura é do modal). Não imprime. A prévia usa .eds-avatar. */
 @layer eds.components {
   .eds-cropper {
+    font-size: var(--eds-font-size-body);
+    line-height: var(--eds-line-height-body);
     --_cropper-gap: var(--eds-space-3);
     --_cropper-frame-size: 80%;
     --_cropper-mask: var(--eds-color-bg-overlay);

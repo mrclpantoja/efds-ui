@@ -1,14 +1,14 @@
 {
   "_comentario": "Limites de gzip (bytes) por arquivo de dist/ e total por pacote. Gerado por \"node scripts/check-size.ts --write\" (tamanho atual + 10%). Subir um limite é decisão de revisão: explique no PR.",
   "limites": {
-    "core/index.css": 53570,
+    "core/index.css": 59840,
     "core (total)": 155770,
     "themes/index.css": 1330,
-    "themes (total)": 4600,
+    "themes (total)": 7190,
     "behavior/eds-behavior.js": 179110,
     "behavior/eds-behavior-core.js": 71950,
     "behavior/index.js": 124890,
-    "behavior (total)": 436720,
+    "behavior (total)": 482720,
     "behavior debug (total)": 25380,
     "editor/eds-editor.js": 123140,
     "editor/index.js": 730,

@@ -5,6 +5,9 @@
  * qualquer versão, inclusive menor. Quem escreve HTML ou usa os componentes React não precisa
  * importar daqui.
  */
+// Conteúdo salvo (`.eds-prose`)
+export { bindProse } from './components/prose';
+export type { ProseOptions } from './components/prose';
 // Tooltip, Popover e posicionamento
 export { tooltipBehavior, TOOLTIP_SHOW_DELAY } from './components/tooltip';
 export { popoverBehavior } from './components/popover';
@@ -15,6 +18,7 @@ export {
   supportsAnchorScope,
 } from './core/position';
 export { bindMenuKeys } from './core/menu';
+export { showSidebarFlyout, watchSidebarCompact } from './core/sidebar';
 export type { Behavior } from './core/registry';
 export type { Placement } from './core/position';
 // Erros de formulário e resumo de erros

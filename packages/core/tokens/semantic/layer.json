@@ -6,5 +6,6 @@
   "z-dropdown": "20",
   "z-overlay": "30",
   "z-toast": "40",
-  "z-drag": "50"
+  "z-drag": "50",
+  "z-fullscreen": "1000"
 }

@@ -33,6 +33,8 @@
  */
 @layer eds.components {
   .eds-kanban {
+    font-size: var(--eds-font-size-body);
+    line-height: var(--eds-line-height-body);
     --_kanban-gap: var(--eds-inset-md);
     --_kanban-column-min: 16rem;
 

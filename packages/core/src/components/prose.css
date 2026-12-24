@@ -14,8 +14,9 @@
     line-height: var(--_prose-line, var(--eds-line-height-body));
     overflow-wrap: break-word;
 
-    /* Só quem tem tabela rola na horizontal (a tabela não tem invólucro no HTML salvo). */
-    &:has(table) {
+    /* Reserva para quando o JS não rodou: com tabela solta, o conteúdo inteiro rola na horizontal.
+       Com o behavior, cada tabela ganha .eds-prose-table e só ela rola. */
+    &:has(table:not(.eds-prose-table > table, .eds-table-wrap > table)) {
       overflow-x: auto;
     }
 
@@ -194,7 +195,37 @@
       color: var(--eds-color-action-primary-hover);
     }
 
-    /* Tabela: sem invólucro no HTML; o rolamento fica no .eds-prose (ver &:has(table)). */
+    /* Arquivo anexado: o clipe é a pista de que o link baixa ou abre um arquivo (além da cor e do
+       tipo e tamanho escritos no texto). */
+    :where(a.eds-prose-file)::before {
+      --_prose-file-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.5 7.5 8 12a3 3 0 0 1-4.3-4.2l5-5a2 2 0 0 1 2.8 2.8l-5 5a1 1 0 0 1-1.4-1.4L9.5 4.8'/%3E%3C/svg%3E");
+
+      content: '';
+      display: inline-block;
+      inline-size: 1em;
+      block-size: 1em;
+      margin-inline-end: var(--eds-space-1);
+      vertical-align: -0.125em;
+      background-color: currentColor;
+      mask: var(--_prose-file-icon) center / contain no-repeat;
+    }
+
+    /* Tabela: o invólucro de rolagem (.eds-prose-table) é criado pelo JS; o HTML salvo não o tem. */
+    :where(.eds-prose-table) {
+      max-inline-size: 100%;
+      margin-block: 0 var(--_prose-gap);
+      overflow-x: auto;
+    }
+
+    :where(.eds-prose-table > table) {
+      margin-block: 0;
+    }
+
+    :where(.eds-prose-table:focus-visible) {
+      outline: var(--eds-focus-ring-width) solid var(--eds-color-focus-ring);
+      outline-offset: 0;
+    }
+
     :where(table) {
       inline-size: 100%;
       border-collapse: collapse;
@@ -367,7 +398,7 @@
   .eds-prose:has(.eds-prose-figure-left, .eds-prose-figure-right) {
     display: flow-root;
 
-    :where(h2, hr, table, pre, figure, .eds-prose-columns, .eds-prose-embed) {
+    :where(h2, hr, table, .eds-prose-table, pre, figure, .eds-prose-columns, .eds-prose-embed) {
       clear: both;
     }
 
@@ -419,6 +450,10 @@
       color: LinkText;
     }
 
+    .eds-prose :where(a.eds-prose-file)::before {
+      background-color: LinkText;
+    }
+
     .eds-prose :where(th) {
       background: Canvas;
     }
@@ -427,6 +462,10 @@
   @media print {
     .eds-prose {
       overflow: visible;
+
+      :where(.eds-prose-table) {
+        overflow: visible;
+      }
 
       :where(h2, h3, h4) {
         break-after: avoid;

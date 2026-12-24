@@ -29,6 +29,8 @@
     --eds-line-height-body: var(--eds-line-height-20);
     --eds-line-height-label: var(--eds-line-height-18);
     --eds-line-height-small: var(--eds-line-height-16);
+    --eds-font-size-base: var(--eds-font-size-body);
+    --eds-line-height-base: var(--eds-line-height-body);
     --eds-letter-spacing-caps: var(--eds-letter-spacing-wide);
   }
 }

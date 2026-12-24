@@ -8,6 +8,7 @@ import {
   AppShellHeader,
   AppShellNavToggle,
   Sidebar,
+  SidebarGroup,
   SidebarItem,
   SidebarSection,
 } from './AppShell';
@@ -297,6 +298,25 @@ describe('Breadcrumb e Pagination', () => {
 });
 
 describe('AppShell e Sidebar', () => {
+  it('sidebar: grupo recolhível dentro da área que rola; seletor e rodapé fora dela', () => {
+    const wrapper = mount(Sidebar, {
+      slots: {
+        switcher: () => h('button', { class: 'eds-sidebar-item' }, 'Pessoal'),
+        default: () =>
+          h(SidebarGroup, { label: 'Folha', defaultOpen: true }, () =>
+            h(SidebarItem, { href: '/calculo' }, () => 'Cálculo'),
+          ),
+        footer: () => 'Rodapé',
+      },
+    });
+    const group = wrapper.get('.eds-sidebar-body > details.eds-sidebar-group');
+    expect(group.attributes('open')).toBeDefined();
+    expect(group.get('summary').text()).toBe('Folha');
+    expect(group.get('.eds-sidebar-group-items a').attributes('href')).toBe('/calculo');
+    expect(wrapper.find('.eds-sidebar-switcher + .eds-sidebar-body').exists()).toBe(true);
+    expect(wrapper.get('.eds-sidebar-body + .eds-sidebar-footer').text()).toBe('Rodapé');
+  });
+
   it('monta o shell: skip link, sidebar popover, header com toggle e main', () => {
     const wrapper = mount(AppShell, {
       slots: {

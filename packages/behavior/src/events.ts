@@ -50,6 +50,7 @@ export interface EdsEventMap {
   'eds:popover-open': Ev<{ trigger: HTMLElement }>;
   'eds:popover-close': Ev<{ trigger: HTMLElement }>;
   'eds:sidebar-toggle': Ev<{ collapsed: boolean }>;
+  'eds:sidebar-compact-change': Ev<{ compact: boolean }>;
   'eds:wizard-beforechange': Ev<{ from: number; to: number; direction: 'next' | 'prev' | 'jump' }>;
   'eds:wizard-change': Ev<{ from: number; to: number; step: HTMLElement; total: number }>;
 

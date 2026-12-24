@@ -86,6 +86,7 @@ const EDITOR_CONTROLS = [
   'insert',
   'image',
   'embed',
+  'attachment',
   'rule',
   'quoteAuthor',
   'listStart',
@@ -466,13 +467,22 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
   spec(
     'editor-upload-headers',
     'editor',
-    'Cabeçalhos do envio das imagens, em JSON (ex.: X-CSRF-TOKEN). Só vão para URL de mesma origem.',
+    'Cabeçalhos do envio de imagens e anexos, em JSON (ex.: X-CSRF-TOKEN). Só vão para URL de mesma origem.',
     { json: true },
   ),
   spec('editor-max-width', 'editor', 'Largura máxima, em pixels, das imagens enviadas.', {
     number: true,
   }),
   spec('editor-max-bytes', 'editor', 'Tamanho máximo, em bytes, das imagens enviadas.', {
+    number: true,
+  }),
+  spec('editor-file-upload-url', 'editor', 'URL de envio dos arquivos anexados (edição full).'),
+  spec(
+    'editor-file-accept',
+    'editor',
+    'Tipos aceitos no anexo, como no accept do input (padrão application/pdf).',
+  ),
+  spec('editor-file-max-size', 'editor', 'Tamanho máximo, em bytes, do arquivo anexado.', {
     number: true,
   }),
   spec(
@@ -508,6 +518,12 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
   spec('command-items', 'command', 'Marca o <script type="application/json"> com os itens locais.'),
   spec('command-recent', 'command', 'Quantos itens recentes lembrar (número) ou false.'),
   spec('command-shortcut', 'command', 'Atalho que abre a paleta (padrão mod+k) ou false.'),
+  spec(
+    'command-remember',
+    'command',
+    'Guarda também rótulo, descrição e destino dos recentes (não use com dados pessoais).',
+    { boolean: true },
+  ),
   spec('command-storage', 'command', 'Chave do localStorage dos itens recentes.'),
   spec('agenda', 'agenda', 'Agenda mensal.'),
   spec('agenda-events', 'agenda', 'Marca o <script type="application/json"> com os eventos.'),

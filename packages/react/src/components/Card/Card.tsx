@@ -1,5 +1,6 @@
 import { createElement, forwardRef, type AnchorHTMLAttributes, type HTMLAttributes } from 'react';
 import { cx } from '../../utils/cx';
+import { AppLink } from '../LinkProvider/AppLink';
 
 export type CardVariant = 'default' | 'outlined' | 'elevated';
 
@@ -71,9 +72,9 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
   ref,
 ) {
   return (
-    <a {...rest} ref={ref} className={cx('eds-card-link', className)}>
+    <AppLink {...rest} ref={ref} className={cx('eds-card-link', className)}>
       {children}
-    </a>
+    </AppLink>
   );
 });
 CardLink.displayName = 'CardLink';

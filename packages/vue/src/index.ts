@@ -66,6 +66,7 @@ export {
   AppShellHeader,
   AppShellNavToggle,
   Sidebar,
+  SidebarGroup,
   SidebarItem,
   SidebarSection,
 } from './components/AppShell';

@@ -12,6 +12,7 @@ import { initSelectReadonly } from './components/select-readonly';
 import {
   sidebarBehavior,
   sidebarCollapseBehavior,
+  sidebarCompactBehavior,
   sidebarScrollBehavior,
 } from './components/sidebar';
 import { sortClearBehavior, tableBehavior } from './components/table';
@@ -36,6 +37,7 @@ import { passwordBehavior } from './components/password';
 // Avatar, imagem, banner e hora
 import { avatarBehavior } from './components/avatar';
 import { imageBehavior } from './components/image';
+import { proseBehavior } from './components/prose';
 import { bannerBehavior } from './components/banner';
 import { timepickerBehavior } from './components/timepicker';
 import { conditionalBehavior } from './components/conditional';
@@ -73,6 +75,7 @@ export function initWith(
       sidebarBehavior,
       sidebarCollapseBehavior,
       sidebarScrollBehavior,
+      sidebarCompactBehavior,
       comboboxBehavior,
       datepickerBehavior,
       daterangeBehavior,
@@ -98,6 +101,8 @@ export function initWith(
       avatarBehavior,
       // Imagem com estado de carregamento
       imageBehavior,
+      // Conteúdo salvo: tabela larga com rolagem própria
+      proseBehavior,
       bannerBehavior,
       timepickerBehavior,
       // Os que só entram na compilação completa (exportação, máscara, CEP e formatadores)

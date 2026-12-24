@@ -13,6 +13,8 @@
     --_editor-line: var(--eds-line-height-body);
     --_editor-rows: 8;
     --_editor-max-rows: 24;
+    /* Largura da coluna de leitura em tela cheia. */
+    --_editor-measure: 72ch;
 
     container: eds-editor / inline-size;
     display: block;
@@ -468,25 +470,53 @@
     border-radius: var(--eds-radius-sm);
   }
 
-  /* Tela cheia: ocupa a janela (sem a API Fullscreen); Esc sai e o foco volta ao botão. */
+  /* Tela cheia: ocupa a janela (sem a API Fullscreen); Esc sai e o foco volta ao botão. O JS leva o
+     editor à top layer (popover="manual"), acima de cabeçalhos fixos; o z-index é a reserva. As
+     regras abaixo também desfazem o estilo do navegador para [popover]. */
   .eds-editor[data-fullscreen] {
     position: fixed;
     inset: 0;
-    z-index: var(--eds-z-overlay);
+    z-index: var(--eds-z-fullscreen);
     display: flex;
     flex-direction: column;
     inline-size: auto;
     block-size: 100dvh;
+    max-inline-size: none;
+    max-block-size: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
     border-radius: 0;
 
     & > .eds-editor-toolbar {
       border-radius: 0;
     }
 
+    /* Texto numa coluna de leitura centralizada; a barra segue na largura toda. */
     & > .eds-editor-content {
       flex: 1 1 auto;
       min-block-size: 0;
       max-block-size: none;
+      padding-inline: max(var(--eds-space-3), (100% - var(--_editor-measure)) / 2);
+    }
+  }
+
+  /* Toasts continuam à vista por cima da tela cheia: o JS também os leva à top layer, e aqui sai o
+     estilo do navegador para [popover]. A regra do z-index é a reserva sem Popover API. */
+  :root[data-eds-editor-fullscreen] .eds-toast-region {
+    --_toast-z: calc(var(--eds-z-fullscreen) + 1);
+  }
+
+  :root[data-eds-editor-fullscreen] .eds-toast-region:popover-open {
+    inset-block-start: auto;
+    block-size: auto;
+    border: 0;
+    overflow: visible;
+    background: transparent;
+    color: inherit;
+
+    @media (width < 640px) {
+      inline-size: auto;
     }
   }
 

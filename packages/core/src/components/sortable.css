@@ -74,6 +74,8 @@
   }
 
   .eds-sortable-item {
+    font-size: var(--eds-font-size-body);
+    line-height: var(--eds-line-height-body);
     position: relative;
     display: flex;
     align-items: flex-start;

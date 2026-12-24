@@ -2,30 +2,30 @@
  * Endereços públicos da versão publicada (npm + jsDelivr), fonte única das páginas de instalação.
  * Ao publicar uma versão nova: trocar VERSION e recalcular os hashes SRI (sha384 do arquivo do CDN).
  */
-export const VERSION = '1.7.1';
+export const VERSION = '1.8.0';
 
 const base = (pkg: string) => `https://cdn.jsdelivr.net/npm/@efds-ui/${pkg}@${VERSION}/dist`;
 
 export const cdn = {
   coreCss: {
     url: `${base('core')}/index.css`,
-    sri: 'sha384-7BswiKP7CHxhDnl1+q/fVrebX1eO/45Yg+qhZ0crDvtwHNnmOcpRsaxN731dBwYR',
+    sri: 'sha384-sCN9claK8fTyms1ACz7EaPxtHPf/d91muo0+OgeC7XmEalNYHyrH3HMu5OSX47hJ',
   },
   themesCss: {
     url: `${base('themes')}/index.css`,
-    sri: 'sha384-xIDZWFbgdxf15J+IO33EUnD4BNI8EoJvwj5UeTvDAdYssgcHvpOj1FvofDocweYp',
+    sri: 'sha384-XZXgLiQWe7L3JkoicHHbJ6W8sSlcMngOSD3csonCDf0GqNg8V5OW+HjWITRhKJ63',
   },
   behavior: {
     url: `${base('behavior')}/eds-behavior.js`,
-    sri: 'sha384-54R0cAnZ3PaNFB3X1wkm5SD9Y3o3HdjlEO0zv4IBt2JEyDZCkUim8r6x/DpIUfkD',
+    sri: 'sha384-QkbY5WChBOurhSm6AgV4vzKNPhHQ2ZbEU4X5NV/6r9amkS+XKKXMCSjEmDOVP6FQ',
   },
   behaviorCore: {
     url: `${base('behavior')}/eds-behavior-core.js`,
-    sri: 'sha384-Ca6WrpvkiqyPCgyfRW8Msgg8m6nN0L3cArXAf9o2XS4CmyAlCmNmiwu5PUFbYn2A',
+    sri: 'sha384-BKKQ+ChHn0YC4CMAHcU8rATOuYct9/3izOY8Nz+ADpjLqYi3emwXU224c8cY9Z39',
   },
   editor: {
     url: `${base('editor')}/eds-editor.js`,
-    sri: 'sha384-RXxV993oYURsRm7gLvtg6cGgr+gPtRPEbTxyn+syRm9iax34p/lEt+MBZVq0e7Nw',
+    sri: 'sha384-IfGlG3bNjSqEYET4bXMXP3KPpzd2EouM5uz3nmdkp5ybu82y81e8Fo3WaVgOhxcS',
   },
   charts: {
     url: `${base('charts')}/eds-charts.js`,
@@ -38,7 +38,7 @@ export const cdn = {
   },
   datagrid: {
     url: `${base('datagrid')}/eds-datagrid.js`,
-    sri: 'sha384-RtYNSl6mXgUHWApegUWllZ9rmH4Zcdp4Gw8plg8ak/YaQ+jbuxOzmhmNxVPVKEWs',
+    sri: 'sha384-8qGZwYdhD8E1jFbmntJEAaLbacn0Cvl6oxRrNwq6ds7sI00mJkonMhKg1gyi1KFw',
   },
 } as const;
 

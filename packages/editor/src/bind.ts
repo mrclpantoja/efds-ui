@@ -2,7 +2,8 @@ import { sameOriginHeaders } from '@efds-ui/behavior/internal';
 import { mountEditor, type EditorCoreOptions, type EditorHandle } from './editor';
 import { embedProviders, type KnownEmbedProvider } from './embed';
 import { getMessages } from './messages';
-import type { EditorTemplate } from './toolbar';
+import { draftOf } from './draft';
+import { EDITOR_CONTROLS, type EditorControl, type EditorTemplate } from './toolbar';
 
 export interface EditorInstance extends EditorHandle {
   /** Elemento ligado (o textarea ou o `host`). */
@@ -49,7 +50,8 @@ function readTemplates(el: Element): EditorTemplate[] | undefined {
  * Configuração pelos atributos do elemento: `data-eds-editor="full"` (edição Completa),
  * `-upload-url`, `-upload-field`, `-upload-headers` (JSON, só para a mesma origem), `-max-width`,
  * `-max-bytes`, `-embeds="youtube,vimeo"`,
- * `-templates="id-de-um-script-json"` e `-counter="off|live"`. As opções do código vencem.
+ * `-templates="id-de-um-script-json"`, `-counter="off|live"`, `-hide="font,source"` e
+ * `-draft="chave"`. As opções do código vencem.
  */
 function fromAttributes(el: Element): EditorCoreOptions {
   const out: EditorCoreOptions = {};
@@ -79,6 +81,13 @@ function fromAttributes(el: Element): EditorCoreOptions {
   const counter = el.getAttribute('data-eds-editor-counter');
   if (counter === 'off') out.counter = false;
   else if (counter === 'live') out.counter = { live: true };
+  const hide = el.getAttribute('data-eds-editor-hide');
+  if (hide) {
+    const names = hide.split(/[\s,]+/);
+    out.hide = EDITOR_CONTROLS.filter((name: EditorControl) => names.includes(name));
+  }
+  const draft = el.getAttribute('data-eds-editor-draft')?.trim();
+  if (draft) out.draft = draft;
   return out;
 }
 
@@ -224,7 +233,7 @@ function bindHost(host: HTMLElement, options: CreateEditorOptions): EditorInstan
   const onSubmit = (event: Event) => {
     handle.flush();
     write(handle.getHTML());
-    guard.check(event);
+    if (!guard.check(event)) draftOf(handle.element)?.submitted();
   };
   const onReset = () => guard.clear();
   form?.addEventListener('submit', onSubmit, true);
@@ -336,7 +345,7 @@ function bindTextarea(textarea: HTMLTextAreaElement, options: CreateEditorOption
   const onSubmit = (event: Event) => {
     handle.flush();
     write(handle.getHTML());
-    guard.check(event);
+    if (!guard.check(event)) draftOf(handle.element)?.submitted();
   };
   const onFormData = (event: Event) => {
     const data = (event as FormDataEvent).formData;

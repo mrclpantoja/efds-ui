@@ -10,7 +10,7 @@ import {
 } from 'prosemirror-state';
 import { findTable, setCellAttr, toggleHeader } from 'prosemirror-tables';
 import { ensureTrailingParagraph, placeBlock, placeBlocks } from './blocks';
-import type { Align, EmbedRatio } from './schema';
+import type { Align, EmbedRatio, FigurePosition, FigureSize } from './schema';
 
 export { mergeCells, splitCell, toggleHeaderRow } from 'prosemirror-tables';
 
@@ -31,12 +31,22 @@ export interface ImageAttrs {
   height?: number | null;
 }
 
-function buildFigure(state: EditorState, attrs: ImageAttrs, caption: string | null): PMNode {
+export interface FigureLayout {
+  size: FigureSize;
+  position: FigurePosition;
+}
+
+function buildFigure(
+  state: EditorState,
+  attrs: ImageAttrs,
+  caption: string | null,
+  layout?: FigureLayout,
+): PMNode {
   const { figure, image, figcaption } = state.schema.nodes;
   const children: PMNode[] = [image!.create(attrs)];
   const text = caption?.trim();
   if (text) children.push(figcaption!.create(null, state.schema.text(text)));
-  return figure!.create(null, children);
+  return figure!.create(layout, children);
 }
 
 export interface FigureInfo {
@@ -45,6 +55,7 @@ export interface FigureInfo {
   node: PMNode;
   attrs: ImageAttrs;
   caption: string;
+  layout: FigureLayout;
 }
 
 /** `figure` sob a seleção (imagem selecionada ou cursor na legenda). */
@@ -73,12 +84,17 @@ export function findFigure(state: EditorState): FigureInfo | null {
     node,
     attrs: img.attrs as ImageAttrs,
     caption: node.childCount > 1 ? (node.child(1).textContent ?? '') : '',
+    layout: node.attrs as FigureLayout,
   };
 }
 
-export function insertImage(attrs: ImageAttrs, caption: string | null = null): Command {
+export function insertImage(
+  attrs: ImageAttrs,
+  caption: string | null = null,
+  layout?: FigureLayout,
+): Command {
   return (state, dispatch) => {
-    const figure = buildFigure(state, attrs, caption);
+    const figure = buildFigure(state, attrs, caption, layout);
     const placed = placeBlock(state, figure);
     if (!placed) return false;
     if (dispatch) {
@@ -92,12 +108,17 @@ export function insertImage(attrs: ImageAttrs, caption: string | null = null): C
 }
 
 /** Atualiza a imagem do `figure` em `pos`; `caption: null` remove a legenda. */
-export function updateImage(pos: number, attrs: ImageAttrs, caption: string | null): Command {
+export function updateImage(
+  pos: number,
+  attrs: ImageAttrs,
+  caption: string | null,
+  layout?: FigureLayout,
+): Command {
   return (state, dispatch) => {
     const old = state.doc.nodeAt(pos);
     if (!old || old.type.name !== 'figure') return false;
     if (dispatch) {
-      const next = buildFigure(state, attrs, caption);
+      const next = buildFigure(state, attrs, caption, layout ?? (old.attrs as FigureLayout));
       const tr = state.tr.replaceWith(pos, pos + old.nodeSize, next);
       tr.setSelection(NodeSelection.create(tr.doc, pos));
       dispatch(tr.scrollIntoView());

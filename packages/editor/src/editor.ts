@@ -25,6 +25,7 @@ import {
 } from './commands-full';
 import { createCounter, type Counter, type CounterOptions } from './counter';
 import { openCharsDialog } from './chars-dialog';
+import { createDraft, type Draft } from './draft';
 import { createFindPanel, type FindPanel } from './find-panel';
 import { docToHtml, htmlToDoc, isDocEmpty } from './html';
 import { openEmbedDialog } from './embed-dialog';
@@ -40,7 +41,13 @@ import { schemaFor, type EditorPreset } from './schema';
 import { createAnnouncer } from './status';
 import { openTableDialog } from './table-dialog';
 import { openTextDialog } from './text-dialog';
-import { createToolbar, type EditorTemplate, type FullToolbar, type Toolbar } from './toolbar';
+import {
+  createToolbar,
+  type EditorControl,
+  type EditorTemplate,
+  type FullToolbar,
+  type Toolbar,
+} from './toolbar';
 
 export type { EditorPreset } from './schema';
 
@@ -83,6 +90,17 @@ export interface EditorCoreOptions extends EditorDynamicOptions {
   templates?: EditorTemplate[];
   /** Edição Completa: contador de palavras (padrão ligado). `{ live: true }` anuncia a contagem. */
   counter?: boolean | CounterOptions;
+  /**
+   * Controles que não aparecem na barra (ex.: `['font', 'source']`). Só esconde o botão: o formato
+   * continua valendo no texto já escrito, ao colar e nos atalhos (exceto a busca, que devolve o
+   * Ctrl+F ao navegador).
+   */
+  hide?: readonly EditorControl[];
+  /**
+   * Chave da cópia do texto não salvo, guardada no navegador (`localStorage`) e oferecida ao
+   * reabrir. Desligado sem a chave. Use uma por registro e por pessoa (ex.: `u7-materia-12`).
+   */
+  draft?: string;
 }
 
 export interface EditorHandle {
@@ -102,6 +120,8 @@ export interface EditorHandle {
   update: (options: EditorDynamicOptions) => void;
   /** Grava na hora o que estiver pendente do debounce. */
   flush: () => void;
+  /** O texto atual está salvo no sistema: apaga a cópia de `draft` (sem ela, não faz nada). */
+  clearDraft: () => void;
   destroy: () => void;
 }
 
@@ -194,6 +214,7 @@ export function mountEditor(
   let linkDialog: LinkDialog | null = null;
   let findPanel: FindPanel | null = null;
   let counter: Counter | null = null;
+  let draft: Draft | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let dirty = false;
   let destroyed = false;
@@ -223,7 +244,9 @@ export function mountEditor(
     timer = null;
     if (!dirty) return;
     dirty = false;
-    options.onChange?.(docToHtml(view.state.doc));
+    const html = docToHtml(view.state.doc);
+    draft?.changed(html);
+    options.onChange?.(html);
   };
   const flush = () => {
     if (timer) clearTimeout(timer);
@@ -283,9 +306,9 @@ export function mountEditor(
     openImageDialog(
       { host: root, messages, images: options.images, onClose: refocus },
       found,
-      ({ attrs, caption }) => {
-        if (found) updateImage(found.pos, attrs, caption)(view.state, view.dispatch);
-        else insertImage(attrs, caption)(view.state, view.dispatch);
+      ({ attrs, caption, layout }) => {
+        if (found) updateImage(found.pos, attrs, caption, layout)(view.state, view.dispatch);
+        else insertImage(attrs, caption, layout)(view.state, view.dispatch);
         say(found ? messages.imageUpdated : messages.imageInserted);
       },
       preFile,
@@ -590,6 +613,7 @@ export function mountEditor(
     openListStart,
     openTable,
     full: fullActions,
+    hide: options.hide,
   });
   linkDialog = createLinkDialog(root, messages, {
     onApply(href, text, newTab) {
@@ -632,7 +656,7 @@ export function mountEditor(
     const mod = event.ctrlKey || event.metaKey;
     if (mod && !event.altKey && !event.shiftKey && !inDialog && editable()) {
       const key = event.key.toLowerCase();
-      if (key === 'f' || key === 'h') {
+      if ((key === 'f' || key === 'h') && !options.hide?.includes('find')) {
         event.preventDefault();
         findPanel?.open(key === 'f' ? 'find' : 'replace');
         return;
@@ -659,6 +683,28 @@ export function mountEditor(
   syncShell();
   toolbar.update(view.state);
   toolbar.measure();
+  // Só na edição: quem abre desabilitado (carregando os dados) ganha a cópia quando for liberado.
+  const syncDraft = () => {
+    if (draft) return draft.setEditable(editable());
+    if (!options.draft || !editable()) return;
+    draft = createDraft({
+      key: options.draft,
+      root,
+      before: content,
+      messages,
+      html: docToHtml(view.state.doc),
+      restore(html) {
+        replaceDoc(htmlToDoc(html, schema))(view.state, view.dispatch);
+        flush();
+      },
+      sync() {
+        if (dirty) draft?.changed(docToHtml(view.state.doc));
+      },
+      say: announcer.say,
+      focus: refocus,
+    });
+  };
+  syncDraft();
 
   const replaceState = (next: PMNode) => {
     const fresh = EditorState.create({ schema, doc: next, plugins });
@@ -667,6 +713,7 @@ export function mountEditor(
     view.updateState(fresh);
     toolbar?.update(fresh);
     counter?.update(fresh.doc);
+    draft?.reset(docToHtml(fresh.doc));
   };
 
   return {
@@ -685,8 +732,13 @@ export function mountEditor(
       );
       syncShell();
       view.setProps({ editable, attributes });
+      syncDraft();
     },
     flush,
+    clearDraft() {
+      flush();
+      draft?.clear(docToHtml(view.state.doc));
+    },
     destroy() {
       if (destroyed) return;
       destroyed = true;
@@ -694,6 +746,7 @@ export function mountEditor(
       releaseBackground();
       if (fullscreen) doc.documentElement.removeAttribute('data-eds-editor-fullscreen');
       root.removeEventListener('keydown', onRootKeydown, true);
+      draft?.destroy();
       announcer.dispose();
       toolbar?.destroy();
       linkDialog?.destroy();

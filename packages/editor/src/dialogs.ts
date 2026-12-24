@@ -173,6 +173,21 @@ export function createInput(doc: Document, type = 'text'): HTMLInputElement {
   return input;
 }
 
+export function createSelect(
+  doc: Document,
+  options: readonly (readonly [value: string, text: string])[],
+): HTMLSelectElement {
+  const select = doc.createElement('select');
+  select.className = 'eds-select';
+  for (const [value, text] of options) {
+    const option = doc.createElement('option');
+    option.value = value;
+    option.textContent = text;
+    select.append(option);
+  }
+  return select;
+}
+
 export function createTextarea(doc: Document, rows = 4): HTMLTextAreaElement {
   const area = doc.createElement('textarea');
   area.className = 'eds-textarea';

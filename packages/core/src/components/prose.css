@@ -325,6 +325,58 @@
     }
   }
 
+  /* Imagem média ou pequena. Onde o texto é estreito (menos que --_prose-figure-from), a conta passa
+     de 100% e a figura volta à largura total, também sem consulta de mídia. */
+  .eds-prose-figure-md,
+  .eds-prose-figure-sm {
+    --_prose-figure-size: 50%;
+    --_prose-figure-from: calc(var(--eds-space-9) * 8);
+
+    inline-size: max(
+      var(--_prose-figure-size),
+      min(100%, (var(--_prose-figure-from) - 100%) * 999)
+    );
+    margin-inline: auto;
+
+    & > img {
+      inline-size: 100%;
+    }
+  }
+
+  .eds-prose-figure-sm {
+    --_prose-figure-size: calc(100% / 3);
+  }
+
+  /* Ao lado do texto. O vão some junto quando a figura volta à largura total. */
+  .eds-prose-figure-left,
+  .eds-prose-figure-right {
+    --_prose-figure-gap: clamp(0px, (100% - var(--_prose-figure-from)) * 999, var(--eds-space-4));
+  }
+
+  .eds-prose-figure-left {
+    float: inline-start;
+    margin-inline: 0 var(--_prose-figure-gap);
+  }
+
+  .eds-prose-figure-right {
+    float: inline-end;
+    margin-inline: var(--_prose-figure-gap) 0;
+  }
+
+  /* A figura ao lado não vaza do conteúdo, e o que começa um assunto ou ocupa a largura toda desce. */
+  .eds-prose:has(.eds-prose-figure-left, .eds-prose-figure-right) {
+    display: flow-root;
+
+    :where(h2, hr, table, pre, figure, .eds-prose-columns, .eds-prose-embed) {
+      clear: both;
+    }
+
+    /* Os marcadores da lista ficam fora da caixa do texto: sem isto, cairiam sobre a imagem. */
+    :where(ul, ol, blockquote, dd) {
+      display: flow-root;
+    }
+  }
+
   /* Mídia incorporada (iframe de provedor permitido): quadro com proporção fixa. */
   .eds-prose-embed {
     position: relative;

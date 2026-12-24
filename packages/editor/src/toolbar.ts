@@ -77,6 +77,42 @@ export interface EditorTemplate {
   html: string;
 }
 
+/** Controles que o autor pode esconder da barra (`hide`). */
+export const EDITOR_CONTROLS = [
+  'history',
+  'style',
+  'font',
+  'bold',
+  'italic',
+  'underline',
+  'strike',
+  'superscript',
+  'subscript',
+  'align',
+  'bulletList',
+  'orderedList',
+  'termList',
+  'quote',
+  'link',
+  'insert',
+  'image',
+  'embed',
+  'rule',
+  'quoteAuthor',
+  'listStart',
+  'codeBlock',
+  'columns',
+  'chars',
+  'table',
+  'templates',
+  'clearFormat',
+  'find',
+  'source',
+  'markdown',
+  'fullscreen',
+] as const;
+export type EditorControl = (typeof EDITOR_CONTROLS)[number];
+
 export interface ToolbarContext {
   view: EditorView;
   messages: EditorTexts;
@@ -89,6 +125,8 @@ export interface ToolbarContext {
   openListStart: () => void;
   /** Presente só na edição Completa. */
   full?: FullToolbar;
+  /** Controles que não aparecem na barra. */
+  hide?: readonly EditorControl[];
 }
 
 export interface Toolbar {
@@ -137,11 +175,23 @@ const SHORTCUT = {
   subscript: 'Control+,',
 } as const;
 
+/** Tira as divisórias do começo, do fim e as repetidas. */
+function dropLooseSeparators(parent: HTMLElement, className: string): void {
+  let previous: Element | null = null;
+  for (const child of Array.from(parent.children)) {
+    if (!child.classList.contains(className)) previous = child;
+    else if (!previous || previous.classList.contains(className)) child.remove();
+    else previous = child;
+  }
+  if (previous?.classList.contains(className)) previous.remove();
+}
+
 export function createToolbar(ctx: ToolbarContext): Toolbar {
   const { view, messages: t } = ctx;
   const doc = view.dom.ownerDocument;
   const prefix = `eds-editor-${++uid}`;
   const controls: Control[] = [];
+  const hidden = (name: EditorControl) => ctx.hide?.includes(name) ?? false;
   let disabled = false;
   let pointerOnSelect = false;
   /** O que fica à vista na barra compacta; o resto vai para "Mais opções". */
@@ -176,6 +226,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
 
   interface ButtonSpec {
     icon: IconName;
+    name: EditorControl;
     label: string;
     shortcut?: string;
     command: Command;
@@ -197,12 +248,15 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
       if (disabled || b.getAttribute('aria-disabled') === 'true') return;
       run(spec.command);
     });
+    // Escondido, o botão nem entra na barra; o formato segue valendo no texto e nos atalhos.
+    if (hidden(spec.name)) return b;
     parent.append(b);
     controls.push({ el: b, available: spec.available, pressed: spec.pressed });
     return b;
   };
 
   const select = (
+    name: EditorControl,
     label: string,
     options: [value: string, text: string][],
     value: (state: EditorState) => string,
@@ -229,6 +283,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
       if (pointerOnSelect) view.focus();
       pointerOnSelect = false;
     });
+    if (hidden(name)) return s;
     el.append(s);
     controls.push({ el: s, value, available });
     return s;
@@ -238,6 +293,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   const history = group(t.groupHistory);
   button(history, {
     icon: 'undo',
+    name: 'history',
     label: t.undo,
     shortcut: SHORTCUT.undo,
     command: undo,
@@ -245,6 +301,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   });
   button(history, {
     icon: 'redo',
+    name: 'history',
     label: t.redo,
     shortcut: SHORTCUT.redo,
     command: redo,
@@ -254,6 +311,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
 
   // --- Bloco e fonte
   const styleSelect = select(
+    'style',
     t.blockStyle,
     [
       ['paragraph', t.paragraph],
@@ -267,6 +325,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     canSetStyle,
   );
   select(
+    'font',
     t.font,
     [
       ['sans', t.fontSans],
@@ -282,6 +341,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   const text = group(t.groupText);
   const boldButton = button(text, {
     icon: 'bold',
+    name: 'bold',
     label: t.bold,
     shortcut: SHORTCUT.bold,
     command: toggleBold,
@@ -289,6 +349,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   });
   const italicButton = button(text, {
     icon: 'italic',
+    name: 'italic',
     label: t.italic,
     shortcut: SHORTCUT.italic,
     command: toggleItalic,
@@ -296,6 +357,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   });
   button(text, {
     icon: 'underline',
+    name: 'underline',
     label: t.underline,
     shortcut: SHORTCUT.underline,
     command: toggleUnderline,
@@ -303,6 +365,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   });
   button(text, {
     icon: 'strike',
+    name: 'strike',
     label: t.strike,
     shortcut: SHORTCUT.strike,
     command: toggleStrike,
@@ -310,6 +373,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   });
   button(text, {
     icon: 'superscript',
+    name: 'superscript',
     label: t.superscript,
     shortcut: SHORTCUT.superscript,
     command: toggleSuperscript,
@@ -317,6 +381,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   });
   button(text, {
     icon: 'subscript',
+    name: 'subscript',
     label: t.subscript,
     shortcut: SHORTCUT.subscript,
     command: toggleSubscript,
@@ -335,6 +400,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   for (const [value, icon, label] of alignments) {
     button(align, {
       icon,
+      name: 'align',
       label,
       command: setAlign(value),
       available: (s) => setAlign(value)(s),
@@ -347,6 +413,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   const lists = group(t.groupLists);
   const bulletButton = button(lists, {
     icon: 'bulletList',
+    name: 'bulletList',
     label: t.bulletList,
     shortcut: SHORTCUT.bulletList,
     command: toggleList('bullet'),
@@ -355,6 +422,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   });
   button(lists, {
     icon: 'orderedList',
+    name: 'orderedList',
     label: t.orderedList,
     shortcut: SHORTCUT.orderedList,
     command: toggleList('ordered'),
@@ -364,6 +432,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   if (ctx.full) {
     button(lists, {
       icon: 'termList',
+      name: 'termList',
       label: t.termList,
       command: toggleTermList,
       available: (s) => toggleTermList(s),
@@ -372,6 +441,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   }
   button(lists, {
     icon: 'quote',
+    name: 'quote',
     label: t.quote,
     shortcut: SHORTCUT.quote,
     command: toggleQuote,
@@ -382,6 +452,8 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
 
   // --- Menus (disclosure: popover + popovertarget, como o Dropdown do core)
   interface MenuItemSpec {
+    /** Nome para `hide`; sem nome, o item acompanha o menu. */
+    name?: EditorControl;
     label: string | ((state: EditorState) => string);
     /** Devolve `false` se não fez nada (sem anúncio). */
     run: () => boolean | void;
@@ -393,6 +465,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   }
 
   interface MenuApi {
+    name: EditorControl;
     trigger: HTMLButtonElement;
     menu: HTMLElement;
     item: (spec: MenuItemSpec) => void;
@@ -400,6 +473,8 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     sync: (state: EditorState) => void;
     isOpen: () => boolean;
     close: (refocus: boolean) => void;
+    /** Tira as divisórias que sobraram; `false` = não restou item nenhum. */
+    tidy: () => boolean;
     destroy: () => void;
   }
 
@@ -408,7 +483,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
 
   const createMenu = (
     parent: HTMLElement,
-    name: string,
+    name: 'insert' | 'table' | 'templates',
     label: string,
     icon: IconName,
   ): MenuApi => {
@@ -534,9 +609,11 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     });
 
     const api: MenuApi = {
+      name,
       trigger,
       menu,
       item(spec) {
+        if (spec.name && hidden(spec.name)) return;
         const el = doc.createElement('button');
         el.type = 'button';
         el.setAttribute('role', 'menuitem');
@@ -563,6 +640,10 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
       sync,
       isOpen,
       close,
+      tidy() {
+        dropLooseSeparators(menu, 'eds-dropdown-separator');
+        return items.length > 0;
+      },
       destroy: () => {
         unbindKeys();
         menu.removeEventListener('toggle', onToggle);
@@ -579,7 +660,8 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     done: string,
     available?: (s: EditorState) => boolean,
     danger = false,
-  ): MenuItemSpec => ({ label, run: () => run(cmd), done, available, danger });
+    name?: EditorControl,
+  ): MenuItemSpec => ({ label, run: () => run(cmd), done, available, danger, name });
 
   const closeMenus = () => {
     for (const m of menus) m.close(false);
@@ -589,6 +671,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   const insert = group(t.groupInsert);
   const linkButton = button(insert, {
     icon: 'link',
+    name: 'link',
     label: t.link,
     shortcut: SHORTCUT.link,
     command: () => {
@@ -602,12 +685,14 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   const more = createMenu(insert, 'insert', t.insertMenu, 'plus');
   if (full) {
     more.item({
+      name: 'image',
       label: (s) => (findFigure(s) ? t.imageEdit : t.image),
       run: () => full.openImage(),
       dialog: true,
     });
     if (full.hasEmbeds) {
       more.item({
+        name: 'embed',
         label: (s) => (findEmbed(s) ? t.embedEdit : t.embed),
         run: () => full.openEmbed(),
         dialog: true,
@@ -615,9 +700,12 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     }
     more.separator();
   }
-  more.item(command(t.rule, insertRule, t.ruleInserted, (s) => insertRule(s)));
-  more.item(command(t.quoteAuthor, editQuoteAuthor, t.quoteAuthorHint, inQuote));
+  more.item(command(t.rule, insertRule, t.ruleInserted, (s) => insertRule(s), false, 'rule'));
+  more.item(
+    command(t.quoteAuthor, editQuoteAuthor, t.quoteAuthorHint, inQuote, false, 'quoteAuthor'),
+  );
   more.item({
+    name: 'listStart',
     label: t.listStart,
     run: () => ctx.openListStart(),
     available: (s) => findListStart(s) !== null,
@@ -625,13 +713,15 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
   });
   if (full) {
     more.separator();
-    more.item(command(t.codeBlock, toggleCodeBlock, '', (s) => !inTable(s)));
+    more.item(command(t.codeBlock, toggleCodeBlock, '', (s) => !inTable(s), false, 'codeBlock'));
     more.item(
       command(
         t.columns2,
         insertColumns(2),
         t.columnsInserted,
         (s) => !inTable(s) && !findColumns(s),
+        false,
+        'columns',
       ),
     );
     more.item(
@@ -640,13 +730,22 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
         insertColumns(3),
         t.columnsInserted,
         (s) => !inTable(s) && !findColumns(s),
+        false,
+        'columns',
       ),
     );
     more.item(
-      command(t.columnsRemove, removeColumns, t.columnsRemoved, (s) => findColumns(s) !== null),
+      command(
+        t.columnsRemove,
+        removeColumns,
+        t.columnsRemoved,
+        (s) => findColumns(s) !== null,
+        false,
+        'columns',
+      ),
     );
     more.separator();
-    more.item({ label: t.specialChars, run: () => full.openChars(), dialog: true });
+    more.item({ name: 'chars', label: t.specialChars, run: () => full.openChars(), dialog: true });
   }
 
   // Menu da tabela.
@@ -698,9 +797,14 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     }
   }
 
-  button(insert, { icon: 'clearFormat', label: t.clearFormat, command: clearFormat });
+  const clearButton = button(insert, {
+    icon: 'clearFormat',
+    name: 'clearFormat',
+    label: t.clearFormat,
+    command: clearFormat,
+  });
   // O anúncio de "formatação removida" é feito aqui, onde o botão é conhecido.
-  controls[controls.length - 1]?.el.addEventListener('click', () => ctx.announce(t.formatCleared));
+  clearButton.addEventListener('click', () => ctx.announce(t.formatCleared));
 
   // --- Ferramentas (edição Completa): busca, código-fonte, Markdown, tela cheia
   let fullscreenButton: HTMLButtonElement | null = null;
@@ -709,6 +813,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     const tools = group(t.groupTools);
     button(tools, {
       icon: 'find',
+      name: 'find',
       label: t.find,
       shortcut: 'Control+F',
       command: () => {
@@ -718,6 +823,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     });
     button(tools, {
       icon: 'source',
+      name: 'source',
       label: t.source,
       command: () => {
         full.openSource();
@@ -726,6 +832,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     });
     button(tools, {
       icon: 'markdown',
+      name: 'markdown',
       label: t.markdown,
       command: () => {
         full.openMarkdown();
@@ -734,6 +841,7 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     });
     fullscreenButton = button(tools, {
       icon: 'fullscreen',
+      name: 'fullscreen',
       label: t.fullscreen,
       command: () => {
         full.toggleFullscreen();
@@ -743,6 +851,25 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     });
     fullscreenButton.setAttribute('data-part', 'fullscreen');
   }
+
+  // --- Arremate do `hide`: menu escondido ou sem itens, grupo vazio e divisória sobrando saem
+  for (const m of [...menus]) {
+    const left = m.tidy();
+    if (left && !hidden(m.name)) continue;
+    m.trigger.remove();
+    m.menu.remove();
+    m.destroy();
+    menus.splice(menus.indexOf(m), 1);
+    controls.splice(
+      controls.findIndex((c) => c.el === m.trigger),
+      1,
+    );
+  }
+  for (const g of Array.from(el.querySelectorAll('.eds-editor-group'))) {
+    if (g.childElementCount === 0) g.remove();
+  }
+  dropLooseSeparators(el, 'eds-editor-separator');
+  el.hidden = controls.length === 0;
 
   // --- Barra compacta (editor estreito): uma linha com o essencial e "Mais opções" com o resto
   const insertMenuLabel = more.trigger.querySelector('span');
@@ -805,11 +932,12 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
         for (const child of rest) move(child, twin);
       }
     }
-    el.append(toggle, panel);
+    // Com `hide`, pode não sobrar nada para recolher.
+    if (panel.childElementCount > 0) el.append(toggle, panel);
     el.setAttribute('data-compact', '');
     insertMenuLabel?.classList.add('eds-visually-hidden');
     more.trigger.title = more.trigger.textContent ?? '';
-    controls.push({ el: toggle });
+    if (toggle.parentElement) controls.push({ el: toggle });
   };
 
   const leaveCompact = () => {
@@ -822,10 +950,8 @@ export function createToolbar(ctx: ToolbarContext): Toolbar {
     el.removeAttribute('data-compact');
     insertMenuLabel?.classList.remove('eds-visually-hidden');
     more.trigger.removeAttribute('title');
-    controls.splice(
-      controls.findIndex((c) => c.el === toggle),
-      1,
-    );
+    const index = controls.findIndex((c) => c.el === toggle);
+    if (index >= 0) controls.splice(index, 1);
   };
 
   const measure = () => {

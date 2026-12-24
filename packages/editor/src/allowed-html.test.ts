@@ -1,7 +1,13 @@
 import type { DOMOutputSpec, Mark, Node as PMNode, Schema } from 'prosemirror-model';
 import { describe, expect, it } from 'vitest';
 import { sanitizeHtml } from './html';
-import { EMBED_RATIOS, schemaFor, type EditorPreset } from './schema';
+import {
+  EMBED_RATIOS,
+  FIGURE_POSITIONS,
+  FIGURE_SIZES,
+  schemaFor,
+  type EditorPreset,
+} from './schema';
 
 /**
  * Gera `allowed-html.json`, a lista oficial do HTML que cada edição grava (publicada em
@@ -34,6 +40,8 @@ const DOMAIN: Record<string, readonly unknown[]> = {
   'image.sizes': [null, '100vw'],
   'image.width': [null, 1],
   'image.height': [null, 1],
+  'figure.size': FIGURE_SIZES,
+  'figure.position': FIGURE_POSITIONS,
   'embed.src': ['https://exemplo.test/'],
   'embed.title': ['texto'],
   'embed.ratio': EMBED_RATIOS,
@@ -189,7 +197,7 @@ const sample = `
   <table><caption>l</caption><tr><th colspan="2" data-colwidth="90,80">a</th></tr>
   <tr><td rowspan="2" class="eds-prose-align-right">b</td><td>c</td></tr><tr><td>d</td></tr></table>
   <table><tr><th>a</th></tr><tr><td>b</td></tr></table>
-  <figure><img src="/a.png" alt="" srcset="/a.png 1x" sizes="100vw" width="4" height="3" onload="x"><figcaption>l</figcaption></figure>
+  <figure class="eds-prose-figure-sm eds-prose-figure-left x"><img src="/a.png" alt="" srcset="/a.png 1x" sizes="100vw" width="4" height="3" onload="x"><figcaption>l</figcaption></figure>
   <div class="eds-prose-columns"><div class="eds-prose-column"><p>a</p></div><div class="eds-prose-column"><p>b</p></div></div>
   <iframe src="https://www.youtube.com/embed/aaaaaaaaaaa" title="v"></iframe><script>1</script><form><input></form>`;
 

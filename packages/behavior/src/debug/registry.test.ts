@@ -69,6 +69,11 @@ describe('registro de atributos data-eds-*', () => {
     expect(ATTRIBUTE_MAP.get('data-eds-edit-format')?.values).toEqual(
       expect.arrayContaining([...FORMAT_NAMES]),
     );
+    const toolbar = readFileSync(join(process.cwd(), '..', 'editor', 'src', 'toolbar.ts'), 'utf8');
+    const controls = /EDITOR_CONTROLS = \[(.*?)\]/s.exec(toolbar)![1]!;
+    expect(ATTRIBUTE_MAP.get('data-eds-editor-hide')?.values).toEqual(
+      Array.from(controls.matchAll(/'(\w+)'/g), (m) => m[1]),
+    );
     // A máscara aceita padrão próprio: sem conjunto fechado, mas os nomes prontos existem.
     expect(ATTRIBUTE_MAP.get('data-eds-mask')?.values).toBeUndefined();
     expect(MASK_NAMES).toContain('cpf');

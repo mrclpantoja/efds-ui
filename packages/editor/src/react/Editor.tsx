@@ -14,12 +14,14 @@ import type { EditorPreset } from '../editor';
 import type { EmbedOptions } from '../embed';
 import type { EditorImageOptions } from '../images';
 import type { EditorTexts } from '../messages';
-import type { EditorTemplate } from '../toolbar';
+import type { EditorControl, EditorTemplate } from '../toolbar';
 
 export interface EditorHandle {
   focus: () => void;
   getHTML: () => string;
   setHTML: (html: string) => void;
+  /** O texto atual foi salvo no sistema: apaga a cópia de `draft`. */
+  clearDraft: () => void;
   /** A `EditorView` do ProseMirror (só existe depois de montado). */
   readonly view: EditorView | null;
 }
@@ -50,6 +52,10 @@ export interface EditorProps extends Omit<
   templates?: EditorTemplate[];
   /** Edição Completa: contador (padrão ligado); `{ live: true }` anuncia a contagem. */
   counter?: boolean | CounterOptions;
+  /** Controles que não aparecem na barra (ex.: `['font', 'source']`). Lido na montagem. */
+  hide?: readonly EditorControl[];
+  /** Chave da cópia do texto não salvo no navegador; desligado sem ela. Lida na montagem. */
+  draft?: string;
   rows?: number;
   placeholder?: string;
   disabled?: boolean;
@@ -76,6 +82,8 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
     embeds,
     templates,
     counter,
+    hide,
+    draft,
     rows,
     placeholder,
     disabled,
@@ -112,6 +120,8 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
       embeds,
       templates,
       counter,
+      hide,
+      draft,
       value: initial.current,
       id: contentId,
       labelledBy: label ? labelId : undefined,
@@ -178,6 +188,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
         instance.setHTML(html);
         setSerialized(instance.getHTML());
       },
+      clearDraft: () => instanceRef.current?.clearDraft(),
       get view() {
         return instanceRef.current?.view ?? null;
       },

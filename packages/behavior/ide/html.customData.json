@@ -626,8 +626,111 @@
       ]
     },
     {
+      "name": "data-eds-editor-draft",
+      "description": "Chave da cópia do texto não salvo, guardada no navegador e oferecida ao reabrir.\n\nefDS.ui (editor)"
+    },
+    {
       "name": "data-eds-editor-embeds",
       "description": "Provedores de mídia permitidos (youtube, vimeo...), separados por vírgula.\n\nefDS.ui (editor)"
+    },
+    {
+      "name": "data-eds-editor-hide",
+      "description": "Controles que não aparecem na barra do editor, separados por vírgula.\n\nefDS.ui (editor) · Aceita uma lista separada por vírgula.",
+      "values": [
+        {
+          "name": "history"
+        },
+        {
+          "name": "style"
+        },
+        {
+          "name": "font"
+        },
+        {
+          "name": "bold"
+        },
+        {
+          "name": "italic"
+        },
+        {
+          "name": "underline"
+        },
+        {
+          "name": "strike"
+        },
+        {
+          "name": "superscript"
+        },
+        {
+          "name": "subscript"
+        },
+        {
+          "name": "align"
+        },
+        {
+          "name": "bulletList"
+        },
+        {
+          "name": "orderedList"
+        },
+        {
+          "name": "termList"
+        },
+        {
+          "name": "quote"
+        },
+        {
+          "name": "link"
+        },
+        {
+          "name": "insert"
+        },
+        {
+          "name": "image"
+        },
+        {
+          "name": "embed"
+        },
+        {
+          "name": "rule"
+        },
+        {
+          "name": "quoteAuthor"
+        },
+        {
+          "name": "listStart"
+        },
+        {
+          "name": "codeBlock"
+        },
+        {
+          "name": "columns"
+        },
+        {
+          "name": "chars"
+        },
+        {
+          "name": "table"
+        },
+        {
+          "name": "templates"
+        },
+        {
+          "name": "clearFormat"
+        },
+        {
+          "name": "find"
+        },
+        {
+          "name": "source"
+        },
+        {
+          "name": "markdown"
+        },
+        {
+          "name": "fullscreen"
+        }
+      ]
     },
     {
       "name": "data-eds-editor-max-bytes",

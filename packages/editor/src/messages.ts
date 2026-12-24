@@ -93,6 +93,13 @@ export interface EditorTexts {
   linkInvalid: string;
   /** Campo obrigatório vazio no envio. */
   required: string;
+  /** Aviso do texto não salvo (`draft`): nome do aviso e texto com `{date}`. */
+  draftLabel: string;
+  draftFound: string;
+  draftRestore: string;
+  draftDiscard: string;
+  draftRestored: string;
+  draftDiscarded: string;
   // ---- Edição Completa ----
   groupTools: string;
   /** Menu "Inserir". */
@@ -150,6 +157,15 @@ export interface EditorTexts {
   imageAlt: string;
   imageDecorative: string;
   imageCaption: string;
+  imageSize: string;
+  imageSizeHint: string;
+  imageSizeFull: string;
+  imageSizeMd: string;
+  imageSizeSm: string;
+  imagePosition: string;
+  imagePositionCenter: string;
+  imagePositionLeft: string;
+  imagePositionRight: string;
   imageAdvanced: string;
   imageSrcset: string;
   imageSizes: string;
@@ -330,6 +346,12 @@ export const defaultMessages: EditorTexts = {
   linkRequired: 'Informe o endereço do link.',
   linkInvalid: 'Endereço inválido. Use http, https, mailto, tel ou um caminho do próprio site.',
   required: 'Preencha o conteúdo.',
+  draftLabel: 'Texto não salvo',
+  draftFound: 'Há um texto não salvo neste navegador, de {date}.',
+  draftRestore: 'Recuperar',
+  draftDiscard: 'Descartar',
+  draftRestored: 'Texto recuperado. Ctrl+Z desfaz.',
+  draftDiscarded: 'Texto não salvo descartado.',
   groupTools: 'Ferramentas',
   insertMenu: 'Inserir',
   image: 'Imagem…',
@@ -382,6 +404,15 @@ export const defaultMessages: EditorTexts = {
   imageAlt: 'Texto alternativo',
   imageDecorative: 'Imagem decorativa (sem descrição)',
   imageCaption: 'Legenda (opcional)',
+  imageSize: 'Tamanho',
+  imageSizeHint: 'Em tela estreita, a imagem ocupa sempre a largura total.',
+  imageSizeFull: 'Largura total',
+  imageSizeMd: 'Média (metade)',
+  imageSizeSm: 'Pequena (um terço)',
+  imagePosition: 'Posição',
+  imagePositionCenter: 'Ao centro',
+  imagePositionLeft: 'À esquerda, com o texto ao lado',
+  imagePositionRight: 'À direita, com o texto ao lado',
   imageAdvanced: 'Avançado',
   imageSrcset: 'Variantes responsivas (srcset)',
   imageSizes: 'Tamanhos (sizes)',

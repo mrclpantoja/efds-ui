@@ -66,6 +66,40 @@ const PLACEMENTS = ['top', 'bottom', 'start', 'end'] as const;
 const TONES = ['info', 'success', 'warning', 'danger', 'question'] as const;
 const LOADER_MODES = ['auto', 'manual', 'off'] as const;
 const EXPORT_FORMATS = ['csv', 'json', 'xlsx', 'pdf'] as const;
+/** Mesma lista de `EDITOR_CONTROLS` (packages/editor/src/toolbar.ts; conferida em teste). */
+const EDITOR_CONTROLS = [
+  'history',
+  'style',
+  'font',
+  'bold',
+  'italic',
+  'underline',
+  'strike',
+  'superscript',
+  'subscript',
+  'align',
+  'bulletList',
+  'orderedList',
+  'termList',
+  'quote',
+  'link',
+  'insert',
+  'image',
+  'embed',
+  'rule',
+  'quoteAuthor',
+  'listStart',
+  'codeBlock',
+  'columns',
+  'chars',
+  'table',
+  'templates',
+  'clearFormat',
+  'find',
+  'source',
+  'markdown',
+  'fullscreen',
+] as const;
 /** Mesma lista de `VALIDATOR_NAMES` (core/validate.ts; conferida em teste). */
 const VALIDATORS = [
   'cpf',
@@ -452,6 +486,17 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
   spec('editor-counter', 'editor', 'Contador de palavras: off ou live (anunciado ao digitar).', {
     values: ['off', 'live'],
   }),
+  spec(
+    'editor-hide',
+    'editor',
+    'Controles que não aparecem na barra do editor, separados por vírgula.',
+    { values: EDITOR_CONTROLS, list: true },
+  ),
+  spec(
+    'editor-draft',
+    'editor',
+    'Chave da cópia do texto não salvo, guardada no navegador e oferecida ao reabrir.',
+  ),
   spec('editor-fullscreen', 'editor', 'Marca o <html> enquanto o editor está em tela cheia.', {
     internal: true,
   }),

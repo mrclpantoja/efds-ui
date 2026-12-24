@@ -296,6 +296,19 @@ function fullTable(): Record<string, NodeSpec> {
   return table;
 }
 
+/** Tamanho e posição da imagem. `full` ocupa a largura do texto, e aí a posição não se aplica. */
+export const FIGURE_SIZES = ['full', 'md', 'sm'] as const;
+export const FIGURE_POSITIONS = ['center', 'left', 'right'] as const;
+export type FigureSize = (typeof FIGURE_SIZES)[number];
+export type FigurePosition = (typeof FIGURE_POSITIONS)[number];
+const FIGURE_CLASS = 'eds-prose-figure-';
+
+function figureClass(size: FigureSize, position: FigurePosition): string | null {
+  if (size === 'full') return null;
+  const side = position === 'center' ? '' : ` ${FIGURE_CLASS}${position}`;
+  return `${FIGURE_CLASS}${size}${side}`;
+}
+
 export const EMBED_RATIOS = ['16x9', '4x3', '1x1'] as const;
 export type EmbedRatio = (typeof EMBED_RATIOS)[number];
 export const EMBED_SANDBOX = 'allow-scripts allow-same-origin allow-presentation allow-popups';
@@ -369,8 +382,25 @@ function fullNodes(policy: EmbedPolicy): Record<string, NodeSpec> {
       group: 'block content_block',
       defining: true,
       isolating: true,
-      parseDOM: [{ tag: 'figure' }],
-      toDOM: () => ['figure', 0],
+      attrs: { size: { default: 'full' }, position: { default: 'center' } },
+      parseDOM: [
+        {
+          tag: 'figure',
+          getAttrs(dom) {
+            const has = (name: string) => dom.classList.contains(`${FIGURE_CLASS}${name}`);
+            const size = FIGURE_SIZES.find(has) ?? 'full';
+            const position = size === 'full' ? undefined : FIGURE_POSITIONS.find(has);
+            return { size, position: position ?? 'center' };
+          },
+        },
+      ],
+      toDOM(node: PMNode): DOMOutputSpec {
+        const name = figureClass(
+          node.attrs.size as FigureSize,
+          node.attrs.position as FigurePosition,
+        );
+        return name ? ['figure', { class: name }, 0] : ['figure', 0];
+      },
     },
     embed: {
       atom: true,

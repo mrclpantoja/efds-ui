@@ -156,7 +156,17 @@
     "dt": {},
     "em": {},
     "figcaption": {},
-    "figure": {},
+    "figure": {
+      "class": {
+        "type": "classes",
+        "values": [
+          "eds-prose-figure-left",
+          "eds-prose-figure-md",
+          "eds-prose-figure-right",
+          "eds-prose-figure-sm"
+        ]
+      }
+    },
     "h2": {
       "class": {
         "type": "classes",

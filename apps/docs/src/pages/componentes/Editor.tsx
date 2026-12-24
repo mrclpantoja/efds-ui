@@ -168,6 +168,16 @@ export default function EditorPage() {
               effect: '"off" esconde o contador; "live" anuncia a contagem (aria-live).',
             },
             {
+              name: 'data-eds-editor-hide',
+              effect:
+                'Controles que não aparecem na barra, separados por vírgula (ex.: font,codeBlock,markdown,source). Veja "Esconder controles".',
+            },
+            {
+              name: 'data-eds-editor-draft',
+              effect:
+                'Chave da cópia do texto não salvo, guardada no navegador. Sem o atributo, nada é guardado. Veja "Texto não salvo".',
+            },
+            {
               name: 'o <label for>',
               effect: 'Nomeia o conteúdo (aria-labelledby); clicar nele foca o editor.',
             },
@@ -252,6 +262,18 @@ export default function EditorPage() {
               description:
                 "Só 'full'. Contador de palavras e caracteres; live anuncia a contagem a cada pausa de 1 s.",
             },
+            {
+              name: 'hide',
+              type: 'EditorControl[]',
+              description:
+                "Controles que não aparecem na barra, ex.: ['font', 'source']. Lido na montagem.",
+            },
+            {
+              name: 'draft',
+              type: 'string',
+              description:
+                'Chave da cópia do texto não salvo no navegador. Desligado sem ela. Lida na montagem.',
+            },
             { name: 'rows', type: 'number', description: 'Altura mínima, em linhas.' },
             { name: 'placeholder', type: 'string', description: 'Dica quando vazio.' },
             { name: 'disabled / readOnly / invalid', type: 'boolean', description: 'Estados.' },
@@ -268,7 +290,7 @@ export default function EditorPage() {
             },
             {
               name: 'ref',
-              type: '{ focus, getHTML, setHTML, view }',
+              type: '{ focus, getHTML, setHTML, clearDraft, view }',
               description: 'view é a EditorView do ProseMirror.',
             },
           ]}
@@ -283,7 +305,7 @@ export default function EditorPage() {
             {
               name: 'createEditor(textarea | elemento, opções)',
               effect:
-                'Cria o editor. Com textarea, liga o campo; com outro elemento, monta dentro dele. Devolve { getHTML, setHTML, focus, update, flush, destroy, view, element }.',
+                'Cria o editor. Com textarea, liga o campo; com outro elemento, monta dentro dele. Devolve { getHTML, setHTML, focus, update, flush, clearDraft, destroy, view, element }.',
             },
             {
               name: 'initEditors(raiz?)',
@@ -294,6 +316,11 @@ export default function EditorPage() {
               name: 'sanitizeHtml(html, { preset, embeds })',
               effect:
                 'Lê o HTML pelo esquema e serializa de volta: scripts, estilos, atributos on* e style, e javascript: somem. Com preset: "full" e os provedores de mídia, valem também imagem e iframe. Útil no navegador; no servidor use a biblioteca da sua linguagem.',
+            },
+            {
+              name: 'clearDraft(chave)',
+              effect:
+                'Apaga a cópia do texto não salvo. Na instância, clearDraft() apaga a do próprio editor.',
             },
             {
               name: 'getMarkdown() / setMarkdown(texto)',
@@ -408,6 +435,69 @@ export default function EditorPage() {
         </p>
       </Section>
 
+      <Section title="Esconder controles">
+        <p>
+          Quem escreve notícia não precisa de código-fonte nem de fonte monoespaçada. Liste em{' '}
+          <code>data-eds-editor-hide</code> (ou na opção <code>hide</code>) o que não deve aparecer
+          na barra. Só o controle some: o formato continua valendo no texto já escrito, ao colar e
+          nos atalhos de teclado. Para proibir um formato de verdade, filtre o HTML no servidor.
+        </p>
+        <ClassTable
+          caption="Nomes aceitos em hide"
+          headers={['Onde', 'Nomes']}
+          rows={[
+            {
+              name: 'Barra',
+              effect:
+                'history, style, font, bold, italic, underline, strike, superscript, subscript, align, bulletList, orderedList, termList, quote, link, clearFormat',
+            },
+            { name: 'Menus inteiros', effect: 'insert, table, templates' },
+            {
+              name: 'Itens de Inserir',
+              effect: 'image, embed, rule, quoteAuthor, listStart, codeBlock, columns, chars',
+            },
+            {
+              name: 'Ferramentas',
+              effect:
+                'find (o Ctrl+F volta a ser a busca do navegador), source, markdown, fullscreen',
+            },
+          ]}
+        />
+      </Section>
+
+      <Section title="Texto não salvo" id="texto-nao-salvo">
+        <p>
+          Com uma chave em <code>data-eds-editor-draft</code> (ou <code>draft</code>), o editor
+          guarda no <code>localStorage</code> uma cópia do que foi digitado e não foi salvo. Ao
+          reabrir, um aviso mostra a data e pergunta se a pessoa quer <strong>Recuperar</strong> ou{' '}
+          <strong>Descartar</strong>; a cópia nunca entra sozinha no texto, e Ctrl+Z desfaz a
+          recuperação.
+        </p>
+        <ul className="docs-list">
+          <li>
+            <strong>Chave:</strong> uma por registro e por pessoa, como <code>u7-materia-12</code>.
+            Chave repetida mistura textos de registros diferentes.
+          </li>
+          <li>
+            <strong>Validade:</strong> 7 dias. Depois do envio do formulário, 1 hora: tempo de
+            voltar se o envio falhar. Cópia igual ao texto que veio do sistema é apagada sem
+            perguntar.
+          </li>
+          <li>
+            <strong>Depois de salvar:</strong> chame <code>EDS.editor.clearDraft('chave')</code> na
+            página que confirma a gravação, ou <code>clearDraft()</code> na instância quando salvar
+            sem recarregar.
+          </li>
+        </ul>
+        <Alert tone="warning" title="LGPD: a cópia fica no computador da pessoa">
+          <p>
+            Por isso o recurso vem desligado. O texto não sai do navegador, mas outra pessoa que use
+            a mesma conta do computador pode lê-lo. Não ligue em campos com dado pessoal sensível ou
+            sigiloso nem em máquina compartilhada, e apague as cópias na saída do sistema.
+          </p>
+        </Alert>
+      </Section>
+
       <Section title="Eventos">
         <ClassTable
           caption="Eventos no textarea (ou no elemento ligado)"
@@ -436,7 +526,12 @@ export default function EditorPage() {
             {
               name: 'Imagem',
               effect:
-                'Inserir > Imagem…: endereço (URL) ou arquivo, texto alternativo obrigatório (ou "decorativa"), legenda (figure e figcaption), srcset e sizes em Avançado. Com uploadUrl ou upload, o arquivo vai para o seu sistema e o endereço devolvido entra no texto; tipos JPEG, PNG, WebP e GIF (SVG nunca), 5 MB, reduzido no navegador acima de 1920 px. Cortar… usa o mesmo cortador da Imagem. Duplo clique, Enter ou o menu abrem as propriedades; colar ou soltar um arquivo também abre o diálogo.',
+                'Inserir > Imagem…: endereço (URL) ou arquivo, texto alternativo obrigatório (ou "decorativa"), legenda (figure e figcaption), tamanho e posição, srcset e sizes em Avançado. Com uploadUrl ou upload, o arquivo vai para o seu sistema e o endereço devolvido entra no texto; tipos JPEG, PNG, WebP e GIF (SVG nunca), 5 MB, reduzido no navegador acima de 1920 px. Cortar… usa o mesmo cortador da Imagem. Duplo clique, Enter ou o menu abrem as propriedades; colar ou soltar um arquivo também abre o diálogo.',
+            },
+            {
+              name: 'Tamanho e posição da imagem',
+              effect:
+                'Largura total, média (metade) ou pequena (um terço). As duas menores ficam ao centro ou ao lado do texto, à esquerda ou à direita. Onde o texto tem menos de 512 px, a imagem volta à largura total. Títulos 2, tabelas, divisórias e outras imagens começam abaixo da figura.',
             },
             {
               name: 'Envio recusado',
@@ -486,7 +581,7 @@ export default function EditorPage() {
             {
               name: 'Markdown',
               effect:
-                'Ferramentas > Markdown mostra o conteúdo como texto e importa de volta (colar, abrir .md, baixar .md). CommonMark com tabelas, tachado e lista de termos (": descrição" abaixo do termo). O autor da citação vira a última linha dela. Sublinhado, alinhamento, fonte, colunas, nota, sobrescrito e subscrito não existem em Markdown.',
+                'Ferramentas > Markdown mostra o conteúdo como texto e importa de volta (colar, abrir .md, baixar .md). CommonMark com tabelas, tachado e lista de termos (": descrição" abaixo do termo). O autor da citação vira a última linha dela. Sublinhado, alinhamento, fonte, colunas, tamanho e posição da imagem, nota, sobrescrito e subscrito não existem em Markdown.',
             },
             {
               name: 'Contador',
@@ -595,13 +690,19 @@ export default function EditorPage() {
                 'Colunas da edição Completa: grade que empilha sozinha em contêiner estreito.',
             },
             {
+              name: '.eds-prose-figure-md / -sm / -left / -right',
+              effect:
+                'No figure: metade ou um terço da largura e, com -left ou -right, ao lado do texto. Sem -left nem -right, ao centro.',
+            },
+            {
               name: '.eds-prose-embed / -embed-16x9 / -4x3 / -1x1',
               effect:
                 'Quadro com proporção fixa da mídia incorporada (o iframe preenche o quadro).',
             },
             {
-              name: '.eds-editor-find / -footer / [data-fullscreen]',
-              effect: 'Painel de busca, rodapé com o contador e o estado de tela cheia do editor.',
+              name: '.eds-editor-find / -draft / -footer / [data-fullscreen]',
+              effect:
+                'Painel de busca, aviso do texto não salvo, rodapé com o contador e o estado de tela cheia do editor.',
             },
           ]}
         />

@@ -1,7 +1,7 @@
 /**
  * Diálogo da imagem: endereço (ou arquivo, quando o autor configurou o envio), texto alternativo
- * obrigatório (ou marca de decorativa), legenda e, em "Avançado", `srcset` e `sizes`. O arquivo
- * pode ser cortado antes do envio. Sem `<form>` (o editor costuma estar dentro de um).
+ * obrigatório (ou marca de decorativa), legenda, tamanho, posição e, em "Avançado", `srcset` e
+ * `sizes`. O arquivo pode ser cortado antes do envio. Sem `<form>` (o editor costuma estar dentro de um).
  */
 import {
   addButton,
@@ -9,12 +9,13 @@ import {
   createCheck,
   createDialogShell,
   createInput,
+  createSelect,
   createStack,
   nextId,
   type FieldParts,
 } from './dialogs';
 import { safeImageSrc, normalizeSrcset } from './embed';
-import type { FigureInfo, ImageAttrs } from './commands-full';
+import type { FigureInfo, FigureLayout, ImageAttrs } from './commands-full';
 import {
   acceptedTypes,
   canUpload,
@@ -40,6 +41,7 @@ export interface ImageDialogContext {
 export interface ImageDialogResult {
   attrs: ImageAttrs;
   caption: string | null;
+  layout: FigureLayout;
 }
 
 /** Abre o diálogo. `initial` presente = edição de uma imagem existente. */
@@ -133,6 +135,34 @@ export function openImageDialog(
   const captionInput = createInput(doc);
   addField(stack, t.imageCaption, captionInput);
   captionInput.value = initial?.caption ?? '';
+
+  const sizeField = addField(
+    stack,
+    t.imageSize,
+    createSelect(doc, [
+      ['full', t.imageSizeFull],
+      ['md', t.imageSizeMd],
+      ['sm', t.imageSizeSm],
+    ]),
+    t.imageSizeHint,
+  );
+  sizeField.control.value = initial?.layout.size ?? 'full';
+  const positionField = addField(
+    stack,
+    t.imagePosition,
+    createSelect(doc, [
+      ['center', t.imagePositionCenter],
+      ['left', t.imagePositionLeft],
+      ['right', t.imagePositionRight],
+    ]),
+  );
+  positionField.control.value = initial?.layout.position ?? 'center';
+  // Na largura total não há posição a escolher.
+  const syncPosition = () => {
+    positionField.field.hidden = sizeField.control.value === 'full';
+  };
+  sizeField.control.addEventListener('change', syncPosition);
+  syncPosition();
 
   const details = doc.createElement('details');
   const summary = doc.createElement('summary');
@@ -230,6 +260,13 @@ export function openImageDialog(
         height: uploaded.height ?? initial?.attrs.height ?? null,
       },
       caption: captionInput.value.trim() || null,
+      layout:
+        sizeField.control.value === 'full'
+          ? { size: 'full', position: 'center' }
+          : ({
+              size: sizeField.control.value,
+              position: positionField.control.value,
+            } as FigureLayout),
     });
   };
 

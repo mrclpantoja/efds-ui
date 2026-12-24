@@ -2,16 +2,16 @@
 
 Comportamento interativo do efDS.ui em JavaScript puro, **sem nenhuma dependência**, para quem usa só HTML: PHP, Java, .NET, Vue, Angular, htmx. O visual vem do `@efds-ui/core` (CSS); este pacote liga o que o CSS e a plataforma não entregam, por atributos `data-*` e sem escrever JavaScript.
 
-> **Versão 1.7.1.** Licença MIT. Documentação: https://efds-ui.com.br
+> **Versão 1.8.0.** Licença MIT. Documentação: https://efds-ui.com.br
 
 ## Primeiro botão
 
 Com o CSS do core (**CSS único** `index.css`, ou o **CSS por componente**: veja o README do core) e o script, sem build:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/core@1.7.1/dist/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/core@1.8.0/dist/index.css" />
 <script
-  src="https://cdn.jsdelivr.net/npm/@efds-ui/behavior@1.7.1/dist/eds-behavior.js"
+  src="https://cdn.jsdelivr.net/npm/@efds-ui/behavior@1.8.0/dist/eds-behavior.js"
   defer
 ></script>
 
@@ -60,9 +60,9 @@ npm install @efds-ui/behavior
 ## Uso por `<script>` (CDN, PHP, Java, .NET)
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/core@1.7.1/dist/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@efds-ui/core@1.8.0/dist/index.css" />
 <script
-  src="https://cdn.jsdelivr.net/npm/@efds-ui/behavior@1.7.1/dist/eds-behavior.js"
+  src="https://cdn.jsdelivr.net/npm/@efds-ui/behavior@1.8.0/dist/eds-behavior.js"
   defer
 ></script>
 ```

@@ -42,7 +42,8 @@ Use `pnpm publish` (não `npm publish`): ele troca `workspace:*` e `catalog:` pe
 1. Subir a versão em `packages/*/package.json` (todas iguais) e datar a seção no `CHANGELOG.md`.
 2. Commitar e criar a tag assinada: `git tag -s v1.0.0 -m v1.0.0` e `git push origin main v1.0.0`.
 3. O job `build` roda todas as verificações; em Actions, aprove o deploy no environment `npm`. O job `publish` publica os pacotes que ainda não existem nessa versão.
-4. Depois de publicado, atualizar `apps/docs/src/cdn.ts` (versão e hashes SRI, sha384 dos arquivos do jsDelivr), commitar e publicar o site.
+4. O job `release` cria a Release no GitHub com a seção da versão no `CHANGELOG.md`.
+5. Depois de publicado, atualizar `apps/docs/src/cdn.ts` (versão e hashes SRI, sha384 dos arquivos do jsDelivr), commitar e publicar o site.
 
 A tag precisa ser `v` + a versão dos pacotes; senão o fluxo recusa. Se falhar no meio, rodar de novo é seguro: versões já publicadas são puladas.
 

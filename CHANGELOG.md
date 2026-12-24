@@ -2,7 +2,16 @@
 
 Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `@efds-ui/core`, `@efds-ui/themes`, `@efds-ui/react`, `@efds-ui/icons`, `@efds-ui/behavior`, `@efds-ui/editor`, `@efds-ui/charts`, `@efds-ui/datagrid` e `@efds-ui/vue`.
 
-## Não publicado
+## 1.7.1 (23/12/2026)
+
+Sem quebra de API. As novidades ficam no editor, que é experimental. Quem filtra no servidor o HTML dele precisa liberar as classes novas da figura (veja abaixo).
+
+### Novidades
+
+- **Editor Completo: tamanho e posição da imagem**. O diálogo oferece largura total, média (metade) ou pequena (um terço) e, nas duas menores, ao centro ou ao lado do texto, à esquerda ou à direita. Sai como classe no `figure` (`eds-prose-figure-md`, `-sm`, `-left`, `-right`), sem `style`; onde o texto é estreito, a imagem volta sozinha à largura total. **Quem filtra o HTML no servidor** precisa liberar essas classes (`allowed-html.json` já traz); sem isso, a imagem sai na largura total.
+- **Editor: esconder controles da barra**. `hide` (`data-eds-editor-hide="font,codeBlock,markdown,source"`) tira botões, itens de menu ou menus inteiros. Só esconde: o formato continua valendo no texto já escrito, ao colar e nos atalhos.
+- **Editor: recuperar texto não salvo**, desligado por padrão. Com uma chave em `draft` (`data-eds-editor-draft="u7-materia-12"`), o editor guarda uma cópia no navegador e, ao reabrir, pergunta se a pessoa quer recuperar ou descartar. A cópia vence em 7 dias, ou 1 hora depois do envio do formulário; `clearDraft()` a apaga na hora. Nada sai do navegador.
+- **Core**: `.eds-prose` estiliza a figura com tamanho e posição, e `.eds-editor-draft` é o aviso do texto não salvo.
 
 ### Templates
 

@@ -318,7 +318,7 @@ function bindTextarea(textarea: HTMLTextAreaElement, options: CreateEditorOption
         fire(textarea, 'blur', {});
       },
     },
-    { after: textarea },
+    { after: textarea, saved: options.value === undefined ? textarea.defaultValue : undefined },
   );
 
   guard = createRequiredGuard({

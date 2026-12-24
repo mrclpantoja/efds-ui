@@ -180,7 +180,7 @@ function download(doc: Document, filename: string, type: string, text: string): 
 export function mountEditor(
   host: HTMLElement,
   options: EditorCoreOptions = {},
-  place?: { after: HTMLElement },
+  place?: { after: HTMLElement; saved?: string },
 ): EditorHandle {
   const doc = host.ownerDocument;
   const messages = getMessages(options.messages);
@@ -683,6 +683,8 @@ export function mountEditor(
   syncShell();
   toolbar.update(view.state);
   toolbar.measure();
+  let savedHtml =
+    place?.saved === undefined ? undefined : docToHtml(htmlToDoc(place.saved, schema));
   // Só na edição: quem abre desabilitado (carregando os dados) ganha a cópia quando for liberado.
   const syncDraft = () => {
     if (draft) return draft.setEditable(editable());
@@ -693,6 +695,7 @@ export function mountEditor(
       before: content,
       messages,
       html: docToHtml(view.state.doc),
+      saved: savedHtml,
       restore(html) {
         replaceDoc(htmlToDoc(html, schema))(view.state, view.dispatch);
         flush();
@@ -713,6 +716,7 @@ export function mountEditor(
     view.updateState(fresh);
     toolbar?.update(fresh);
     counter?.update(fresh.doc);
+    savedHtml = undefined;
     draft?.reset(docToHtml(fresh.doc));
   };
 

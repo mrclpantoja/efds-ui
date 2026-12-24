@@ -90,14 +90,17 @@ test('controles escondidos não aparecem na barra nem em "Mais opções"', async
   await expect(barra.getByRole('button', { name: 'Código-fonte' })).toHaveCount(0);
 });
 
-test('texto não salvo: recarregar logo depois de digitar oferece a cópia, pelo teclado', async ({
+test('texto não salvo: recarregar logo depois de digitar e voltar oferece a cópia, pelo teclado', async ({
   page,
 }) => {
   await abrir(page, 'data-eds-editor data-eds-editor-draft="u1-teste-1"', '<p>Salvo</p>');
   await area(page).click();
   await page.keyboard.press('Control+End');
   await page.keyboard.type(' e mais isto');
+  // O Firefox devolve o texto ao campo ao recarregar; os outros mostram o aviso. A cópia fica nos dois.
   await page.reload();
+  await expect(area(page)).toContainText('Salvo');
+  await page.goto('/teste-editor/');
 
   const aviso = page.getByRole('group', { name: 'Texto não salvo' });
   await expect(aviso).toContainText('Há um texto não salvo neste navegador');
@@ -111,9 +114,9 @@ test('texto não salvo: recarregar logo depois de digitar oferece a cópia, pelo
   await expect(area(page)).toBeFocused();
   await expect(page.locator('textarea')).toHaveValue('<p>Salvo e mais isto</p>');
 
-  await page.reload();
+  await page.goto('/teste-editor/');
   await page.getByRole('button', { name: 'Descartar' }).click();
-  await page.reload();
+  await page.goto('/teste-editor/');
   await expect(area(page)).toHaveText('Salvo');
   await expect(aviso).toHaveCount(0);
 });

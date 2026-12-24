@@ -270,6 +270,29 @@ describe('draft', () => {
     expect(localStorage.getItem(key)).toContain('z!');
   });
 
+  it('texto devolvido ao campo pelo navegador (Firefox, ao recarregar) não conta como salvo', () => {
+    const open = (typed?: string) => {
+      document.body.innerHTML =
+        '<textarea data-eds-editor data-eds-editor-draft="m1">&lt;p>Salvo&lt;/p></textarea>';
+      const field = document.querySelector('textarea')!;
+      if (typed) field.value = typed;
+      const editor = createEditor(field, { debounce: 0 });
+      instances.push(editor);
+      return editor;
+    };
+    const first = open();
+    type(first, ' novo');
+    close(first);
+    const reloaded = open('<p>Salvo novo</p>');
+    expect(reloaded.getHTML()).toBe('<p>Salvo novo</p>');
+    expect(notice()).toBeNull();
+    close(reloaded);
+    const later = open();
+    expect(later.getHTML()).toBe('<p>Salvo</p>');
+    fireEvent.click(button('Recuperar'));
+    expect(later.getHTML()).toBe('<p>Salvo novo</p>');
+  });
+
   it('vence em 7 dias, ou 1 hora depois do envio, e apaga cópias vencidas de outras chaves', () => {
     const hour = 3600 * 1000;
     const at = (hours: number, sent?: boolean) =>

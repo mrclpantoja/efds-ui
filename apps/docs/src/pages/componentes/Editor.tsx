@@ -484,6 +484,10 @@ export default function EditorPage() {
             perguntar.
           </li>
           <li>
+            <strong>Ao recarregar:</strong> o Firefox devolve sozinho o texto ao campo, sem o aviso.
+            A cópia continua guardada até o texto ser salvo ou apagado.
+          </li>
+          <li>
             <strong>Depois de salvar:</strong> chame <code>EDS.editor.clearDraft('chave')</code> na
             página que confirma a gravação, ou <code>clearDraft()</code> na instância quando salvar
             sem recarregar.

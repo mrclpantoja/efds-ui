@@ -42,6 +42,8 @@ export interface DraftContext {
   before: HTMLElement;
   messages: EditorTexts;
   html: string;
+  /** Texto que veio do sistema, quando o navegador pode ter devolvido outro ao campo. */
+  saved?: string;
   restore: (html: string) => void;
   /** Manda para `changed` o que ainda espera a pausa da digitação. */
   sync: () => void;
@@ -121,9 +123,11 @@ export function createDraft(ctx: DraftContext): Draft | null {
   const name = PREFIX + ctx.key;
 
   purge(store);
-  let base = ctx.html;
-  let live: Entry | null = null;
-  let pending = read(store, name).filter((e) => e.html !== base);
+  let base = ctx.saved ?? ctx.html;
+  const found = read(store, name).filter((e) => e.html !== base);
+  // Ao recarregar, o Firefox devolve ao campo o texto digitado: já está na tela, mas não foi salvo.
+  let live: Entry | null = found.find((e) => e.html === ctx.html) ?? null;
+  let pending = found.filter((e) => e.html !== ctx.html);
   let timer: ReturnType<typeof setTimeout> | null = null;
   let notice: HTMLElement | null = null;
   let editable = true;

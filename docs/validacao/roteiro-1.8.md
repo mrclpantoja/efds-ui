@@ -22,7 +22,7 @@ Depois, repita no Chrome só o que falhou no Firefox. Mac ou iPhone com VoiceOve
 1. Instale o NVDA pelo site oficial (nvaccess.org). É gratuito.
 2. Ligue com Ctrl+Alt+N. Desligue com Insert+Q.
 3. Abra o **Visualizador de fala**: Insert+N > Ferramentas > Visualizador de fala. Ele mostra por escrito tudo o que é falado; dá para copiar daí.
-4. Abra https://efds-ui.com.br no **Firefox**. É a 1.8.1 que está sendo testada: ela já corrige cinco defeitos encontrados ao preparar este roteiro.
+4. Abra https://efds-ui.com.br no **Firefox**. É a 1.9.0 que está sendo testada.
 
 | Tecla         | O que faz                                                                         |
 | ------------- | --------------------------------------------------------------------------------- |
@@ -77,7 +77,7 @@ Cada exemplo do site tem as abas HTML e React. Use a aba indicada; sem indicaç�
 - **1.16** Complete `pedido`. Deve falar "Buscando…" e depois "2 resultados disponíveis.". Seta para baixo fala "Pedido PED-0002".
 - **1.17** Acrescente `zzz`. Deve falar "Nenhum resultado.".
 
-### Menu por cima do conteúdo (só depois de publicada a versão com esse recurso)
+### Menu por cima do conteúdo (novo na 1.9)
 
 - **1.18** Abra `/demos/painel/html/` numa janela estreita, com o menu só em ícones. Tab até "Menu lateral" e Enter: deve falar expandido, e o foco fica no botão.
 - **1.19** Shift+Tab percorre os itens do menu sem sair para a página. Esc fecha, fala recolhido e o foco continua no botão.

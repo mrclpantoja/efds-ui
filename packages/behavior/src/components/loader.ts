@@ -1,4 +1,5 @@
 import { getMessages } from '../core/config';
+import { containEscape } from '../core/dialog-escape';
 import { emit } from '../core/dom';
 
 export type LoaderMode = 'auto' | 'manual' | 'off';
@@ -167,6 +168,7 @@ function ensureDialog(): HTMLDialogElement {
     dialog.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') event.preventDefault();
     });
+    containEscape(dialog);
     // Fechamento externo (ex.: segundo Esc do Chrome, que não é cancelável): reabre.
     const target = dialog;
     dialog.addEventListener('close', () => {

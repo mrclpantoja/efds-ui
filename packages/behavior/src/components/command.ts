@@ -1,4 +1,5 @@
 import { safeUrl } from '../core/safe-url';
+import { dialogBlocking, holdEscape } from '../core/dialog-escape';
 import { format, getMessages } from '../core/config';
 import { emit, ensureId, flag, normalizeText, uid } from '../core/dom';
 import { bindAll, type Behavior } from '../core/registry';
@@ -14,6 +15,8 @@ export interface CommandItem {
   shortcut?: string;
   keywords?: string;
   disabled?: boolean;
+  /** `false`: nunca entra nos Recentes (dado pessoal, item de uma vez só). */
+  remember?: boolean;
 }
 
 interface Entry extends CommandItem {
@@ -121,6 +124,7 @@ function cleanItem(raw: unknown): CommandItem | null {
     shortcut: str(r.shortcut),
     keywords: str(r.keywords),
     disabled: r.disabled === true,
+    remember: r.remember === false ? false : undefined,
   };
 }
 
@@ -134,7 +138,10 @@ function cleanItem(raw: unknown): CommandItem | null {
  * busca no fim da URL e `[{value,label,description?,group?,href?,shortcut?}]` de volta).
  * "Recentes" é opcional (`data-eds-command-recent="5"`; só ids em `localStorage`, chave em
  * `data-eds-command-storage`; `data-eds-command-remember` guarda também rótulo, descrição e destino, para
- * mostrá-los sem consultar a fonte: não use com dados pessoais). Evento `eds:command-select` (cancelável): `detail { value, label, href }`;
+ * mostrá-los sem consultar a fonte: não use com dados pessoais). Item com `data-remember="false"` (no
+ * JSON, `remember: false`) nunca entra nos Recentes. Com outro `<dialog>` aberto o atalho não faz nada;
+ * `data-eds-command-over-dialogs` abre a paleta por cima dele (menos de confirmações e do
+ * carregamento). Evento `eds:command-select` (cancelável): `detail { value, label, href }`;
  * sem cancelar, um item com `href` navega.
  */
 export const commandBehavior: Behavior = {
@@ -244,6 +251,7 @@ export const commandBehavior: Behavior = {
           href: el.getAttribute('data-href') ?? undefined,
           keywords: el.getAttribute('data-keywords') ?? undefined,
           disabled: el.getAttribute('aria-disabled') === 'true',
+          remember: el.getAttribute('data-remember') === 'false' ? false : undefined,
           template: el,
         };
       });
@@ -369,7 +377,7 @@ export const commandBehavior: Behavior = {
           if (seen || !remember || !stored.label) return seen;
           return { ...stored, label: stored.label, template: null };
         })
-        .filter((e): e is Entry => e !== undefined && e.disabled !== true)
+        .filter((e): e is Entry => e !== undefined && !e.disabled && e.remember !== false)
         .slice(0, recentMax);
     };
 
@@ -525,9 +533,13 @@ export const commandBehavior: Behavior = {
       ).trim();
       const href = option.getAttribute('data-href');
       if (recentMax > 0) {
-        const others = loadRecent(storageKey, remember).filter((item) => item.value !== value);
-        const chosen = known.get(value) ?? { value, label, href: href ?? undefined };
-        writeRecent(storageKey, [chosen, ...others].slice(0, recentMax), remember);
+        // O que não se lembra sai também do que ficou guardado antes.
+        const others = loadRecent(storageKey, remember).filter(
+          (item) => item.value !== value && known.get(item.value)?.remember !== false,
+        );
+        const chosen: CommandItem = known.get(value) ?? { value, label, href: href ?? undefined };
+        const list = chosen.remember === false ? others : [chosen, ...others];
+        writeRecent(storageKey, list.slice(0, recentMax), remember);
       }
       const proceed = emit(dialog, 'command-select', { value, label, href, item: option }, true);
       dialog.close();
@@ -634,6 +646,7 @@ export const commandBehavior: Behavior = {
       }
     });
     observer.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+    const releaseEscape = holdEscape(dialog);
 
     // Atalho global.
     const shortcutAttr = (
@@ -655,9 +668,7 @@ export const commandBehavior: Behavior = {
           ) {
             return;
           }
-          // Outro diálogo modal aberto não é interrompido.
-          const other = doc.querySelector('dialog[open]');
-          if (other && other !== dialog) return;
+          if (dialogBlocking(dialog, flag(dialog, 'data-eds-command-over-dialogs'))) return;
           event.preventDefault();
           if (dialog.open) dialog.close();
           else open();
@@ -673,6 +684,7 @@ export const commandBehavior: Behavior = {
 
     return () => {
       ac.abort();
+      releaseEscape();
       observer.disconnect();
       controller?.abort();
       if (timer) clearTimeout(timer);

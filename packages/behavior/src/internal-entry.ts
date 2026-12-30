@@ -18,7 +18,16 @@ export {
   supportsAnchorScope,
 } from './core/position';
 export { bindMenuKeys } from './core/menu';
-export { showSidebarFlyout, watchSidebarCompact } from './core/sidebar';
+export {
+  focusMainAfterNavigation,
+  isSidebarCompact,
+  showSidebarFlyout,
+  toggleSidebarOverlay,
+  watchSidebarCompact,
+  watchSidebarLabels,
+} from './core/sidebar';
+// Esc dentro de um <dialog> e paleta sobre outro diálogo
+export { containLooseEscape, dialogBlocking, holdEscape } from './core/dialog-escape';
 export type { Behavior } from './core/registry';
 export type { Placement } from './core/position';
 // Erros de formulário e resumo de erros

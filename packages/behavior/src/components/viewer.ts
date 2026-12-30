@@ -1,6 +1,7 @@
 import { format, getLocale, getMessages } from '../core/config';
 import { closeIcon, emit, ensureId, focusEl } from '../core/dom';
 import { formatFileSize, type FileKind } from '../core/file-kind';
+import { containEscape } from '../core/dialog-escape';
 import { bindAll, type Behavior } from '../core/registry';
 import { createAnnouncer, type Announcer } from '../core/status';
 import { getViewerConfig } from '../core/viewer-config';
@@ -725,6 +726,8 @@ function openViewer(
     },
     { signal },
   );
+
+  signal.addEventListener('abort', containEscape(dialog));
 
   stage.addEventListener(
     'wheel',

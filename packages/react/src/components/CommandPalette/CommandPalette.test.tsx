@@ -259,6 +259,77 @@ describe('CommandPalette', () => {
     expect(localStorage.getItem('eds:command-recent')).toBe('["p1"]');
   });
 
+  it('remember: false e shouldRemember deixam o item fora dos Recentes, nem pelo id', async () => {
+    const user = userEvent.setup();
+    const list = [
+      { value: 'folha', label: 'Folha', group: 'Telas' },
+      { value: 'p1', label: 'Pessoa Um', group: 'Pessoas' },
+      { value: 'p2', label: 'Pessoa Dois', group: 'Telas', remember: false },
+    ];
+    // Guardado antes de a opção existir.
+    localStorage.setItem('eds:command-recent', '["p1"]');
+    render(
+      <CommandPalette
+        items={list}
+        recent
+        rememberItems
+        shouldRemember={(item) => item.group !== 'Pessoas'}
+      />,
+    );
+    for (const name of ['Pessoa Um', 'Pessoa Dois', 'Folha']) {
+      key({ key: 'k', ctrlKey: true });
+      expect(screen.queryByText('Recentes')).toBeNull();
+      await user.click(screen.getByRole('option', { name, hidden: true }));
+    }
+    const stored = localStorage.getItem('eds:command-recent');
+    expect(JSON.parse(stored ?? '')).toEqual([{ value: 'folha', label: 'Folha' }]);
+    key({ key: 'k', ctrlKey: true });
+    expect(labels()).toEqual(['Folha', 'Folha', 'Pessoa Dois', 'Pessoa Um']);
+  });
+
+  it('Recentes guardados aparecem antes da fonte, mesmo com shouldRemember por grupo', () => {
+    localStorage.setItem('eds:command-recent', JSON.stringify([{ value: 'a', label: 'Folha' }]));
+    render(
+      <CommandPalette
+        loadItems={async () => []}
+        minChars={2}
+        recent
+        rememberItems
+        shouldRemember={(item) => item.group === 'Telas'}
+        defaultOpen
+      />,
+    );
+    expect(labels()).toEqual(['Folha']);
+  });
+
+  it('Esc não chega ao documento, nem na captura', async () => {
+    const seen = vi.fn();
+    document.addEventListener('keydown', seen, true);
+    render(<CommandPalette items={items} defaultOpen />);
+    await userEvent.keyboard('{Escape}');
+    expect(seen).not.toHaveBeenCalled();
+    expect(document.querySelector('dialog')).not.toHaveAttribute('open');
+    document.removeEventListener('keydown', seen, true);
+  });
+
+  it('openOverDialogs: abre sobre um Modal, menos sobre confirmação; sem ele, não abre', () => {
+    const { rerender } = render(<CommandPalette items={items} />);
+    const palette = document.querySelector('dialog') as HTMLDialogElement;
+    const other = document.createElement('dialog');
+    document.body.append(other);
+    other.showModal();
+    key({ key: 'k', ctrlKey: true });
+    expect(palette.open).toBe(false);
+    rerender(<CommandPalette items={items} openOverDialogs />);
+    key({ key: 'k', ctrlKey: true });
+    expect(palette.open).toBe(true);
+    key({ key: 'k', ctrlKey: true });
+    other.setAttribute('role', 'alertdialog');
+    key({ key: 'k', ctrlKey: true });
+    expect(palette.open).toBe(false);
+    other.remove();
+  });
+
   it('com LinkProvider, o href vai para o roteador; destino inseguro é ignorado', async () => {
     const navigate = vi.fn();
     const user = userEvent.setup();

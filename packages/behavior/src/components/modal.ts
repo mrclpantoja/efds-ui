@@ -1,3 +1,4 @@
+import { containEscape } from '../core/dialog-escape';
 import { emit, focusEl, watchScrollRegion } from '../core/dom';
 import { bindAll, type Behavior } from '../core/registry';
 
@@ -94,9 +95,11 @@ export const dialogBehavior: Behavior = {
     const stopScroll = body
       ? watchScrollRegion(body, () => dialog.getAttribute('aria-labelledby') ?? '')
       : () => undefined;
+    const releaseEscape = containEscape(dialog);
 
     return () => {
       ac.abort();
+      releaseEscape();
       observer.disconnect();
       stopScroll();
     };

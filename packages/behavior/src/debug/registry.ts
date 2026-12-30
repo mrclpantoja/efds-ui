@@ -524,6 +524,12 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
     'Guarda também rótulo, descrição e destino dos recentes (não use com dados pessoais).',
     { boolean: true },
   ),
+  spec(
+    'command-over-dialogs',
+    'command',
+    'O atalho abre a paleta por cima de um Modal ou Drawer aberto.',
+    { boolean: true },
+  ),
   spec('command-storage', 'command', 'Chave do localStorage dos itens recentes.'),
   spec('agenda', 'agenda', 'Agenda mensal.'),
   spec('agenda-events', 'agenda', 'Marca o <script type="application/json"> com os eventos.'),

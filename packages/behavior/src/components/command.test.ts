@@ -395,6 +395,60 @@ describe('paleta de comandos', () => {
     expect(localStorage.getItem('eds:command-recent')).toBe('["p1"]');
   });
 
+  it('remember: false nunca entra nos Recentes, nem pelo id', () => {
+    document.body.innerHTML = `<dialog id="cmd" class="eds-modal eds-command" data-eds-command data-eds-command-recent data-eds-command-remember>
+      <script type="application/json" data-eds-command-items>${JSON.stringify([
+        { value: 'tela', label: 'Folha' },
+        { value: 'pessoa', label: 'Pessoa Exemplo', remember: false },
+      ])}</script></dialog>`;
+    // Guardado por uma versão anterior.
+    localStorage.setItem(
+      'eds:command-recent',
+      JSON.stringify([{ value: 'pessoa', label: 'Pessoa Exemplo' }]),
+    );
+    destroy = initCommand(document);
+    key({ key: 'k', ctrlKey: true });
+    expect(document.querySelector('#cmd [role="group"]')).toBeNull();
+    $('#cmd [data-value="pessoa"]').click();
+    expect(localStorage.getItem('eds:command-recent')).toBe('[]');
+    key({ key: 'k', ctrlKey: true });
+    $('#cmd [data-value="tela"]').click();
+    expect(localStorage.getItem('eds:command-recent')).toContain('Folha');
+    expect(localStorage.getItem('eds:command-recent')).not.toContain('Pessoa');
+  });
+
+  it('Esc na paleta não chega a quem ouve no documento, nem na captura, e ainda a fecha', () => {
+    setup();
+    const seen = vi.fn();
+    document.addEventListener('keydown', seen, true);
+    document.addEventListener('keydown', seen);
+    key({ key: 'k', ctrlKey: true });
+    seen.mockClear();
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    input().dispatchEvent(esc);
+    expect(seen).not.toHaveBeenCalled();
+    expect(esc.defaultPrevented).toBe(false);
+    expect(dialog().open).toBe(false);
+    // Fechada, o Esc volta a ser de todos.
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(seen).toHaveBeenCalledTimes(2);
+    document.removeEventListener('keydown', seen, true);
+    document.removeEventListener('keydown', seen);
+  });
+
+  it('data-eds-command-over-dialogs abre sobre outro diálogo, menos sobre confirmação', () => {
+    setup('data-eds-command-over-dialogs');
+    const other = document.createElement('dialog');
+    document.body.append(other);
+    other.showModal();
+    key({ key: 'k', ctrlKey: true });
+    expect(dialog().open).toBe(true);
+    dialog().close();
+    other.setAttribute('role', 'alertdialog');
+    key({ key: 'k', ctrlKey: true });
+    expect(dialog().open).toBe(false);
+  });
+
   it('textos configuráveis', () => {
     setMessages({ commandTitle: 'Command palette' });
     setup();

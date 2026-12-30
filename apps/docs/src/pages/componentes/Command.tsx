@@ -4,6 +4,7 @@ import { Example } from '../../components/Example';
 import { PropsTable } from '../../components/PropsTable';
 import { Section } from '../../components/Section';
 import { UseCases } from '../../components/UseCases';
+import { toHref } from '../../router';
 import Basico from '../../examples/command/basico';
 import basicoHtml from '../../examples/command/basico.html?raw';
 import basicoSource from '../../examples/command/basico.tsx?raw';
@@ -55,7 +56,7 @@ export default function CommandPage() {
             vir do servidor (<code>data-eds-source=&quot;/busca?q=&quot;</code>, que recebe a busca
             no fim da URL e devolve{' '}
             <code>
-              [{'{'}value, label, description?, group?, href?, shortcut?
+              [{'{'}value, label, description?, group?, href?, shortcut?, remember?
               {'}'}]
             </code>
             ; <code>data-eds-min-chars</code> segura a consulta). Abaixo do mínimo valem os itens
@@ -66,8 +67,9 @@ export default function CommandPage() {
             <code>ctrl+shift+p</code>, <code>/</code>; <code>=&quot;false&quot;</code> desliga).
             Recentes: <code>data-eds-command-recent=&quot;5&quot;</code> (desligado se ausente;{' '}
             <code>=&quot;false&quot;</code> desliga); a chave do <code>localStorage</code> é{' '}
-            <code>data-eds-command-storage</code> (padrão <code>eds:command-recent</code>). O evento{' '}
-            <code>eds:command-select</code> (cancelável) traz{' '}
+            <code>data-eds-command-storage</code> (padrão <code>eds:command-recent</code>). Um item
+            com <code>data-remember=&quot;false&quot;</code> (no JSON, <code>remember: false</code>)
+            nunca entra nos Recentes. O evento <code>eds:command-select</code> (cancelável) traz{' '}
             <code>
               detail {'{'} value, label, href, item {'}'}
             </code>
@@ -76,6 +78,12 @@ export default function CommandPage() {
             o destino dos Recentes. O reaproveitamento do Combobox está no formato dos itens e na
             consulta remota (sem o PageLoader automático); a lista fica aberta dentro do diálogo em
             vez de num popup.
+          </p>
+          <p>
+            Com um Modal ou Drawer aberto, o atalho não faz nada.{' '}
+            <code>data-eds-command-over-dialogs</code> abre a paleta por cima dele; confirmações e o
+            carregamento da página continuam na frente. Só ligue se os itens fizerem sentido no meio
+            daquela tarefa: ir para outra página pode perder o que foi digitado.
           </p>
         </Alert>
       </Section>
@@ -88,7 +96,7 @@ export default function CommandPage() {
               name: 'items',
               type: 'CommandPaletteItem[]',
               description:
-                'Itens locais: value, label, description, group, icon, shortcut, keywords, href, disabled.',
+                'Itens locais: value, label, description, group, icon, shortcut, keywords, href, disabled, remember.',
             },
             {
               name: 'loadItems',
@@ -120,6 +128,13 @@ export default function CommandPage() {
               description: 'Atalho global; false desliga.',
             },
             {
+              name: 'openOverDialogs',
+              type: 'boolean',
+              default: 'false',
+              description:
+                'O atalho abre a paleta também com um Modal ou Drawer aberto. Confirmações e o carregamento da página continuam na frente.',
+            },
+            {
               name: 'recent',
               type: 'boolean | number',
               description:
@@ -131,6 +146,12 @@ export default function CommandPage() {
               default: 'false',
               description:
                 'Guarda também rótulo, descrição e destino, para mostrar os Recentes de uma fonte remota em outra visita. Não ligue se os itens trazem dados pessoais.',
+            },
+            {
+              name: 'shouldRemember',
+              type: '(item) => boolean',
+              description:
+                'Quais itens podem entrar nos Recentes. Quem devolve false não é guardado, nem pelo id. Para um item só, use remember: false nele.',
             },
             {
               name: 'recentStorageKey',
@@ -200,6 +221,18 @@ export default function CommandPage() {
             <code>data-eds-command-remember</code>) grava também os textos, legíveis por quem usar o
             mesmo computador: não ligue se a busca devolve pessoas, documentos ou processos.
             Desligar a opção apaga os textos guardados.
+          </li>
+          <li>
+            <strong>Itens que não podem ficar guardados:</strong> marque-os com{' '}
+            <code>remember: false</code> ou decida em <code>shouldRemember</code> (por exemplo, por
+            grupo). Assim a paleta lembra as telas e nunca uma pessoa ou um documento. O que já
+            estava guardado sai na próxima escolha.
+          </li>
+          <li>
+            <strong>Painel de outra biblioteca por baixo:</strong> o Esc fecha só a paleta e não
+            chega a quem ouve o teclado no documento, seja um Sheet ou um Dialog. O{' '}
+            <a href={toHref('/componentes/modal')}>Modal</a>, o Drawer e os diálogos rápidos também
+            seguram o Esc, menos para bibliotecas que o ouvem na fase de captura, como o Radix.
           </li>
         </ul>
       </Section>

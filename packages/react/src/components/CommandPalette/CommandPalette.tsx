@@ -13,7 +13,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { safeUrl } from '@efds-ui/behavior/internal';
+import { dialogBlocking, holdEscape, safeUrl } from '@efds-ui/behavior/internal';
 import { useAnnouncer } from '../../internal/announcer';
 import { SearchGlyph } from '../../internal/glyphs-c1';
 import { normalize } from '../../internal/combobox-shared';
@@ -44,6 +44,8 @@ export interface CommandPaletteItem {
    */
   href?: string;
   disabled?: boolean;
+  /** `false`: nunca entra nos Recentes, nem pelo id. Use nos itens com dados pessoais. */
+  remember?: boolean;
 }
 
 export interface CommandPaletteTexts {
@@ -194,11 +196,23 @@ export interface CommandPaletteProps {
   /**
    * Guarda também o rótulo, a descrição e o destino dos Recentes, para mostrá-los antes de a fonte
    * remota responder e em outra visita. Fica no navegador, legível por quem usa o computador:
-   * **não ligue se os itens trazem dados pessoais** (nome, CPF, processo). Padrão: `false`.
+   * **não ligue se os itens trazem dados pessoais** (nome, CPF, processo), a menos que eles fiquem
+   * de fora com `remember: false` ou `shouldRemember`. Padrão: `false`.
    */
   rememberItems?: boolean;
+  /**
+   * Decide item a item o que entra nos Recentes (ex.: por `group`). `false` deixa o item de fora por
+   * completo, nem o id é guardado. `remember: false` no próprio item sempre vence.
+   */
+  shouldRemember?: (item: CommandPaletteItem) => boolean;
   /** Chave do `localStorage` dos Recentes. Padrão: `eds:command-recent`. */
   recentStorageKey?: string;
+  /**
+   * Com outro `<dialog>` aberto (Modal, Drawer), o atalho abre a paleta por cima dele. Desligado, o
+   * atalho não faz nada nesse caso. Confirmações e o carregamento da página nunca são cobertos. Painel
+   * de outra biblioteca que não usa `<dialog>` não impede o atalho. Padrão: `false`.
+   */
+  openOverDialogs?: boolean;
   /** Dicas de teclado no rodapé (`<kbd>`). */
   footer?: ReactNode;
   className?: string;
@@ -224,6 +238,8 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
       shortcut = DEFAULT_SHORTCUT,
       recent = false,
       rememberItems = false,
+      shouldRemember,
+      openOverDialogs = false,
       recentStorageKey = RECENT_KEY,
       footer,
       className,
@@ -253,9 +269,13 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
     const { text: status, announce } = useAnnouncer();
     const openRef = useRef(open);
     const setOpenRef = useRef(setOpen);
+    const remembers = (item: CommandPaletteItem) =>
+      item.remember !== false && shouldRemember?.(item) !== false;
+    const remembersRef = useRef(remembers);
     useEffect(() => {
       openRef.current = open;
       setOpenRef.current = setOpen;
+      remembersRef.current = remembers;
     });
 
     const recentMax =
@@ -291,10 +311,12 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
         if (downOnDialog && event.target === dialog) dialog.close();
         downOnDialog = false;
       };
+      const releaseEscape = holdEscape(dialog);
       dialog.addEventListener('close', onClose);
       dialog.addEventListener('pointerdown', onDown);
       dialog.addEventListener('click', onClick);
       return () => {
+        releaseEscape();
         dialog.removeEventListener('close', onClose);
         dialog.removeEventListener('pointerdown', onDown);
         dialog.removeEventListener('click', onClick);
@@ -315,15 +337,13 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
         ) {
           return;
         }
-        // Outro diálogo modal aberto não é interrompido.
-        const other = document.querySelector('dialog[open]');
-        if (other && other !== dialogRef.current) return;
+        if (dialogBlocking(dialogRef.current, openOverDialogs)) return;
         event.preventDefault();
         setOpenRef.current(!openRef.current);
       };
       document.addEventListener('keydown', onKey);
       return () => document.removeEventListener('keydown', onKey);
-    }, [shortcut]);
+    }, [shortcut, openOverDialogs]);
 
     // ---- Fonte remota ----------------------------------------------------------------------
     const belowMin = loadItems !== undefined && query.trim().length < minChars;
@@ -381,7 +401,8 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
               source.find((item) => item.value === stored.value) ??
               items.find((item) => item.value === stored.value) ??
               chosenRef.current.get(stored.value);
-            if (known) return known;
+            // O que só está guardado já passou por esta decisão ao ser escolhido.
+            if (known) return remembersRef.current(known) ? known : undefined;
             return rememberItems && stored.label ? { ...stored, label: stored.label } : undefined;
           })
           .filter((item): item is CommandPaletteItem => item !== undefined && !item.disabled)
@@ -437,11 +458,17 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
       (row: Row) => {
         if (row.item.disabled) return;
         if (recentMax > 0) {
-          chosenRef.current.set(row.item.value, row.item);
-          const others = loadRecent(recentStorageKey, rememberItems).filter(
-            (r) => r.value !== row.item.value,
+          const keep = remembersRef.current(row.item);
+          if (keep) chosenRef.current.set(row.item.value, row.item);
+          // O que não se lembra sai também do que ficou guardado antes.
+          const forget = new Set(
+            source.filter((item) => !remembersRef.current(item)).map((item) => item.value),
           );
-          writeRecent(recentStorageKey, [row.item, ...others].slice(0, recentMax), rememberItems);
+          const others = loadRecent(recentStorageKey, rememberItems).filter(
+            (r) => r.value !== row.item.value && !forget.has(r.value),
+          );
+          const list = keep ? [row.item, ...others] : others;
+          writeRecent(recentStorageKey, list.slice(0, recentMax), rememberItems);
         }
         let prevented = false;
         dialogRef.current?.close();
@@ -455,7 +482,7 @@ export const CommandPalette = forwardRef<HTMLDialogElement, CommandPaletteProps>
         if (navigate && isRoutable({ href })) navigate(href);
         else window.location.assign(href);
       },
-      [onSelect, navigate, recentMax, recentStorageKey, rememberItems],
+      [onSelect, navigate, recentMax, recentStorageKey, rememberItems, source],
     );
 
     const move = (step: number) => {

@@ -246,6 +246,12 @@ export default function Politicas() {
           Kanban, Lookup, Table avançada, DataGrid, Gráficos, Visualizador de arquivos, Gerenciador
           de arquivos e o pacote para Vue.
         </p>
+        <p>
+          Os próximos a passar a estável, nesta ordem, são Paleta de comandos, Table avançada e
+          Lookup. Os três têm a API revisada na 1.0 e testes automáticos de teclado no Chromium, no
+          Firefox e no WebKit. O que falta para os três é a rodada com leitor de tela, que ainda não
+          foi feita; os defeitos que ela mostrar são corrigidos antes da troca do selo.
+        </p>
       </Section>
 
       <Section title="Compatibilidade entre pacotes">

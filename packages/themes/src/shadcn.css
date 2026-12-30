@@ -33,6 +33,14 @@
     --destructive: var(--eds-color-action-danger);
     /* Fora do shadcn/ui atual; presente em versões anteriores. */
     --destructive-foreground: var(--eds-color-text-on-action);
+    /* Extensão comum, fora do shadcn/ui padrão. A cor serve como texto (text-success) e como fundo
+       com o -foreground (bg-success text-success-foreground): 4,5:1 nos dois usos. */
+    --success: var(--eds-color-status-success-text);
+    --success-foreground: var(--eds-color-bg-surface);
+    --warning: var(--eds-color-status-warning-text);
+    --warning-foreground: var(--eds-color-bg-surface);
+    --info: var(--eds-color-status-info-text);
+    --info-foreground: var(--eds-color-bg-surface);
     --border: var(--eds-color-border-default);
     /* Borda de campo no tom forte: 3:1 para o limite do controle (WCAG 1.4.11). */
     --input: var(--eds-color-border-strong);
@@ -52,7 +60,8 @@
     --sidebar-ring: var(--eds-color-focus-ring);
   }
 
-  /* O shadcn/ui deriva a escala de raios deste valor (o "lg" dele). */
+  /* O shadcn/ui deriva a escala de raios deste valor (o "lg" dele). Para igualar os cantos de botões e
+     campos aos do efDS.ui, veja "Uso com Tailwind e shadcn/ui" na documentação. */
   :root,
   [data-shape] {
     --radius: var(--eds-radius-lg);

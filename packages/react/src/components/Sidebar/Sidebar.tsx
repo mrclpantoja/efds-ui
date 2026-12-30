@@ -1,6 +1,7 @@
 import {
   createContext,
   forwardRef,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -18,9 +19,13 @@ import {
   type Ref,
 } from 'react';
 import {
+  focusMainAfterNavigation,
   followScrollTop,
+  isSidebarCompact,
   showSidebarFlyout,
+  toggleSidebarOverlay,
   watchSidebarCompact,
+  watchSidebarLabels,
 } from '@efds-ui/behavior/internal';
 import { flushSync } from 'react-dom';
 import { cx } from '../../utils/cx';
@@ -35,14 +40,14 @@ import { AppShellContext, SidebarSlotContext, useShellState } from '../AppShell/
 
 /** Estado da Sidebar para conteúdo próprio dentro dela (`useSidebar`). */
 export interface SidebarState {
-  /** Compacta de fato, à mão ou pela largura do shell: só ícones à vista. */
+  /** Compacta de fato, à mão ou pela largura do shell: só ícones à vista. Aberta por cima, `false`. */
   compact: boolean;
   /** Escolha da pessoa no botão de recolher (não muda com a largura). */
   collapsed: boolean;
   setCollapsed: (collapsed: boolean) => void;
-  /** Aberta como painel lateral no celular. */
+  /** Aberta por cima do conteúdo: painel no celular ou menu expandido entre 768 e 1023px. */
   navOpen: boolean;
-  /** Fecha o painel lateral; não faz nada quando ele não está aberto. Chame ao navegar por código. */
+  /** Fecha a sidebar aberta por cima; não faz nada nos demais casos. Chame ao navegar por código. */
   closeNav: () => void;
 }
 
@@ -92,12 +97,24 @@ export interface SidebarProps extends Omit<HTMLAttributes<HTMLElement>, 'childre
   /** Estado colapsado controlado. */
   collapsed?: boolean;
   defaultCollapsed?: boolean;
+  /** Escolha da pessoa no botão de recolher; abrir por cima do conteúdo (768 a 1023px) não conta. */
   onCollapsedChange?: (collapsed: boolean) => void;
+  /**
+   * A sidebar ficou só com ícones ou voltou a ter rótulos, à mão ou pela largura do shell. Chamado
+   * também ao montar, com o estado inicial. Dentro dela, use `useSidebar()`.
+   */
+  onCompactChange?: (compact: boolean) => void;
   /** Textos internos (padrões em pt-BR): `label`, `collapse` ("Menu lateral"), `expand` e `close` ("Fechar menu"). */
   texts?: Partial<SidebarTexts>;
   /** Ícone do botão de colapsar. */
   collapseIcon?: ReactNode;
 }
+
+const goToMain = (mainId: string) =>
+  focusMainAfterNavigation(
+    () =>
+      document.getElementById(mainId) ?? document.querySelector<HTMLElement>('main.eds-app-main'),
+  );
 
 /**
  * Navegação principal. `<nav popover>`: no mobile vira off-canvas. Dentro de `<AppShell>` sincroniza
@@ -114,6 +131,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
     collapsed,
     defaultCollapsed = false,
     onCollapsedChange,
+    onCompactChange,
     texts,
     collapseIcon,
     className,
@@ -140,6 +158,15 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
   };
   const [compact, setCompact] = useState(isCollapsed);
   const [flyout, setFlyout] = useState<string | null>(null);
+  const compactRef = useRef<boolean | null>(null);
+  const onCompactChangeRef = useRef(onCompactChange);
+  const applyCompact = useCallback((value: boolean) => {
+    if (compactRef.current === value) return;
+    compactRef.current = value;
+    setCompact(value);
+    if (!value) setFlyout(null);
+    onCompactChangeRef.current?.(value);
+  }, []);
 
   // O estado do shell muda a cada abertura; o listener nativo lê sempre o valor atual.
   // `id` do consumidor vence: o shell o adota como navId (o gatilho aponta para ele).
@@ -156,20 +183,22 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
   }, []);
 
   // Compacta à mão ou pela largura do shell: só o CSS sabe, o observador traz ao React.
-  useIsoLayoutEffect(() => {
-    if (!navRef.current) return undefined;
-    return watchSidebarCompact(navRef.current, (value) => {
-      setCompact(value);
-      if (!value) setFlyout(null);
-    });
-  }, []);
-
   const shellRef = useRef(shell);
   const setCollapsedRef = useRef(setCollapsed);
   useIsoLayoutEffect(() => {
     shellRef.current = shell;
     setCollapsedRef.current = setCollapsed;
+    onCompactChangeRef.current = onCompactChange;
   });
+  useIsoLayoutEffect(
+    () => (navRef.current ? watchSidebarCompact(navRef.current, applyCompact) : undefined),
+    [applyCompact],
+  );
+  // O observador só avisa depois: ao recolher à mão, o botão já sai com o estado certo.
+  useIsoLayoutEffect(() => {
+    if (navRef.current) applyCompact(isSidebarCompact(navRef.current));
+  }, [isCollapsed, applyCompact]);
+  useEffect(() => (navRef.current ? watchSidebarLabels(navRef.current) : undefined), []);
 
   useEffect(() => {
     const nav = navRef.current;
@@ -178,14 +207,17 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
       const current = shellRef.current;
       const open = (event as ToggleEvent).newState === 'open';
       flushSync(() => current.setNavOpen(open));
+      applyCompact(isSidebarCompact(nav));
       if (open) {
+        // Aberta pelo botão de recolher, que está dentro dela: o foco já está no lugar.
+        if (nav.contains(document.activeElement)) return;
         (
           nav.querySelector<HTMLElement>('[aria-current="page"]') ??
           nav.querySelector<HTMLElement>('a[href], button')
         )?.focus();
       } else if (current.navigatedRef.current) {
         current.navigatedRef.current = false;
-        document.getElementById(current.mainId)?.focus();
+        goToMain(current.mainId);
       } else if (document.activeElement === document.body || nav.contains(document.activeElement)) {
         // O gatilho estava inerte: o retorno de foco nativo do popover falha.
         document
@@ -195,7 +227,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
     };
     nav.addEventListener('toggle', onToggle);
     return () => nav.removeEventListener('toggle', onToggle);
-  }, []);
+  }, [applyCompact]);
 
   const { navOpen } = shell;
   const context = useMemo<SidebarContextValue>(
@@ -210,6 +242,8 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
         if (!current.navOpen) return;
         current.navigatedRef.current = true;
         current.closeNav();
+        // Já aqui: o roteador pode trocar o shell inteiro antes de o `toggle` chegar.
+        goToMain(current.mainId);
       },
       flyout,
       setFlyout,
@@ -270,13 +304,17 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
               <button
                 type="button"
                 className="eds-sidebar-item"
-                aria-expanded={!isCollapsed}
+                aria-expanded={!compact}
                 aria-controls={navId}
-                onClick={() => setCollapsed(!isCollapsed)}
+                onClick={() => {
+                  // Entre 768 e 1023px o shell força o trilho: abre por cima, sem mudar a escolha.
+                  if (navRef.current && toggleSidebarOverlay(navRef.current)) return;
+                  setCollapsed(!isCollapsed);
+                }}
               >
                 {collapseIcon ?? <SidebarCollapseGlyph />}
                 <span className="eds-sidebar-label">
-                  {isCollapsed ? (t.expand ?? t.collapse) : t.collapse}
+                  {compact ? (t.expand ?? t.collapse) : t.collapse}
                 </span>
               </button>
             ) : null}

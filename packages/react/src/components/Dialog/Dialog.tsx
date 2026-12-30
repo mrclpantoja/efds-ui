@@ -17,6 +17,7 @@ import { Textarea } from '../Textarea';
 import { CheckGlyph } from '../../internal/glyphs';
 import { ExclamationGlyph, InfoGlyph, QuestionGlyph } from '../../internal/glyphs-dialog';
 import type { Tone } from '../../internal/tone';
+import { useContainEscape } from '../../internal/useContainEscape';
 
 /**
  * Tom do diálogo rápido. `question` não é severidade: usa o visual do `info` com o glifo de
@@ -255,11 +256,10 @@ function QuickDialog({ request, texts, onDone }: QuickDialogProps) {
     finish(value);
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
+  // O Esc não sobe: cancela aqui, sem fechar um Modal em volta.
+  const onKeyDown = useContainEscape(dialogRef, (event: KeyboardEvent<HTMLDialogElement>) => {
     if (event.key === 'Escape') {
-      // Cancela aqui (sem deixar o Esc subir): não fecha um Modal em volta.
       event.preventDefault();
-      event.stopPropagation();
       cancel();
       return;
     }
@@ -269,7 +269,7 @@ function QuickDialog({ request, texts, onDone }: QuickDialogProps) {
     if (target.tagName === 'TEXTAREA' && !(event.ctrlKey || event.metaKey)) return;
     event.preventDefault();
     submit();
-  };
+  });
 
   const hasTitle = request.title != null && request.title !== '';
   // Perguntar antes de excluir não é um erro: em confirm/prompt `danger` fala "Atenção:".

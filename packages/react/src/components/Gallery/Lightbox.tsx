@@ -14,6 +14,7 @@ import {
 } from '@efds-ui/behavior/internal';
 import { useAnnouncer } from '../../internal/announcer';
 import { ChevronLeftGlyph, ChevronRightGlyph, CloseGlyph } from '../../internal/glyphs';
+import { useContainEscape } from '../../internal/useContainEscape';
 import {
   DownloadGlyph,
   FitGlyph,
@@ -273,6 +274,7 @@ export function Lightbox({
     strip.addEventListener('keydown', onKeyDown);
     return () => strip.removeEventListener('keydown', onKeyDown);
   }, [thumbs, single]);
+  const handleKeyDown = useContainEscape(dialogRef);
 
   return (
     <dialog
@@ -281,6 +283,7 @@ export function Lightbox({
       aria-label={label}
       data-mode="dark"
       data-theme={theme ?? undefined}
+      onKeyDown={handleKeyDown}
       onClose={() => {
         // StrictMode monta, desmonta e monta de novo: o `close` da desmontagem chega atrasado, com o
         // diálogo já reaberto, e não pode fechar o visualizador.

@@ -235,7 +235,8 @@ export default function AppShellPage() {
         />
         <p>
           Faixas (largura do <code>.eds-app</code>): 1024px ou mais, sidebar expandida; de 768 a
-          1023px, compacta (só ícones); abaixo de 768px, off-canvas pelo botão de menu.
+          1023px, compacta (só ícones), e o botão de recolher a abre inteira por cima do conteúdo;
+          abaixo de 768px, off-canvas pelo botão de menu.
         </p>
       </Section>
 
@@ -253,7 +254,9 @@ export default function AppShellPage() {
               topo, no conteúdo e no skip link enquanto a sidebar está aberta, sincroniza{' '}
               <code>aria-expanded</code> do gatilho e move o foco para o item atual; ao fechar,
               devolve o foco ao botão de menu ou, se houve navegação, ao conteúdo. Esc e clique fora
-              fecham (nativo).
+              fecham (nativo). Se o roteador trocar a página inteira logo depois, o foco segue para
+              o <code>&lt;main&gt;</code> novo, a menos que a pessoa já tenha feito outra coisa ou a
+              sua tela tenha movido o foco.
             </li>
             <li>
               <strong>Em SPA:</strong> feche o off-canvas ao navegar (<code>closeNav()</code>) e, a

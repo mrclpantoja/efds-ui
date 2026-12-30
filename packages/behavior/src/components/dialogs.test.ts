@@ -282,8 +282,7 @@ describe('diálogos rápidos', () => {
       const done = alert('x');
       dlg()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       expect(seen).toEqual([]);
-      cancelEsc();
-      await done;
+      await done; // o Esc fecha o diálogo mesmo sem chegar ao documento
       document.removeEventListener('keydown', spy);
     });
 

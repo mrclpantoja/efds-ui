@@ -196,6 +196,13 @@ export default function DrawerPage() {
               <code>onClose</code>.
             </li>
             <li>
+              <strong>Painel de outra biblioteca por baixo:</strong> o Esc não sobe até o documento,
+              para não fechar junto um painel que o ouça ali. Bibliotecas que ouvem na fase de
+              captura (como o Radix) recebem a tecla antes: nelas, controle o fechamento do painel
+              enquanto este diálogo estiver aberto. Já um popup de outra biblioteca dentro deste
+              diálogo precisa tratar o Esc nele mesmo, com <code>preventDefault()</code>.
+            </li>
+            <li>
               <strong>Nome:</strong> <code>aria-labelledby</code> aponta para o título.
             </li>
             <li>

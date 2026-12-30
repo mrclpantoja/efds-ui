@@ -2,13 +2,13 @@
 
 Objetivo: conferir com **leitor de tela** e **toque real** os 16 componentes que ainda têm o selo experimental, mais o que entrou na 1.8. Substitui o [`roteiro-1.2.md`](roteiro-1.2.md), que nunca teve resultado registrado.
 
-São seis sessões independentes, de 15 a 25 minutos. Dá para fazer uma por dia e parar quando quiser. O texto entre aspas em "deve falar" foi obtido no Chrome, percorrendo o site pelo teclado: é o que o componente entrega ao leitor de tela. **Falta saber o que o leitor de tela faz com isso**, e só você consegue ouvir.
+São seis sessões independentes, de 20 a 25 minutos. Dá para fazer uma por dia e parar quando quiser. O texto entre aspas em "deve falar" foi obtido no Chrome, percorrendo o site pelo teclado: é o que o componente entrega ao leitor de tela. **Falta saber o que o leitor de tela faz com isso**, e só você consegue ouvir.
 
 Use somente os dados fictícios do site. Não digite dados reais nem envie arquivos pessoais.
 
 | Sessão | Tempo   | O que cobre                                             | Precisa de    |
 | ------ | ------- | ------------------------------------------------------- | ------------- |
-| 1      | ~15 min | Ligar o NVDA, menu lateral, paleta de comandos e lookup | NVDA, Firefox |
+| 1      | ~25 min | Ligar o NVDA, menu lateral, paleta de comandos e lookup | NVDA, Firefox |
 | 2      | ~25 min | DataGrid e Table avançada                               | NVDA, Firefox |
 | 3      | ~20 min | Kanban, arrastar e soltar, árvore, gerenciador          | NVDA, Firefox |
 | 4      | ~25 min | Editor, Dropdown em modo menu e período de datas        | NVDA, Firefox |
@@ -63,6 +63,24 @@ Cada exemplo do site tem as abas HTML e React. Use a aba indicada; sem indicaç�
 - **1.8** No campo Cliente, digite `an` e espere. Deve falar "2 resultados disponíveis.". Seta para baixo fala "11, Boreal Serviços".
 - **1.9** Enter. Deve falar "Boreal Serviços", uma vez só.
 - **1.10** Tab até "Buscar cliente" e Enter. Deve falar o título do diálogo, o campo "Buscar" e "5 resultados disponíveis.". Esc volta ao botão.
+
+### Menu só com ícones: `/componentes/sidebar`, mesmo exemplo
+
+- **1.11** Tab até "Menu lateral" e Enter. O menu fica só com ícones; deve falar recolhido.
+- **1.12** Shift+Tab até "Folha". Deve falar "Folha", recolhido, mesmo sem o texto na tela.
+- **1.13** Enter. O painel abre ao lado e deve falar expandido. Tab entra em "Cálculo mensal", dizendo que é a página atual.
+- **1.14** Esc. O painel fecha e o foco volta a "Folha".
+
+### Paleta com busca no servidor: `/componentes/command`, exemplo "Fonte remota", aba **React**
+
+- **1.15** Abra "Busca global" e digite `p`. Deve falar "Digite pelo menos 2 caracteres para buscar.".
+- **1.16** Complete `pedido`. Deve falar "Buscando…" e depois "2 resultados disponíveis.". Seta para baixo fala "Pedido PED-0002".
+- **1.17** Acrescente `zzz`. Deve falar "Nenhum resultado.".
+
+### Menu por cima do conteúdo (só depois de publicada a versão com esse recurso)
+
+- **1.18** Abra `/demos/painel/html/` numa janela estreita, com o menu só em ícones. Tab até "Menu lateral" e Enter: deve falar expandido, e o foco fica no botão.
+- **1.19** Shift+Tab percorre os itens do menu sem sair para a página. Esc fecha, fala recolhido e o foco continua no botão.
 
 ## Sessão 2: DataGrid e Table avançada
 
@@ -170,7 +188,7 @@ Cada exemplo do site tem as abas HTML e React. Use a aba indicada; sem indicaç�
 
 ## Sessão 6: toque no celular
 
-Abra https://efds-ui.com.br no celular, sem leitor de tela.
+Abra https://efds-ui.com.br no celular, sem leitor de tela (menos nos dois últimos itens).
 
 - **6.1** Kanban: arraste um cartão pelo pegador até outra coluna. Depois faça o mesmo por "Mover para…".
 - **6.2** Arrastar e soltar, "Lista simples (sem pegador)": role a página com o dedo sobre a lista sem pegar nada; segure um item por meio segundo e arraste.
@@ -182,9 +200,11 @@ Abra https://efds-ui.com.br no celular, sem leitor de tela.
 - **6.8** Carrossel e comparação de imagens: deslize sem que a página role junto.
 - **6.9** Visualizador com PDF: aparecem "Abrir" e "Baixar", e os dois funcionam.
 - **6.10** Menu lateral: abre, a lista rola, e tocar fora fecha.
+- **6.11** Com o leitor de tela do celular (TalkBack ou VoiceOver) ligado, em `/componentes/modal`: "Abrir navegação" abre o menu e o leitor vai para a página atual; deslizar não sai do menu; "Fechar menu" devolve ao botão.
+- **6.12** Ainda com o leitor: escolha outra página no menu. A leitura deve começar no conteúdo da página nova, e não no topo do site.
 
 ## Depois das sessões
 
 - As falhas viram correções com teste automatizado.
 - Componente sem falha pode perder o selo experimental, se a API também estiver revisada.
-- O resultado, com data, navegador e versão do NVDA, vai para a página Acessibilidade.
+- O resultado vai para a página Acessibilidade, numa tabela por componente com data, navegador, leitor de tela e versão testada.

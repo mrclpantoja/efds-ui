@@ -12,6 +12,7 @@ import { cx } from '../utils/cx';
 import { mergeTexts } from '../utils/texts';
 import { Button } from '../components/Button';
 import { CloseGlyph } from './glyphs';
+import { useContainEscape } from './useContainEscape';
 import { useScrollRegion } from './useScrollRegion';
 
 export interface DialogShellTexts {
@@ -70,6 +71,7 @@ export const DialogBase = forwardRef<HTMLDialogElement, DialogBaseProps>(functio
     initialFocus,
     className,
     children,
+    onKeyDown,
     ...rest
   },
   ref,
@@ -173,6 +175,7 @@ export const DialogBase = forwardRef<HTMLDialogElement, DialogBaseProps>(functio
   }, [closeOnBackdrop]);
 
   useScrollRegion(bodyRef, titleId);
+  const handleKeyDown = useContainEscape(dialogRef, onKeyDown);
 
   return (
     <dialog
@@ -180,6 +183,7 @@ export const DialogBase = forwardRef<HTMLDialogElement, DialogBaseProps>(functio
       ref={setRefs}
       className={cx(rootClassName, className)}
       aria-labelledby={titleId}
+      onKeyDown={handleKeyDown}
     >
       <header className={`eds-${part}-header`}>
         <h2 className={`eds-${part}-title`} id={titleId}>

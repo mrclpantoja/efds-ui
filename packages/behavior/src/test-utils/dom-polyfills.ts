@@ -59,6 +59,13 @@ export function installDomPolyfills(): () => void {
     return originalMatches.call(this, selector);
   } as typeof Element.prototype.matches;
 
+  // Ação padrão do Esc, depois do despacho: `stopPropagation()` não a impede, só `preventDefault()`.
+  const originalDispatch = EventTarget.prototype.dispatchEvent;
+  EventTarget.prototype.dispatchEvent = function dispatchEvent(event: Event): boolean {
+    const result = originalDispatch.call(this, event);
+    if (event.type === 'keydown') onKeyDown(event as KeyboardEvent);
+    return result;
+  };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
     const top = modals[modals.length - 1];
@@ -82,7 +89,6 @@ export function installDomPolyfills(): () => void {
     else if (action === 'show') target.showPopover();
     else target.togglePopover();
   };
-  document.addEventListener('keydown', onKeyDown);
   document.addEventListener('click', onClick);
   // jsdom trata o conteúdo de [popover] fechado como não renderizado (sem foco): o estado de
   // abertura é emulado em memória, então o CSS do UA é neutralizado.
@@ -92,7 +98,7 @@ export function installDomPolyfills(): () => void {
 
   return () => {
     style.remove();
-    document.removeEventListener('keydown', onKeyDown);
+    EventTarget.prototype.dispatchEvent = originalDispatch;
     document.removeEventListener('click', onClick);
     Element.prototype.matches = originalMatches;
     modals.length = 0;

@@ -44,6 +44,7 @@ import {
   ViewerOpenGlyph,
 } from '../../internal/glyphs-viewer';
 import { mergeRefs } from '../../internal/refs-d';
+import { useContainEscape } from '../../internal/useContainEscape';
 import { mergeTexts } from '../../utils/texts';
 import { useLocale } from '../Locale';
 
@@ -651,6 +652,7 @@ function ViewerDialog({
       );
   }
 
+  const handleKeyDown = useContainEscape(ownRef);
   const zoomed = view.zoom > 1 + 1e-6;
   const flag = (on: boolean) => (on ? '' : undefined);
   const disabledTool = (on: boolean) => (on ? undefined : ('true' as const));
@@ -663,6 +665,7 @@ function ViewerDialog({
       aria-labelledby={titleId}
       data-mode="dark"
       data-theme={theme ?? undefined}
+      onKeyDown={handleKeyDown}
       onCancel={(event) => {
         event.preventDefault();
         onClose();

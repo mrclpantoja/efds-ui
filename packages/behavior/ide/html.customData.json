@@ -376,6 +376,10 @@
       "description": "Marca o <script type=\"application/json\"> com os itens locais.\n\nefDS.ui (command)"
     },
     {
+      "name": "data-eds-command-over-dialogs",
+      "description": "O atalho abre a paleta por cima de um Modal ou Drawer aberto.\n\nefDS.ui (command) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
       "name": "data-eds-command-recent",
       "description": "Quantos itens recentes lembrar (número) ou false.\n\nefDS.ui (command)"
     },

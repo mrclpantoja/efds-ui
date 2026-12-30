@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { cx } from '../../utils/cx';
 import { mergeRefs } from '../../internal/refs-d';
+import { useContainEscape } from '../../internal/useContainEscape';
 import { mergeTexts } from '../../utils/texts';
 import { Spinner } from '../Spinner';
 
@@ -79,6 +80,8 @@ export const PageLoader = forwardRef<HTMLDialogElement, PageLoaderProps>(functio
     };
   }, [open]);
 
+  const handleKeyDown = useContainEscape(dialogRef, rest.onKeyDown);
+
   return (
     <dialog
       tabIndex={-1}
@@ -87,6 +90,7 @@ export const PageLoader = forwardRef<HTMLDialogElement, PageLoaderProps>(functio
       className={cx('eds-page-loader', className)}
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-text`}
+      onKeyDown={handleKeyDown}
       onCancel={(event) => event.preventDefault()}
       onClose={(event) => {
         // Fechado pelo navegador (ex.: Esc duplo no Chrome) sem o código pedir: reabre.

@@ -370,6 +370,135 @@ describe('sidebar', () => {
   });
 });
 
+describe('sidebar: por cima do conteúdo, rótulo cortado e foco depois de navegar', () => {
+  let restore: () => void;
+  let destroy: () => void;
+  const shell = (main = 'conteudo') => `
+    <div class="eds-app">
+      <nav class="eds-sidebar" id="nav" popover aria-label="Principal">
+        <a class="eds-sidebar-item" id="longo" href="#a"><span class="eds-sidebar-label">Financeiro do servidor</span></a>
+        <a class="eds-sidebar-item" id="curto" href="#b"><span class="eds-sidebar-label">Folha</span></a>
+        <div class="eds-sidebar-footer">
+          <button type="button" class="eds-sidebar-item" id="colapsar" data-eds-sidebar-collapse>Menu lateral</button>
+        </div>
+      </nav>
+      <header class="eds-app-header"></header>
+      <main class="eds-app-main" id="${main}">Conteúdo</main>
+    </div>`;
+  /** O CSS (que o jsdom não carrega) diz a faixa e se os rótulos estão à vista. */
+  const range = (over: '0' | '1', text: '0' | '1') => {
+    byId('nav').style.setProperty('--_sidebar-over', over);
+    byId('nav').style.setProperty('--_sidebar-text', text);
+  };
+  const isOpen = () => byId('nav').matches(':popover-open');
+  const tip = () => document.querySelector('.eds-tooltip');
+
+  beforeEach(() => {
+    restore = installDomPolyfills();
+    document.body.innerHTML = shell();
+    const label = byId('longo').firstElementChild as HTMLElement;
+    Object.defineProperty(label, 'scrollWidth', { value: 200 });
+    Object.defineProperty(label, 'clientWidth', { value: 120 });
+    destroy = initSidebar(document);
+  });
+  afterEach(() => {
+    window.dispatchEvent(new Event('pointerdown'));
+    destroy();
+    restore();
+    vi.useRealTimers();
+    document.body.innerHTML = '';
+  });
+
+  it('com o trilho forçado, o botão abre por cima, sem mudar a escolha; Esc fecha', async () => {
+    const onToggle = vi.fn();
+    byId('nav').addEventListener('eds:sidebar-toggle', onToggle);
+    range('1', '0');
+    byId('colapsar').focus();
+    byId('colapsar').click();
+    range('1', '1');
+    await flush();
+    expect(isOpen()).toBe(true);
+    expect(byId('colapsar')).toHaveAttribute('aria-expanded', 'true');
+    expect(byId('conteudo')).toHaveAttribute('inert');
+    expect(byId('colapsar')).toHaveFocus();
+    expect(byId('nav')).not.toHaveAttribute('data-collapsed');
+    range('1', '0');
+    byId('colapsar').click();
+    await flush();
+    expect(isOpen()).toBe(false);
+    expect(byId('colapsar')).toHaveAttribute('aria-expanded', 'false');
+    expect(byId('conteudo')).not.toHaveAttribute('inert');
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it('se a janela cresce com ela aberta por cima, volta ao lugar', async () => {
+    range('1', '0');
+    byId('colapsar').click();
+    range('0', '1');
+    await flush();
+    await flush();
+    expect(isOpen()).toBe(false);
+  });
+
+  it('rótulo cortado: balão no ponteiro e no foco; Esc dispensa sem sair do item', async () => {
+    byId('longo').focus();
+    await flush();
+    expect(tip()).toHaveTextContent('Financeiro do servidor');
+    expect(tip()).toHaveAttribute('aria-hidden', 'true');
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    byId('longo').dispatchEvent(esc);
+    expect(tip()).toBeNull();
+    expect(esc.defaultPrevented).toBe(true);
+    expect(byId('longo')).toHaveFocus();
+
+    byId('curto').focus();
+    byId('longo').focus();
+    await flush();
+    expect(tip()).not.toBeNull();
+    byId('longo').click();
+    expect(tip()).toBeNull();
+
+    vi.useFakeTimers();
+    byId('curto').dispatchEvent(new MouseEvent('pointerover', { bubbles: true }));
+    vi.advanceTimersByTime(400);
+    expect(tip()).toBeNull();
+    byId('longo').dispatchEvent(new MouseEvent('pointerover', { bubbles: true }));
+    vi.advanceTimersByTime(400);
+    expect(tip()).not.toBeNull();
+  });
+
+  it('no trilho não há balão: o próprio rótulo aparece por CSS', async () => {
+    range('0', '0');
+    byId('longo').focus();
+    await flush();
+    expect(tip()).toBeNull();
+  });
+
+  it('o roteador troca a página depois do clique: o foco vai para o main novo', async () => {
+    range('1', '1');
+    byId('nav').showPopover();
+    await flush();
+    byId('curto').click();
+    await flush();
+    expect(byId('conteudo')).toHaveFocus();
+    document.body.innerHTML = shell('novo');
+    await flush();
+    expect(byId('novo')).toHaveFocus();
+  });
+
+  it('a pessoa agiu antes de a página chegar: o foco não é mexido', async () => {
+    range('1', '1');
+    byId('nav').showPopover();
+    await flush();
+    byId('curto').click();
+    await flush();
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    document.body.innerHTML = shell('novo');
+    await flush();
+    expect(byId('novo')).not.toHaveFocus();
+  });
+});
+
 describe('sidebar: compacta e grupos', () => {
   let restore: () => void;
   let destroy: () => void;

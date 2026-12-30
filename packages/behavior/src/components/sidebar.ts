@@ -1,11 +1,18 @@
 import { emit, ensureId, focusEl, hidePopover, safeMatches } from '../core/dom';
 import { followScrollTop } from '../core/position';
 import { bindAll, type Behavior } from '../core/registry';
-import { showSidebarFlyout, watchSidebarCompact } from '../core/sidebar';
+import {
+  focusMainAfterNavigation,
+  isSidebarCompact,
+  showSidebarFlyout,
+  toggleSidebarOverlay,
+  watchSidebarCompact,
+  watchSidebarLabels,
+} from '../core/sidebar';
 
 /**
- * Sidebar do app shell (`.eds-app > .eds-sidebar[popover]`, off-canvas no mobile): enquanto
- * aberta, header, main e skip link ficam `inert`; sincroniza `aria-expanded` do gatilho, cuida do
+ * Sidebar do app shell (`.eds-app > .eds-sidebar[popover]`), aberta por cima do conteúdo: off-canvas
+ * no mobile ou, entre 768 e 1023px, pelo botão de recolher. Enquanto aberta, header, main e skip link ficam `inert`; sincroniza `aria-expanded` do gatilho, cuida do
  * foco ao abrir/fechar e fecha ao navegar por um link.
  */
 export const sidebarBehavior: Behavior = {
@@ -28,6 +35,13 @@ export const sidebarBehavior: Behavior = {
         ),
       );
 
+    const goToMain = () =>
+      focusMainAfterNavigation(() =>
+        app.isConnected
+          ? app.querySelector<HTMLElement>(':scope > .eds-app-main')
+          : doc.querySelector<HTMLElement>('.eds-app > .eds-app-main'),
+      );
+
     let navigated = false;
     const madeInert = new Set<HTMLElement>();
 
@@ -43,6 +57,8 @@ export const sidebarBehavior: Behavior = {
             madeInert.add(el);
           }
         }
+        // Aberta pelo botão de recolher, que está dentro dela: o foco já está no lugar.
+        if (nav.contains(doc.activeElement)) return;
         focusEl(
           nav.querySelector<HTMLElement>('[aria-current="page"]') ??
             nav.querySelector<HTMLElement>('a[href], button'),
@@ -54,9 +70,7 @@ export const sidebarBehavior: Behavior = {
       madeInert.clear();
       if (navigated) {
         navigated = false;
-        const main = app.querySelector<HTMLElement>(':scope > .eds-app-main');
-        if (main && !main.hasAttribute('tabindex')) main.tabIndex = -1;
-        focusEl(main);
+        goToMain();
       } else if (doc.activeElement === doc.body || nav.contains(doc.activeElement)) {
         // O gatilho estava inerte: o retorno de foco nativo do popover falha.
         focusEl(triggers()[0]);
@@ -68,6 +82,8 @@ export const sidebarBehavior: Behavior = {
       if (!link || !nav.contains(link) || !safeMatches(nav, ':popover-open')) return;
       navigated = true;
       hidePopover(nav);
+      // Já aqui: o roteador pode trocar o shell inteiro antes de o `toggle` chegar.
+      goToMain();
     };
 
     nav.addEventListener('toggle', onToggle);
@@ -81,7 +97,11 @@ export const sidebarBehavior: Behavior = {
   },
 };
 
-/** Botão de colapsar: alterna `data-collapsed` na sidebar e `aria-expanded` no botão. */
+/**
+ * Botão de colapsar: alterna `data-collapsed` na sidebar. Na faixa em que o shell força o trilho (768 a
+ * 1023px), abre e fecha a sidebar por cima do conteúdo, sem mudar a escolha da pessoa.
+ * `aria-expanded` diz sempre se os rótulos estão à vista.
+ */
 export const sidebarCollapseBehavior: Behavior = {
   name: 'sidebar-collapse',
   selector: '[data-eds-sidebar-collapse]',
@@ -92,10 +112,11 @@ export const sidebarCollapseBehavior: Behavior = {
       button.setAttribute('aria-controls', ensureId(sidebar, 'sidebar'));
     }
     const sync = () => {
-      button.setAttribute('aria-expanded', String(!sidebar.hasAttribute('data-collapsed')));
+      button.setAttribute('aria-expanded', String(!isSidebarCompact(sidebar)));
     };
-    sync();
+    const stopWatching = watchSidebarCompact(sidebar, sync);
     const onClick = () => {
+      if (toggleSidebarOverlay(sidebar)) return;
       const collapsed = !sidebar.hasAttribute('data-collapsed');
       if (collapsed) sidebar.setAttribute('data-collapsed', '');
       else sidebar.removeAttribute('data-collapsed');
@@ -103,7 +124,10 @@ export const sidebarCollapseBehavior: Behavior = {
       emit(sidebar, 'sidebar-toggle', { collapsed });
     };
     button.addEventListener('click', onClick);
-    return () => button.removeEventListener('click', onClick);
+    return () => {
+      stopWatching();
+      button.removeEventListener('click', onClick);
+    };
   },
 };
 
@@ -117,7 +141,8 @@ export const sidebarScrollBehavior: Behavior = {
 /**
  * Compacta e grupos: escreve `data-compact` na sidebar enquanto ela está só com ícones (à mão ou
  * pela largura do shell) e emite `eds:sidebar-compact-change`. Na compacta, os grupos abertos se
- * recolhem e cada um abre num painel ao lado do trilho; ao voltar a ter rótulos, reabrem.
+ * recolhem e cada um abre num painel ao lado do trilho; ao voltar a ter rótulos, reabrem. Com os
+ * rótulos à vista, o que estiver cortado aparece inteiro num balão.
  */
 export const sidebarCompactBehavior: Behavior = {
   name: 'sidebar-compact',
@@ -169,9 +194,11 @@ export const sidebarCompactBehavior: Behavior = {
       started = true;
     });
     nav.addEventListener('click', onClick);
+    const stopLabels = watchSidebarLabels(nav);
 
     return () => {
       stopWatching();
+      stopLabels();
       nav.removeEventListener('click', onClick);
       closeFlyout();
       for (const group of reopen) group.open = true;

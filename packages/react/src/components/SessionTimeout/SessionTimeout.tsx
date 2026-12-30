@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useId, useRef, useState } from 'react';
 import { mergeRefs } from '../../internal/refs-d';
+import { useContainEscape } from '../../internal/useContainEscape';
 import { mergeTexts } from '../../utils/texts';
 import { Button } from '../Button';
 import { useSessionTimeout, type UseSessionTimeoutOptions } from './useSessionTimeout';
@@ -72,6 +73,8 @@ function ExpiredDialog({ texts: t }: { texts: SessionTimeoutTexts }) {
     }
     el?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
   }, []);
+  const handleKeyDown = useContainEscape(ref);
+
   return (
     <dialog
       ref={ref}
@@ -80,6 +83,7 @@ function ExpiredDialog({ texts: t }: { texts: SessionTimeoutTexts }) {
       data-eds-backdrop="static"
       aria-labelledby={`${id}-t`}
       aria-describedby={`${id}-d`}
+      onKeyDown={handleKeyDown}
       onCancel={(event) => event.preventDefault()}
     >
       <div className="eds-alert-dialog-icon" aria-hidden="true">
@@ -178,6 +182,8 @@ export const SessionTimeout = forwardRef<HTMLDialogElement, SessionTimeoutProps>
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [warning, remaining]);
 
+    const handleKeyDown = useContainEscape(dialogRef);
+
     if (expired && expiredDialog && !options.onExpire) return <ExpiredDialog texts={t} />;
     if (!warning) return null;
     const [before = '', after = ''] = t.body.split('{time}');
@@ -189,6 +195,7 @@ export const SessionTimeout = forwardRef<HTMLDialogElement, SessionTimeoutProps>
         data-eds-backdrop="static"
         aria-labelledby={`${id}-t`}
         aria-describedby={`${id}-d`}
+        onKeyDown={handleKeyDown}
         onCancel={(event) => {
           event.preventDefault();
           extend();

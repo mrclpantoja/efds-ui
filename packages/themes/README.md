@@ -70,11 +70,11 @@ Arquivos disponíveis: `theme-{blue,green,purple,orange,neutral}`, `mode-{light,
 
 ## Folhas opcionais (fora do `index.css`)
 
-| Arquivo               | Efeito                                                                                   |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| `mode-dark-class.css` | `.dark` liga o modo escuro e `.light` o claro (convenção do Tailwind e do shadcn/ui)     |
-| `mode-system.css`     | Sem `data-mode` no `<html>` (nem `.light`), o modo escuro segue `prefers-color-scheme`   |
-| `shadcn.css`          | As variáveis do shadcn/ui (`--background`, `--primary`, `--sidebar-*`...) usam os tokens |
+| Arquivo               | Efeito                                                                                 |
+| --------------------- | -------------------------------------------------------------------------------------- |
+| `mode-dark-class.css` | `.dark` liga o modo escuro e `.light` o claro (convenção do Tailwind e do shadcn/ui)   |
+| `mode-system.css`     | Sem `data-mode` no `<html>` (nem `.light`), o modo escuro segue `prefers-color-scheme` |
+| `shadcn.css`          | As variáveis do shadcn/ui (`--background`, `--primary`, `--success`...) usam os tokens |
 
 ```ts
 import '@efds-ui/themes/mode-dark-class.css';

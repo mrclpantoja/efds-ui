@@ -33,16 +33,26 @@ const PAIRS: Array<[string, string, number]> = [
   ['sidebar-foreground', 'sidebar', 4.5],
   ['sidebar-primary-foreground', 'sidebar-primary', 4.5],
   ['sidebar-accent-foreground', 'sidebar-accent', 4.5],
+  ['success-foreground', 'success', 4.5],
+  ['warning-foreground', 'warning', 4.5],
+  ['info-foreground', 'info', 4.5],
+  ['success', 'background', 4.5],
+  ['warning', 'background', 4.5],
+  ['info', 'background', 4.5],
   ['input', 'card', 3],
   ['ring', 'background', 3],
   ['sidebar-ring', 'sidebar', 3],
 ];
 
-/** Nomes da documentação do shadcn/ui (Theming), mais o destructive-foreground das anteriores. */
+/**
+ * Nomes da documentação do shadcn/ui (Theming), mais o destructive-foreground das anteriores e as
+ * cores de status, que são extensão comum.
+ */
 const EXPECTED = [
   ...['background', 'foreground', 'card', 'popover', 'primary', 'secondary', 'muted', 'accent'],
   ...['card-foreground', 'popover-foreground', 'primary-foreground', 'secondary-foreground'],
   ...['muted-foreground', 'accent-foreground', 'destructive', 'destructive-foreground'],
+  ...['success', 'success-foreground', 'warning', 'warning-foreground', 'info', 'info-foreground'],
   ...['border', 'input', 'ring', 'chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'],
   ...['sidebar', 'sidebar-foreground', 'sidebar-primary', 'sidebar-primary-foreground'],
   ...['sidebar-accent', 'sidebar-accent-foreground', 'sidebar-border', 'sidebar-ring', 'radius'],

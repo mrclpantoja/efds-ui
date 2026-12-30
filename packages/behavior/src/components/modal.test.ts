@@ -81,6 +81,27 @@ describe('modal e drawer', () => {
     expect(dialog('dlg').open).toBe(false);
   });
 
+  it('Esc com o foco no body: não sobe ao documento, e um balão aberto fecha antes do diálogo', async () => {
+    const user = userEvent.setup();
+    await user.click(document.getElementById('open') as HTMLElement);
+    const outside = vi.fn();
+    document.addEventListener('keydown', outside);
+    const press = () =>
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+    // Como o balão do Tooltip: ouve na captura e cancela a ação padrão.
+    const balloon = (event: Event) => event.preventDefault();
+    document.addEventListener('keydown', balloon, true);
+    press();
+    expect(dialog('dlg').open).toBe(true);
+    document.removeEventListener('keydown', balloon, true);
+    press();
+    expect(dialog('dlg').open).toBe(false);
+    expect(outside).not.toHaveBeenCalled();
+    document.removeEventListener('keydown', outside);
+  });
+
   it('[data-eds-close] fecha o diálogo', async () => {
     const user = userEvent.setup();
     await user.click(document.getElementById('open') as HTMLElement);

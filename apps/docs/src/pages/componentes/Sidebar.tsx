@@ -49,6 +49,12 @@ export default function SidebarPage() {
           (seus itens são só texto e não caberiam compactos); no React, passe-o em{' '}
           <code>className</code>.
         </p>
+        <p>
+          Sem o modificador, entre 768 e 1023px a sidebar fica só com ícones e o botão de recolher a
+          abre inteira <strong>por cima do conteúdo</strong>, que não se mexe. Fecha com Esc, com
+          clique fora, no mesmo botão ou ao escolher um item. Isso não muda a escolha da pessoa para
+          telas largas (<code>collapsed</code>, <code>data-collapsed</code>).
+        </p>
         <Example
           title="Sidebar isolada"
           description="Marca, seções, item atual e rodapé. Fora de .eds-app não há faixas responsivas nem off-canvas."
@@ -87,7 +93,8 @@ export default function SidebarPage() {
           largura do shell, e traz <code>collapsed</code>, <code>setCollapsed</code>,{' '}
           <code>navOpen</code> e <code>closeNav</code>. No HTML, a mesma informação está no atributo{' '}
           <code>data-compact</code>, escrito pelo <code>@efds-ui/behavior</code>, e no evento{' '}
-          <code>eds:sidebar-compact-change</code>.
+          <code>eds:sidebar-compact-change</code>. Fora da sidebar (para guardar a preferência ou
+          ajustar o resto da tela), use a prop <code>onCompactChange</code>.
         </p>
         <CodeBlock code={useSidebarSource} label="Código React: useSidebar" />
         <h3 className="eds-text-h4">Colapso controlado, dentro do app shell</h3>
@@ -166,7 +173,14 @@ export default function SidebarPage() {
             {
               name: 'onCollapsedChange',
               type: '(collapsed: boolean) => void',
-              description: 'Chamado ao acionar o botão de colapsar.',
+              description:
+                'A pessoa recolheu ou expandiu pelo botão. Abrir por cima do conteúdo (768 a 1023px) não conta.',
+            },
+            {
+              name: 'onCompactChange',
+              type: '(compact: boolean) => void',
+              description:
+                'Ficou só com ícones ou voltou a ter rótulos, à mão ou pela largura do shell. Chamado também ao montar, com o estado inicial.',
             },
             {
               name: 'texts',
@@ -326,7 +340,7 @@ export default function SidebarPage() {
             {
               name: 'details.eds-sidebar-group',
               effect:
-                'Grupo recolhível: <summary class="eds-sidebar-item"> e <div class="eds-sidebar-group-items">. Fechado com a página atual dentro, o título fica na cor de ação.',
+                'Grupo recolhível: <summary class="eds-sidebar-item"> e <div class="eds-sidebar-group-items">. Fechado com a página atual dentro, o título fica na cor de ação; no trilho, ganha também o fundo e a barra do item atual.',
             },
             { name: '.eds-sidebar-section-title', effect: 'Título do grupo; some na compacta.' },
             {
@@ -336,7 +350,7 @@ export default function SidebarPage() {
             {
               name: '.eds-sidebar-label',
               effect:
-                'Rótulo. Na compacta fica transparente e recortado, mas continua sendo o nome acessível; no hover e no foco vira um tooltip em CSS.',
+                'Rótulo. Na compacta fica transparente e recortado, mas continua sendo o nome acessível; no hover e no foco vira um tooltip em CSS. Na expandida, se não couber, termina em reticências e o JS mostra o texto inteiro num balão; no off-canvas, quebra linha.',
             },
             {
               name: '.eds-sidebar-badge',
@@ -346,7 +360,8 @@ export default function SidebarPage() {
             { name: '.eds-sidebar-footer', effect: 'Itens do rodapé e botão de colapsar.' },
             {
               name: '.eds-sidebar-item[aria-current="page"]',
-              effect: 'Item atual: fundo e texto na cor de ação.',
+              effect:
+                'Item atual: fundo e texto na cor de ação; no trilho, também uma barra ao lado.',
             },
             {
               name: '[data-collapsed]',
@@ -360,7 +375,7 @@ export default function SidebarPage() {
             {
               name: '[popover]',
               effect:
-                'Abaixo de 768px (no shell), vira off-canvas no top layer, sempre expandido, com backdrop.',
+                'No shell, deixa a sidebar abrir por cima do conteúdo, no top layer e com backdrop: off-canvas abaixo de 768px e menu expandido de 768 a 1023px, pelo botão de colapsar. Sem ele, o botão some nessa faixa.',
             },
           ]}
         />
@@ -385,11 +400,21 @@ export default function SidebarPage() {
               <strong>Colapsar:</strong> botão com <code>aria-expanded</code> e{' '}
               <code>aria-controls</code> (aponta para a sidebar). O rótulo é o mesmo nos dois
               estados, a menos que você passe <code>texts.expand</code>; sem <code>title</code> no
-              modo expandido. Abaixo de 1024px o botão some, porque o contêiner já compacta.
+              modo expandido. Entre 768 e 1023px ele abre e fecha a sidebar por cima do conteúdo e
+              fica com o foco; abaixo de 768px some, porque o menu já abre inteiro.
             </li>
             <li>
               <strong>Compacta:</strong> o rótulo continua o nome acessível do link; o tooltip é CSS
               puro e aparece também no foco por teclado.
+            </li>
+            <li>
+              <strong>Rótulo cortado:</strong> com a sidebar expandida, o balão aparece ao parar o
+              ponteiro no item ou ao chegar nele pelo teclado. Esc o dispensa e o ponteiro pode ir
+              até ele. É só visual: o leitor de tela já recebe o nome completo.
+            </li>
+            <li>
+              <strong>Página atual no trilho:</strong> fundo, ícone e uma barra na cor de ação, com
+              pelo menos 3:1 sobre a sidebar, inclusive no grupo que contém a página.
             </li>
             <li>
               <strong>Grupos:</strong> o título é um botão nativo (<code>&lt;summary&gt;</code>),

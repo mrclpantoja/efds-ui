@@ -29,6 +29,8 @@ beforeEach(() => {
   };
 });
 afterEach(() => {
+  // Encerra a espera pela página nova deixada por um teste que navegou.
+  window.dispatchEvent(new Event('pointerdown'));
   // @ts-expect-error remoção do polyfill de teste
   delete HTMLElement.prototype.hidePopover;
 });
@@ -398,6 +400,43 @@ describe('Sidebar 1.8: corpo, grupos, seletor e useSidebar', () => {
     fireEvent.click(screen.getByText('compacta'));
     await waitFor(() => expect(details('Folha').open).toBe(true));
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('onCompactChange avisa o estado inicial e cada mudança', async () => {
+    const onCompactChange = vi.fn();
+    const { rerender } = render(<Sidebar collapsed onCompactChange={onCompactChange} />);
+    expect(onCompactChange).toHaveBeenCalledExactlyOnceWith(true);
+    rerender(<Sidebar collapsed={false} onCompactChange={onCompactChange} />);
+    expect(onCompactChange.mock.calls).toEqual([[true], [false]]);
+    await act(async () => undefined);
+    expect(onCompactChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('com o trilho forçado pela largura, o botão abre por cima e não muda a escolha', async () => {
+    const user = userEvent.setup();
+    const showPopover = vi.fn();
+    HTMLElement.prototype.showPopover = showPopover;
+    const onCollapsedChange = vi.fn();
+    render(<Sidebar aria-label="Principal" onCollapsedChange={onCollapsedChange} />);
+    screen.getByLabelText('Principal').style.setProperty('--_sidebar-over', '1');
+    await user.click(screen.getByRole('button', { name: 'Menu lateral', hidden: true }));
+    expect(showPopover).toHaveBeenCalledOnce();
+    expect(onCollapsedChange).not.toHaveBeenCalled();
+    // @ts-expect-error remoção do simulador
+    delete HTMLElement.prototype.showPopover;
+  });
+
+  it('depois de navegar pelo off-canvas, o foco segue o main que o roteador montou', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Layout key="a" />);
+    const nav = screen.getByTestId('nav');
+    fireToggle(nav, 'open');
+    await user.click(screen.getByRole('link', { name: 'Projetos' }));
+    expect(screen.getByRole('main')).toHaveFocus();
+    const before = screen.getByRole('main');
+    rerender(<Layout key="b" />);
+    expect(screen.getByRole('main')).not.toBe(before);
+    await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
   });
 
   it('texts.expand troca o rótulo do botão quando recolhida', async () => {

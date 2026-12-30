@@ -32,6 +32,25 @@ const tema = `/* Classes do Tailwind com as cores do efDS.ui (sem shadcn/ui) */
   --font-sans: var(--eds-font-family);
 }`;
 
+const raio = `/* No :root, fora de camada, para vencer o shadcn.css */
+:root {
+  /* Estilos novos (Nova): botões e campos usam rounded-lg, que é o próprio --radius */
+  --radius: var(--eds-radius-md);
+
+  /* Estilos com rounded-md, conforme o --radius-md que está no seu @theme:
+     calc(var(--radius) * 0.8)  ->  --radius: calc(var(--eds-radius-md) / 0.8);
+     calc(var(--radius) - 2px)  ->  --radius: calc(var(--eds-radius-md) + 2px); */
+}`;
+
+const status = `@theme inline {
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+}`;
+
 const dezesseis = `:root {
   --eds-font-size-base: 1rem;
   --eds-line-height-base: 1.5rem;
@@ -143,6 +162,29 @@ export default function GuiaTailwind() {
             mede: confira o contraste das variantes que o seu app usa.
           </li>
         </ul>
+        <h3 className="eds-text-h4">Cores de status</h3>
+        <p>
+          O shadcn/ui padrão só tem <code>--destructive</code>. O arquivo também define{' '}
+          <code>--success</code>, <code>--warning</code>, <code>--info</code> e os respectivos{' '}
+          <code>-foreground</code>. A mesma cor serve de texto (<code>text-success</code>) e de
+          fundo (<code>bg-success text-success-foreground</code>), com 4,5:1 nos dois usos. Declare
+          as classes no seu tema:
+        </p>
+        <CodeBlock code={status} label="Cores de status nas classes do Tailwind" />
+        <h3 className="eds-text-h4">Mesmos cantos e mesma altura</h3>
+        <p>
+          O <code>--radius</code> do arquivo é 12px, o raio dos cartões do efDS.ui; os botões e
+          campos do efDS.ui usam 8px. Para igualar botões e campos dos dois lados, troque o valor
+          conforme o estilo do shadcn/ui no seu <code>components.json</code>:
+        </p>
+        <CodeBlock code={raio} label="Raio igual ao dos controles do efDS.ui" />
+        <p>
+          A altura também difere. O botão e o campo padrão do shadcn/ui têm 32px (<code>h-8</code>)
+          no estilo Nova e 36px (<code>h-9</code>) no New York e no Vega. Os do efDS.ui têm 38px na
+          densidade padrão, 32px na <code>compact</code> e 44px na <code>spacious</code>. Lado a
+          lado, use <code>data-density=&quot;compact&quot;</code> no trecho ou, no componente do
+          shadcn/ui, <code>h-(--eds-control-height-md)</code>, que acompanha a densidade.
+        </p>
       </Section>
 
       <Section title="6. Texto de 16px no body">

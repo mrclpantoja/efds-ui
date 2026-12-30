@@ -41,15 +41,17 @@
  *
  * Modificador .eds-sidebar-full (apenas na sidebar do shell): menu só de texto que não cabe em
  * trilho de ícones. Mantém rótulos e largura cheia na faixa 768–1023px; abaixo de 768px
- * segue off-canvas como as demais. ≥ 1024px não muda nada. Botão de colapsar (.eds-sidebar-item
- * com aria-expanded no rodapé): sem o modificador ele some abaixo de 1024px; com o modificador
- * continua visível e funcional de 768 a 1023px (alterna [data-collapsed] na sidebar, vira
- * trilho como em ≥ 1024px) e some abaixo de 768px. O ícone do botão deve ser coerente com isso
- * (aria-expanded vem do JS/React, não do CSS).
+ * segue off-canvas como as demais. ≥ 1024px não muda nada.
  *
- * Off-canvas (mobile, [popover]) NÃO é modal: o navegador dá Esc, clique fora e foco de
- * volta ao gatilho, mas o Tab pode sair para o conteúdo atrás do backdrop. O JS deve, no
- * evento `toggle` da sidebar: newState 'open' → `inert` nos irmãos da sidebar em .eds-app
+ * Botão de colapsar (.eds-sidebar-item com aria-expanded no rodapé): em ≥ 1024px, e com
+ * .eds-sidebar-full também de 768 a 1023px, alterna [data-collapsed]. Sem o modificador, de 768 a
+ * 1023px, abre a sidebar expandida POR CIMA do conteúdo (o mesmo [popover] do mobile), que fica onde
+ * está; --_sidebar-over: 1 diz ao JS em que faixas isso vale. Some abaixo de 768px. aria-expanded vem
+ * do JS/React, não do CSS.
+ *
+ * Aberta por cima (off-canvas no mobile, menu expandido de 768 a 1023px; [popover]) NÃO é modal: o
+ * navegador dá Esc, clique fora e foco de volta ao gatilho, mas o Tab pode sair para o conteúdo
+ * atrás do backdrop. O JS deve, no evento `toggle` da sidebar: newState 'open' → `inert` nos irmãos da sidebar em .eds-app
  * (skip link, .eds-app-header, .eds-app-main), aria-expanded="true" no gatilho e foco no item
  * atual; 'closed' → remover `inert`, aria-expanded="false" e devolver o foco ao gatilho (ou
  * ao conteúdo, se houve navegação): o foco nativo de retorno falha porque o gatilho estava
@@ -59,6 +61,11 @@
   .eds-sidebar {
     --_sidebar-width: var(--eds-layout-sidebar-width);
     --_sidebar-text: 1;
+    /* 1 nas faixas em que ela abre por cima do conteúdo (lido pelo JS). */
+    --_sidebar-over: 0;
+    --_sidebar-label-wrap: nowrap;
+    /* Barra do item atual no trilho; some com os rótulos à vista. */
+    --_sidebar-mark: calc((1 - var(--_sidebar-text)) * var(--eds-border-width-strong) * 1.5);
     /* Título de seção quebra linha na expandida; na compacta fica numa linha (está oculto). */
     --_sidebar-title-wrap: normal;
     /* Modo tooltip do rótulo: neutro na expandida; a compacta liga (ver abaixo). */
@@ -92,12 +99,22 @@
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
+
+    /* Barra fina: a nativa do Windows tem 17px numa coluna de 240px. A cor segue o modo da sidebar;
+       em forced-colors o navegador volta às cores do sistema. */
+    scrollbar-width: thin;
+    scrollbar-color: var(--eds-color-border-strong) transparent;
     border: 0;
     border-inline-end: var(--eds-border-width) solid var(--eds-color-border-default);
     background: var(--eds-color-bg-surface);
     color: var(--eds-color-text-secondary);
     font-size: var(--eds-font-size-body);
     line-height: var(--eds-line-height-body);
+  }
+
+  /* box-shadow não é lógico. */
+  .eds-sidebar:dir(rtl) {
+    --_sidebar-mark: calc((1 - var(--_sidebar-text)) * var(--eds-border-width-strong) * -1.5);
   }
 
   .eds-sidebar-header {
@@ -128,6 +145,7 @@
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-width: thin; /* não é herdada; a cor é */
   }
 
   /* Janela muito baixa (zoom de 400%, celular deitado): a sidebar inteira volta a rolar, senão
@@ -206,7 +224,7 @@
     min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: var(--_sidebar-label-wrap);
     opacity: var(--_sidebar-text);
     transition: opacity var(--eds-motion-duration-fast) var(--eds-motion-easing-standard);
   }
@@ -264,6 +282,8 @@
       --_item-icon: var(--eds-color-action-primary);
 
       font-weight: var(--eds-font-weight-semibold);
+      /* No trilho não há rótulo nem peso: a barra ao lado do ícone é a pista (3:1 sobre o fundo). */
+      box-shadow: inset var(--_sidebar-mark) 0 0 var(--eds-color-action-primary);
     }
 
     /* Anel por dentro: a sidebar rola e recortaria o anel externo nas bordas. */
@@ -403,12 +423,20 @@
     rotate: 225deg;
   }
 
-  /* Grupo fechado com a página atual dentro: a pista sobe para o título (cor e peso). */
-  .eds-sidebar-group:not([open]):has([aria-current='page']) > .eds-sidebar-item {
+  /* Grupo fechado com a página atual dentro: a pista sobe para o título. Com rótulo, cor e peso; no
+     trilho, o mesmo fundo e a mesma barra do item atual, também com o painel dele aberto. */
+  .eds-sidebar-group:is(:not([open]), [data-flyout]):has([aria-current='page'])
+    > .eds-sidebar-item {
+    --_item-bg: color-mix(
+      in srgb,
+      var(--eds-color-action-primary-subtle) calc((1 - var(--_sidebar-text)) * 100%),
+      transparent
+    );
     --_item-fg: var(--eds-color-action-primary);
     --_item-icon: var(--eds-color-action-primary);
 
     font-weight: var(--eds-font-weight-semibold);
+    box-shadow: inset var(--_sidebar-mark) 0 0 var(--eds-color-action-primary);
   }
 
   .eds-sidebar-group-items {
@@ -465,6 +493,7 @@
     & > .eds-sidebar-group-items {
       --_sidebar-text: 1;
       --_sidebar-indent: 0;
+      --_sidebar-mark: 0px;
       --_sidebar-item-start: var(--eds-space-3);
       --_sidebar-tip-position: static;
       --_sidebar-tip-offset: 0;
@@ -547,14 +576,24 @@
       --_sidebar-tip-fg: var(--eds-color-bg-surface);
     }
 
-    /* Sem .eds-sidebar-full, abaixo de 1024px o contêiner já compacta (ou é off-canvas): o botão
-       de colapsar não tem efeito e exporia aria-expanded="true" com a sidebar compacta. Volta a
-       aparecer em ≥ 1024px. Com .eds-sidebar-full ele segue visível e funcional de 768 a 1023. */
+    /* Aqui o botão de colapsar abre a sidebar por cima do conteúdo; sem [popover] ele não teria
+       efeito, porque o contêiner já compacta. */
     :where(.eds-app)
-      > .eds-sidebar:where(:not(.eds-sidebar-full))
+      > .eds-sidebar:where(:not(.eds-sidebar-full, [popover]))
       .eds-sidebar-footer
       > .eds-sidebar-item[aria-expanded] {
       display: none;
+    }
+  }
+
+  @supports not selector(:popover-open) {
+    @container eds-app (width < 1024px) {
+      :where(.eds-app)
+        > .eds-sidebar:where(:not(.eds-sidebar-full))
+        .eds-sidebar-footer
+        > .eds-sidebar-item[aria-expanded] {
+        display: none;
+      }
     }
   }
 
@@ -577,8 +616,45 @@
       --_sidebar-tip-fg: var(--eds-color-bg-surface);
     }
 
-    :where(.eds-app) > .eds-sidebar-full .eds-sidebar-footer > .eds-sidebar-item[aria-expanded] {
+    :where(.eds-app) > .eds-sidebar .eds-sidebar-footer > .eds-sidebar-item[aria-expanded] {
       display: none;
+    }
+  }
+
+  /* 768 a 1023px: o botão de colapsar abre a sidebar inteira por cima do conteúdo, no top layer (Esc
+     e clique fora são do navegador). Fora da grade ela não ocupa coluna: a margem guarda o lugar do
+     trilho, para a página não andar. */
+  @supports selector(:popover-open) {
+    @container eds-app (768px <= width < 1024px) {
+      :where(.eds-app) > .eds-sidebar[popover]:where(:not(.eds-sidebar-full)) {
+        --_sidebar-over: 1;
+
+        &:popover-open {
+          --_sidebar-width: var(--eds-layout-sidebar-width);
+          --_sidebar-text: 1;
+          --_sidebar-title-wrap: normal;
+          --_sidebar-tip-position: static;
+          --_sidebar-tip-offset: 0;
+          --_sidebar-tip-gap: 0;
+          --_sidebar-tip-follow: 0;
+          --_sidebar-tip-pad: 0;
+          --_sidebar-tip-bg: transparent;
+          --_sidebar-tip-fg: currentColor;
+
+          position: fixed;
+          inset-block: 0;
+          inset-inline: 0 auto;
+          box-shadow: var(--eds-shadow-lg);
+
+          & ~ :is(.eds-app-header, .eds-app-main) {
+            margin-inline-start: var(--eds-layout-sidebar-width-collapsed);
+          }
+        }
+
+        &::backdrop {
+          background: var(--eds-color-bg-overlay);
+        }
+      }
     }
   }
 
@@ -590,6 +666,9 @@
         /* % resolve contra a viewport (bloco de contenção do fixed): sobra uma faixa do fundo. */
         --_sidebar-width: min(var(--eds-layout-sidebar-width), calc(100% - var(--eds-space-9)));
         --_sidebar-text: 1;
+        --_sidebar-over: 1;
+        /* Toque não tem ponteiro parado para o balão: o rótulo comprido quebra linha. */
+        --_sidebar-label-wrap: normal;
         --_sidebar-tip-position: static;
         --_sidebar-tip-offset: 0;
         --_sidebar-tip-gap: 0;
@@ -607,6 +686,11 @@
           inset-block: 0;
           inset-inline: 0 auto;
           box-shadow: var(--eds-shadow-lg);
+        }
+
+        & .eds-sidebar-item > .eds-sidebar-label {
+          padding-block: var(--eds-space-1);
+          overflow-wrap: anywhere;
         }
 
         &:popover-open .eds-sidebar-close {
@@ -632,7 +716,9 @@
       border-color: CanvasText;
     }
 
-    .eds-sidebar-item[aria-current='page'] {
+    .eds-sidebar-item[aria-current='page']:not(:focus-visible),
+    .eds-sidebar-group:is(:not([open]), [data-flyout]):has([aria-current='page'])
+      > .eds-sidebar-item:not(:focus-visible) {
       outline: var(--eds-border-width) solid CanvasText;
     }
   }

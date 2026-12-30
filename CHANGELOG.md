@@ -2,6 +2,28 @@
 
 Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `@efds-ui/core`, `@efds-ui/themes`, `@efds-ui/react`, `@efds-ui/icons`, `@efds-ui/behavior`, `@efds-ui/editor`, `@efds-ui/charts`, `@efds-ui/datagrid` e `@efds-ui/vue`.
 
+## Não publicado
+
+Sem quebra de API.
+
+### Novidades
+
+- **Sidebar entre 768 e 1023px**: o botão de recolher, antes escondido nessa faixa, abre o menu inteiro por cima do conteúdo, que não se mexe. Fecha com Esc, clique fora, no mesmo botão ou ao escolher um item. A escolha guardada para telas largas não muda. No HTML a `nav` precisa do atributo `popover`.
+- **Sidebar: rótulo cortado**. Com o menu expandido, o texto inteiro aparece num balão, com o ponteiro ou com o foco do teclado. No celular, o rótulo quebra linha.
+- **Sidebar: página atual no trilho**. O item atual ganha uma barra na cor de ação, e o grupo que contém a página passa a ter o mesmo destaque.
+- **Sidebar: barra de rolagem fina**, na cor do tema.
+- **React: `onCompactChange` na `Sidebar`**, para saber fora dela quando o menu ficou só com ícones.
+- **Paleta de comandos: itens fora dos Recentes**. `remember: false` no item (`data-remember="false"` no HTML) ou `shouldRemember(item)` no React: o item não é guardado, nem pelo id.
+- **Paleta de comandos sobre Modal ou Drawer**: `openOverDialogs` (`data-eds-command-over-dialogs`) deixa o atalho funcionar com um deles aberto. Desligado por padrão; confirmações e o carregamento da página continuam na frente.
+- **`shadcn.css`: `--success`, `--warning`, `--info`** e os respectivos `-foreground`, com 4,5:1 nos cinco temas e nos dois modos.
+- **Documentação**: raio e altura iguais aos do shadcn/ui no guia do Tailwind, e o que falta para Paleta de comandos, Table avançada e Lookup deixarem de ser experimentais, nas Políticas.
+
+### Correções
+
+- **Esc em cima de painel de outra biblioteca**: fechar a paleta, o Modal, o Drawer, os diálogos rápidos, a galeria ou o visualizador com Esc não fecha mais junto o painel que está por baixo. Para bibliotecas que ouvem o teclado na fase de captura (como o Radix), isso vale só para a paleta.
+- **Foco depois de navegar pelo menu**: quando o roteador troca a página inteira logo após o clique, o foco vai para o conteúdo novo. Antes se perdia no `body`.
+- **Botão de recolher da Sidebar**: `aria-expanded` passa a dizer se os rótulos estão à vista, também quando é a largura que compacta o menu.
+
 ## 1.8.1 (24/12/2026)
 
 Versão de correções, sem quebra de API.

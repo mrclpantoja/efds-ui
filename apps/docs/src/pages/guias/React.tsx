@@ -284,7 +284,7 @@ export default function GuiaReact() {
 
       <Section title="3. Esqueleto da aplicação">
         <p>
-          O <code>AppShell</code> monta cabeçalho, menu lateral (que vira menu móvel abaixo de 1024
+          O <code>AppShell</code> monta cabeçalho, menu lateral (que vira menu móvel abaixo de 768
           px) e a área principal com o link &ldquo;Pular para o conteúdo&rdquo;. Ligue-o ao seu
           roteador marcando o item atual com <code>current</code>.
         </p>

@@ -8,14 +8,18 @@
  * Fica em eds.utilities: vence o padrão do bloco base (eds.layout) em qualquer ordem de
  * import. Só reatribui --_gap no próprio elemento; grids/stacks aninhados voltam ao padrão.
  */
+/*
+ * O atributo hidden sempre esconde: componentes que declaram display (ex.: .eds-button é flex) e
+ * também o CSS do app (ex.: .painel { display: grid }). Fica de propósito fora das camadas, porque
+ * CSS sem camada vence qualquer camada; o atributo repetido dá especificidade (0,3,0), sem
+ * !important. until-found segue o navegador.
+ */
+[hidden][hidden]:not([hidden='until-found']) {
+  display: none;
+}
+
 /* prettier-ignore */
 @layer eds.utilities {
-  /* O atributo hidden sempre esconde, também em componentes que declaram display
-     (ex.: .eds-button é flex). Fica na camada mais alta; until-found segue o navegador. */
-  [hidden]:not([hidden='until-found']) {
-    display: none;
-  }
-
   /* Empurra o item para o fim da linha (ex.: Avançar sozinho quando Voltar está oculto). */
   .eds-push-end { margin-inline-start: auto; }
 

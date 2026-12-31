@@ -10,6 +10,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import { focusOrigin, popoverChain } from '@efds-ui/behavior/internal';
 import { cx } from '../../utils/cx';
 import { Button } from '../Button';
 import { Input } from '../Input';
@@ -197,7 +198,7 @@ function QuickDialog({ request, texts, onDone }: QuickDialogProps) {
     if (kind === 'prompt') {
       fieldRef.current?.focus();
       fieldRef.current?.select();
-    } else if (kind === 'confirm' && tone === 'danger') {
+    } else if (kind === 'confirm' && (tone === 'danger' || tone === 'warning')) {
       cancelRef.current?.focus();
     } else {
       okRef.current?.focus();
@@ -361,6 +362,7 @@ export function DialogProvider({ texts, children }: DialogProviderProps) {
   const currentRef = useRef<Request | null>(null);
   const queue = useRef<Request[]>([]);
   const opener = useRef<HTMLElement | null>(null);
+  const openerPopovers = useRef<string[]>([]);
   const nextId = useRef(0);
 
   const start = useCallback((request: Request) => {
@@ -370,6 +372,7 @@ export function DialogProvider({ texts, children }: DialogProviderProps) {
     }
     const active = document.activeElement;
     opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    openerPopovers.current = popoverChain(opener.current);
     currentRef.current = request;
     setCurrent(request);
   }, []);
@@ -445,7 +448,7 @@ export function DialogProvider({ texts, children }: DialogProviderProps) {
     if (!next) {
       const target = opener.current;
       opener.current = null;
-      if (target?.isConnected) target.focus();
+      focusOrigin(target, openerPopovers.current);
     }
   }, []);
 

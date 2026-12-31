@@ -3,9 +3,11 @@ import {
   forwardRef,
   useContext,
   useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ButtonHTMLAttributes,
   type FocusEvent,
@@ -13,6 +15,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
+import { readHash, writeHash } from '@efds-ui/behavior/internal';
 import { cx } from '../../utils/cx';
 import { useControllable } from '../../internal/useControllable';
 
@@ -54,15 +57,36 @@ export type TabsProps = TabsValueProps &
     onValueChange?: (value: string) => void;
     /** As abas dividem a largura da lista. */
     fill?: boolean;
+    /**
+     * A aba acompanha o `#` do endereço (`#valor`): abre a do `#` ao montar e quando ele muda;
+     * escolher uma aba troca o `#` sem criar entrada no histórico. Padrão: `false`.
+     */
+    hashSync?: boolean;
   };
 
 /** Abas com ativação automática. Controlado (`value`) ou não (`defaultValue`). */
 export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
-  { value, defaultValue, onValueChange, fill = false, className, children, ...rest },
+  {
+    value,
+    defaultValue,
+    onValueChange,
+    fill = false,
+    hashSync = false,
+    className,
+    children,
+    ...rest
+  },
   ref,
 ) {
   const baseId = useId();
-  const [active, select] = useControllable<string>(value, defaultValue ?? '', onValueChange);
+  const [active, setActive] = useControllable<string>(value, defaultValue ?? '', onValueChange);
+  const select = useCallback(
+    (next: string) => {
+      if (hashSync) writeHash(next);
+      setActive(next);
+    },
+    [hashSync, setActive],
+  );
   const [focused, setFocused] = useState<string | null>(null);
   const [registry, setRegistry] = useState<{ value: string; disabled: boolean }[]>([]);
   const register = useCallback((tabValue: string, disabled: boolean) => {
@@ -73,6 +97,23 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
     );
     return () => setRegistry((list) => list.filter((t) => t.value !== tabValue));
   }, []);
+  // `#` do endereço -> aba. As abas se registram antes (efeito de layout), então já são conhecidas.
+  const latestHash = useRef({ registry, active, setActive });
+  useLayoutEffect(() => {
+    latestHash.current = { registry, active, setActive };
+  });
+  const ready = registry.length > 0;
+  useEffect(() => {
+    if (!hashSync || !ready) return;
+    const follow = () => {
+      const hash = readHash();
+      const { registry: tabs, active: current, setActive: set } = latestHash.current;
+      if (hash !== current && tabs.some((t) => t.value === hash && !t.disabled)) set(hash);
+    };
+    follow();
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, [hashSync, ready]);
   // Valor sem aba correspondente: o teclado ainda precisa de um tab stop (1ª aba habilitada).
   // Aba desabilitada focada por setas não vira tab stop: ele fica na selecionada.
   const base = registry.some((t) => t.value === active)

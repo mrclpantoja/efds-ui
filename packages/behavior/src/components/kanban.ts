@@ -2,6 +2,7 @@ import { format, getMessages } from '../core/config';
 import { emit, flag } from '../core/dom';
 import { bindAll, type Behavior } from '../core/registry';
 import { createAnnouncer } from '../core/status';
+import { itemLabel } from './sortable';
 
 /**
  * Kanban (experimental): quadro de colunas montado sobre o Sortable. O arrasto, o teclado (Espaço
@@ -228,7 +229,7 @@ export const kanbanBehavior: Behavior = {
       }
       renderAll();
 
-      const accept = () => {
+      const announceOver = () => {
         // Entrou agora em excesso: avisa (cor e texto na tela não bastam a quem não a vê).
         if (from !== to && limit !== null) {
           const total = itemsOf(toList).length;
@@ -242,13 +243,20 @@ export const kanbanBehavior: Behavior = {
             );
           }
         }
+      };
+      /**
+       * A fala sai depois do `kanban-change`: o app pode reordenar a coluna no ouvinte, e a posição
+       * anunciada é a que ficou na tela. Para não citar posição, `configure` com textos sem `{pos}`.
+       */
+      const finish = () => {
         emit(root, 'kanban-change', detail);
+        onKept();
+        announceOver();
       };
 
       const promise = pending as Promise<boolean | void> | null;
       if (!promise) {
-        onKept();
-        accept();
+        finish();
         return;
       }
       // Salvando: o cartão fica ocupado e não pode ser movido de novo até a resposta.
@@ -280,14 +288,31 @@ export const kanbanBehavior: Behavior = {
           }
           release();
           if (hadFocus) (item.querySelector<HTMLElement>(HANDLE) ?? item).focus();
-          onKept();
-          accept();
+          finish();
         },
         (error: unknown) => {
           const message = error instanceof Error ? error.message : '';
           refuse(message || detail.reason || getMessages().kanbanRefused);
         },
       );
+    };
+
+    /** Onde o cartão está agora (o app pode tê-lo reordenado ou redesenhado). */
+    const placeOf = (item: HTMLElement) => {
+      const id = item.getAttribute('data-id');
+      const card =
+        item.isConnected || id === null
+          ? item
+          : (Array.from(root.querySelectorAll<HTMLElement>(ITEM)).find(
+              (i) => i.getAttribute('data-id') === id,
+            ) ?? item);
+      const siblings = card.parentElement ? itemsOf(card.parentElement) : [];
+      return {
+        card,
+        pos: siblings.indexOf(card) + 1,
+        total: siblings.length,
+        column: columnOf(card),
+      };
     };
 
     // Movimento por arrasto ou teclado: o Sortable já moveu o cartão e adia a fala para cá.
@@ -307,7 +332,16 @@ export const kanbanBehavior: Behavior = {
       if (!item) return;
       d.defer?.();
       settle(item, d.from, d.fromIndex, d.to, 'drag', () => {
-        if (d.announcement) announcer.say(d.announcement);
+        if (!d.announcement) return;
+        const { card, pos, total, column } = placeOf(item);
+        announcer.say(
+          format(getMessages().kanbanDropped, {
+            label: itemLabel(card),
+            pos,
+            total,
+            list: column ? columnTitle(column) : '',
+          }),
+        );
       });
     };
 
@@ -339,13 +373,13 @@ export const kanbanBehavior: Behavior = {
         toList,
         'menu',
         () => {
-          (item.querySelector<HTMLElement>(HANDLE) ?? item).focus();
-          const list = itemsOf(toList);
+          const { card, pos, total, column } = placeOf(item);
+          (card.querySelector<HTMLElement>(HANDLE) ?? card).focus();
           announcer.say(
             format(getMessages().kanbanMovedList, {
-              list: columnTitle(target),
-              pos: list.indexOf(item) + 1,
-              total: list.length,
+              list: columnTitle(column ?? target),
+              pos,
+              total,
             }),
           );
         },

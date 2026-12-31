@@ -27,7 +27,9 @@ describe('Carousel', () => {
     expect(region).toHaveClass('eds-carousel', 'eds-carousel-3', 'eds-carousel-peek');
     expect(region).toHaveAttribute('aria-roledescription', 'carrossel');
     expect(region.children[0]).toHaveClass('eds-carousel-controls');
-    const items = screen.getAllByRole('group', { name: /de 4$/ });
+    const items = screen
+      .getAllByRole('listitem')
+      .filter((el) => /de 4$/.test(el.getAttribute('aria-label') ?? ''));
     expect(items).toHaveLength(4);
     expect(items[0]).toHaveClass('eds-carousel-slide');
     expect(items[0]).toHaveAttribute('aria-roledescription', 'slide');

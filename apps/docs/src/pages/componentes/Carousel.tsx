@@ -72,8 +72,9 @@ export default function CarouselPage() {
           <code>.eds-carousel-slide</code> por item. Sem JavaScript a faixa já rola com o encaixe. O
           comportamento cria os controles <strong>antes</strong> da faixa na ordem do DOM (padrão
           APG) e os mostra <strong>abaixo</strong> dela, e marca cada item com{' '}
-          <code>role=&quot;group&quot;</code>, <code>aria-roledescription=&quot;slide&quot;</code> e
-          o nome “3 de 12”, preservando um <code>aria-label</code> dado por você.
+          <code>aria-roledescription=&quot;slide&quot;</code> e o nome “3 de 12”, preservando um{' '}
+          <code>aria-label</code> dado por você. Item que não é <code>li</code> ganha{' '}
+          <code>role=&quot;group&quot;</code>; o <code>li</code> segue item de lista.
         </p>
         <ClassTable
           caption="Atributos do carrossel"
@@ -217,8 +218,9 @@ export default function CarouselPage() {
         <ul className="docs-list">
           <li>
             <strong>Semântica (APG):</strong> <code>section</code> com{' '}
-            <code>aria-roledescription=&quot;carrossel&quot;</code> e nome; cada item é um grupo
-            “slide” com o nome “3 de 12”.
+            <code>aria-roledescription=&quot;carrossel&quot;</code> e nome; cada item é um “slide”
+            com o nome “3 de 12” (item de lista quando é <code>li</code>, onde{' '}
+            <code>role=&quot;group&quot;</code> não é permitido).
           </li>
           <li>
             <strong>Fora da vista não é acessível:</strong> itens fora da vista ficam{' '}

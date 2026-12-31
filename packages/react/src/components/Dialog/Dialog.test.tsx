@@ -118,7 +118,7 @@ describe('DialogProvider / useDialog', () => {
     await waitFor(() => expect(dialog()).toHaveAttribute('open'));
     expect(dialog()).toHaveAttribute('role', 'alertdialog');
     // O foco inicial vem de um efeito: espera por ele em vez de supor que já aconteceu.
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmar' })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus());
     await user.keyboard('{Escape}');
     await expect(p).resolves.toBe(false);
     // A Promise resolve antes de o diálogo sair do DOM: sem esperar, o segundo teste de fundo

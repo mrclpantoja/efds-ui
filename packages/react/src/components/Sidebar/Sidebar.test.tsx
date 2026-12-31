@@ -113,6 +113,27 @@ describe('Sidebar', () => {
     expect(screen.getByTestId('ic')).toBeInTheDocument();
   });
 
+  it('current aceita page e true como string (seção da página filha)', () => {
+    render(
+      <Sidebar collapsible={false}>
+        <SidebarItem href="#a" current="page">
+          Um
+        </SidebarItem>
+        <SidebarItem href="#b" current="true">
+          Dois
+        </SidebarItem>
+      </Sidebar>,
+    );
+    expect(screen.getByRole('link', { name: 'Um', hidden: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('link', { name: 'Dois', hidden: true })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+  });
+
   it('item sem href é botão', () => {
     render(
       <Sidebar collapsible={false}>
@@ -185,6 +206,26 @@ describe('AppShell + Sidebar (off-canvas)', () => {
       'true',
     );
     expect(screen.getByRole('link', { name: 'Dashboard', hidden: true })).toHaveFocus();
+  });
+
+  it('ao abrir numa página filha: o foco vai ao item da seção (aria-current="true")', () => {
+    render(
+      <AppShell
+        sidebar={
+          <Sidebar data-testid="nav">
+            <SidebarItem href="#a">Painel</SidebarItem>
+            <SidebarItem href="#b" current="true">
+              Pedidos
+            </SidebarItem>
+          </Sidebar>
+        }
+        header={<AppShellHeader />}
+      >
+        x
+      </AppShell>,
+    );
+    fireToggle(screen.getByTestId('nav'), 'open');
+    expect(screen.getByRole('link', { name: 'Pedidos', hidden: true })).toHaveFocus();
   });
 
   it('ao fechar: remove inert, aria-expanded=false e devolve o foco ao botão', () => {

@@ -5,6 +5,8 @@
  * qualquer versão, inclusive menor. Quem escreve HTML ou usa os componentes React não precisa
  * importar daqui.
  */
+// Aba no `#` do endereço (Tabs)
+export { readHash, writeHash } from './core/hash';
 // Conteúdo salvo (`.eds-prose`)
 export { bindProse } from './components/prose';
 export type { ProseOptions } from './components/prose';
@@ -26,6 +28,8 @@ export {
   watchSidebarCompact,
   watchSidebarLabels,
 } from './core/sidebar';
+// Foco devolvido ao gatilho quando o item que abriu o diálogo sumiu com o menu
+export { focusOrigin, popoverChain } from './core/focus-origin';
 // Esc dentro de um <dialog> e paleta sobre outro diálogo
 export { containLooseEscape, dialogBlocking, holdEscape } from './core/dialog-escape';
 export type { Behavior } from './core/registry';
@@ -44,7 +48,7 @@ export {
   validatorMessage,
 } from './core/form-errors';
 export type { FormControl } from './core/form-errors';
-export { isFormValid, isValidating, markValidating } from './core/form-state';
+export { isFormValid, isSubmitBlocked, isValidating, markValidating } from './core/form-state';
 // Erros de validação devolvidos pelo servidor (422/400): leitura e pareamento com os campos
 export { findControl, normalizeFieldName, parseServerErrors } from './core/server-errors';
 export type { ServerErrors, ServerFieldError } from './core/server-errors';
@@ -104,6 +108,7 @@ export {
   actualSizeZoom,
   blocksViewerKeys,
   canEmbedPdf,
+  isBrokenPdf,
   clampPan,
   clampZoom,
   isSideways,

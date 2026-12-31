@@ -152,7 +152,11 @@ function KanbanInner<T extends KanbanCardData>(
    * Aceita ou recusa o movimento. Devolve `true`/`false` ou, quando `onBeforeChange` devolve uma
    * promise, uma promise com a decisão do servidor (o cartão já está na nova posição, ocupado).
    */
-  const commit = (next: Record<string, T[]>, change: KanbanChange): boolean | Promise<boolean> => {
+  const commit = (
+    next: Record<string, T[]>,
+    change: KanbanChange,
+    sayOver: (message: string) => void = announce,
+  ): boolean | Promise<boolean> => {
     const to = columns.find((c) => c.id === change.to);
     const original = (list: T[] | undefined, fallback: T[]) =>
       list ? list.map((card) => originals.get(card.id) ?? card) : fallback;
@@ -165,7 +169,7 @@ function KanbanInner<T extends KanbanCardData>(
         total > to.limit &&
         total - 1 <= to.limit
       ) {
-        announce(t.overAnnounce(to.title, total, to.limit));
+        sayOver(t.overAnnounce(to.title, total, to.limit));
       }
     };
     let answer: ReturnType<NonNullable<typeof onBeforeChange>> = undefined;
@@ -255,14 +259,26 @@ function KanbanInner<T extends KanbanCardData>(
       fromIndex: from.cards.indexOf(card),
       toIndex: to.cards.length,
     };
-    const spoken = t.movedToList(to.title, to.cards.length + 1, to.cards.length + 1);
-    const outcome = commit(next, change);
+    // O aviso de excesso sai junto da fala do movimento (a mesma região: um apagaria o outro).
+    let over = '';
+    const outcome = commit(next, change, (message) => {
+      over = message;
+    });
     if (outcome === false) return;
     refocus.current = cardId;
-    if (outcome === true) announce(spoken);
+    // Depois de o React aplicar o `onChange`: o app pode ter reordenado a coluna.
+    const speak = () =>
+      setTimeout(() => {
+        const column = latestColumns.current.find((c) => c.cards.some((x) => x.id === cardId));
+        const found = column?.cards.findIndex((x) => x.id === cardId) ?? -1;
+        const size = column && found >= 0 ? column.cards.length : to.cards.length + 1;
+        const moved = t.movedToList(column?.title ?? to.title, found >= 0 ? found + 1 : size, size);
+        announce(over ? `${over} ${moved}` : moved);
+      }, 0);
+    if (outcome === true) speak();
     else {
       void outcome.then((ok) => {
-        if (ok) announce(spoken);
+        if (ok) speak();
       });
     }
   };

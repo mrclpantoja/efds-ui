@@ -24,7 +24,9 @@ const numberAttr = (el: Element, name: string): number | undefined => {
  *
  * Teclado (padrão `spinbutton`): ↑/↓ um passo, PageUp/PageDown dez, Home/End mínimo e máximo (só se
  * definidos). Segurar o botão repete. Valor fora da faixa é ajustado ao sair do campo e anunciado.
- * Evento `eds:number-change` (`{ value: number | null, text }`).
+ * Evento `eds:number-change` (`{ value: number | null, text }`). Quando é o componente que troca o
+ * texto (setas, botões, ajuste à faixa), o campo também dispara `input` e `change` nativos, como um
+ * campo digitado (formulários e o aviso de alterações não salvas percebem).
  */
 export const numberBehavior: Behavior = {
   name: 'number',
@@ -158,13 +160,25 @@ export const numberBehavior: Behavior = {
     };
     const changed = () => emit(root, 'number-change', { value, text: input.value });
 
+    /** `input` disparado por nós: o próprio ouvinte o ignora. */
+    let own = false;
+    const notifyNative = () => {
+      own = true;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      own = false;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
     /** Põe `next` (já dentro da faixa) no campo. */
     const setValue = (next: number | null, notify: boolean) => {
       const before = value;
+      const beforeText = input.value;
       value = next;
       write(show(next));
       reflect();
-      if (notify && before !== next) changed();
+      if (!notify) return;
+      if (input.value !== beforeText) notifyNative();
+      if (before !== next) changed();
     };
 
     // Valor inicial (do servidor): normalizado pela máscara, sem avisar.
@@ -193,7 +207,7 @@ export const numberBehavior: Behavior = {
     input.addEventListener(
       'input',
       (event) => {
-        if ((event as InputEvent).isComposing) return;
+        if (own || (event as InputEvent).isComposing) return;
         if (external) {
           // A máscara do autor reescreve o texto e avisa por `eds:mask-change`.
           return;

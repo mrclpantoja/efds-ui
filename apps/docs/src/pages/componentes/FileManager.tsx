@@ -133,7 +133,9 @@ export default function FileManagerPage() {
         <Alert tone="info" title="Compilação completa">
           <p>
             O gerenciador faz parte de <code>eds-behavior.js</code> (completa); a compilação core
-            não o inclui. Sem JavaScript, o servidor pode entregar a lista como links comuns.
+            não o inclui. Para demonstração sem servidor, o mesmo arquivo exporta{' '}
+            <code>EDS.createMemoryAdapter</code>. Sem JavaScript, o servidor pode entregar a lista
+            como links comuns.
           </p>
         </Alert>
         <CodeBlock code={codigoJs} label="Código JavaScript: eventos, cabeçalhos e controle" />

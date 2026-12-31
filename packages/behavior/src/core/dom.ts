@@ -94,7 +94,10 @@ export function closeIcon(): SVGSVGElement {
 export function watchScrollRegion(el: HTMLElement, labelledby: () => string): () => void {
   if (typeof ResizeObserver === 'undefined') return () => undefined;
   const sync = () => {
-    const scrolls = el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight;
+    // Região oculta só para leitor de tela (tabela dos gráficos) não é parada de Tab.
+    const scrolls =
+      !el.closest('.eds-visually-hidden') &&
+      (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight);
     if (scrolls) {
       el.tabIndex = 0;
       el.setAttribute('role', 'region');

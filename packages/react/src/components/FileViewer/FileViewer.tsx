@@ -13,6 +13,7 @@ import {
   actualSizeZoom,
   blocksViewerKeys,
   canEmbedPdf,
+  isBrokenPdf,
   clampPan,
   clampZoom,
   formatFileSize,
@@ -276,6 +277,11 @@ function ViewerDialog({
     };
     stopWaiting.current = stop;
     const abort = new AbortController();
+    if (kind === 'pdf') {
+      void isBrokenPdf(item.src, abort.signal).then((broken) => {
+        if (broken && !abort.signal.aborted) fail('network');
+      });
+    }
     if (kind === 'text') {
       readTextLimited(item.src, options.maxTextBytes, abort.signal)
         .then((text) => {
@@ -671,7 +677,7 @@ function ViewerDialog({
         onClose();
       }}
     >
-      <header className="eds-viewer-header">
+      <div className="eds-viewer-header">
         <h2 id={titleId} className="eds-viewer-title">
           {item.name}
         </h2>
@@ -773,7 +779,7 @@ function ViewerDialog({
         >
           <CloseGlyph />
         </button>
-      </header>
+      </div>
       <div
         ref={stageRef}
         className="eds-viewer-stage"
@@ -790,7 +796,7 @@ function ViewerDialog({
         {body}
       </div>
       {total > 1 || actionsNode ? (
-        <footer className="eds-viewer-footer">
+        <div className="eds-viewer-footer">
           {total > 1 ? (
             <button
               type="button"
@@ -814,7 +820,7 @@ function ViewerDialog({
               <ChevronRightGlyph />
             </button>
           ) : null}
-        </footer>
+        </div>
       ) : null}
       <span className="eds-visually-hidden" role="status" aria-live="polite">
         {status}

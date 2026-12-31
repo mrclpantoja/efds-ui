@@ -25,12 +25,16 @@
    - .eds-table-pin-start / -end / -edge (em th e td): colunas fixas ao rolar na horizontal, com o
      fundo da linha (hover e selecionada incluídos) e uma borda de separação na última do grupo.
    - .eds-table-stack (no .eds-table-wrap): em contêiner abaixo de 40rem cada linha vira um bloco
-     (cartão leve) e cada <td data-label="Rótulo"> mostra o rótulo antes do valor; o <thead> fica só
-     para leitor de tela. Ver a nota de acessibilidade junto da regra.
+     (cartão leve) e cada <td data-label="Rótulo"> mostra o rótulo antes do valor. Outro ponto de
+     empilhar: --eds-table-stack-at no wrap (ex.: 48rem). O <thead> sem controles fica só para leitor
+     de tela; com ordenação, filtro ou "selecionar todos" vira uma barra visível só com eles (controle
+     escondido não pode receber foco). Ver a nota de acessibilidade junto da regra.
+   - .eds-table-wrap-text (na table, numa linha ou numa célula): o texto quebra em vez de alargar.
    - .eds-table-hide-narrow (em th e td): a coluna some quando o .eds-table-wrap tem menos de 40rem
      de largura (mede o contêiner, não a viewport). Use em colunas secundárias para a tabela caber
      sem rolar; a informação que só existe nessas colunas precisa estar disponível por outro caminho
-     (display:none tira a coluna também do leitor de tela). Não combine com .eds-table-stack.
+     (display:none tira a coluna também do leitor de tela). Com .eds-table-stack, a coluna some
+     também dos blocos empilhados.
    - Células mescladas (data-eds-table-merge, ou mergeTableData no React): o JS marca a célula que
      aparece com data-merge="lead" (e rowspan/colspan) e as cobertas com data-merge="covered".
    Tabela avançada (th composto, ordenação múltipla, filtro por coluna, fixas no início e no fim,
@@ -154,8 +158,10 @@
     font-weight: var(--eds-font-weight-semibold);
   }
 
-  /* Opt-out do nowrap (descrições, textos longos): classe na célula. */
-  .eds-table .eds-table-wrap-text {
+  /* Opt-out do nowrap (descrições, textos longos): classe na célula, na linha ou na tabela. A coluna
+     de ações continua sem quebrar. */
+  .eds-table .eds-table-wrap-text,
+  .eds-table-wrap-text :where(th, td) {
     white-space: normal;
   }
 
@@ -525,13 +531,16 @@
      Acessibilidade: trocar o display de table/tr/td faz alguns leitores de tela perderem a
      semântica de tabela (Safari/VoiceOver historicamente; Chrome e Firefox a mantêm nas versões
      atuais). Para garantir, acrescente os papéis no HTML (role="table" na table, "rowgroup" em
-     thead/tbody, "row" em tr, "columnheader" em th, "cell" em td). O <thead> continua no DOM,
-     escondido só visualmente, e o rótulo vem de ::before (lido pelos leitores). */
+     thead/tbody, "row" em tr, "columnheader" em th, "cell" em td). O <thead> continua no DOM e o
+     rótulo vem de ::before (lido pelos leitores). */
   .eds-table-stack {
     container: eds-table-stack / inline-size;
+    /* Container query não lê custom property; o em da consulta lê o font-size do próprio wrap. Com
+       o padrão (40rem / 40) 40em são os mesmos 40rem de antes. A tabela define o próprio tamanho. */
+    font-size: calc(var(--eds-table-stack-at, 40rem) / 40);
   }
 
-  @container eds-table-stack (inline-size < 40rem) {
+  @container eds-table-stack (inline-size < 40em) {
     .eds-table-stack > .eds-table {
       --_table-min-inline-size: 0;
 
@@ -541,7 +550,9 @@
         display: block;
       }
 
-      & thead {
+      /* Sem controles, o cabeçalho (e, com eles, cada th só de texto) fica só para leitor de tela. */
+      & thead:not(:has(button, a[href], input)),
+      & thead th:not(:has(button, a[href], input)) {
         position: absolute;
         inline-size: 1px;
         block-size: 1px;
@@ -549,6 +560,30 @@
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;
+      }
+
+      /* Com ordenação, filtro ou seleção: barra visível, para o foco nunca cair num controle
+         escondido e a ordenação continuar ao alcance. */
+      & thead:has(button, a[href], input) {
+        display: block;
+
+        & tr {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: var(--eds-space-1) var(--eds-space-4);
+          padding-inline: var(--eds-inset-md);
+          border-block-end: var(--eds-border-width) solid var(--eds-color-border-default);
+          background: var(--eds-color-bg-subtle);
+        }
+
+        & th:has(button, a[href], input) {
+          position: static;
+          block-size: auto;
+          padding: 0;
+          border: 0;
+          background: transparent;
+        }
       }
 
       & tbody tr {
@@ -634,6 +669,11 @@
       & tbody :is(.eds-table-pin-start, .eds-table-pin-end) {
         border-inline: 0;
         background: transparent;
+      }
+
+      /* Coluna secundária continua escondida no bloco (vem depois do display: grid do td). */
+      & tr > .eds-table-hide-narrow:is(td, th) {
+        display: none;
       }
     }
   }

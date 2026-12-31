@@ -152,8 +152,9 @@ export default function DialogsPage() {
           description={
             <>
               Devolve <code>true</code> ao confirmar e <code>false</code> em Cancelar, Esc ou clique
-              no fundo. No tipo <code>danger</code> o foco começa em Cancelar e o clique no fundo
-              não fecha: perder o diálogo por acidente não pode significar apagar algo.
+              no fundo. Nos tipos <code>danger</code> e <code>warning</code> o foco começa em
+              Cancelar; no <code>danger</code> o clique no fundo não fecha: perder o diálogo por
+              acidente não pode significar apagar algo.
             </>
           }
           html={confirmarHtml}
@@ -461,8 +462,9 @@ export default function DialogsPage() {
             </li>
             <li>
               <strong>Foco inicial:</strong> alert no OK; confirm em Cancelar quando{' '}
-              <code>danger</code> e no OK nos demais; prompt no campo, com o texto selecionado. Ao
-              fechar, o foco volta ao elemento de antes. O fundo fica inerte.
+              <code>danger</code> ou <code>warning</code> e no OK nos demais; prompt no campo, com o
+              texto selecionado. Ao fechar, o foco volta ao elemento de antes (se era item de um
+              menu que se fechou, ao botão do menu). O fundo fica inerte.
             </li>
             <li>
               <strong>Teclado:</strong> Tab circula dentro do diálogo; Enter confirma (no prompt,

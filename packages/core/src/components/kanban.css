@@ -27,6 +27,7 @@
  * - Largo: as colunas dividem a linha; estreito (contêiner < 40rem): rolagem horizontal com
  *   encaixe, uma coluna quase inteira por vez (a rolagem é a alternativa a empilhar, que esconderia
  *   o alvo de soltar).
+ * - Largura mínima da coluna: --eds-kanban-column-min (padrão 16rem), no .eds-kanban ou acima.
  * - Limite (WIP): coluna[data-over] ganha contorno tracejado, o contador vira rótulo com borda e o
  *   .eds-kanban-warning mostra o texto. A cor nunca está sozinha (texto + forma da borda).
  * - Cartão = .eds-sortable-item (mesmo estado de pego, arrastado e desabilitado do Sortable).
@@ -36,7 +37,7 @@
     font-size: var(--eds-font-size-body);
     line-height: var(--eds-line-height-body);
     --_kanban-gap: var(--eds-inset-md);
-    --_kanban-column-min: 16rem;
+    --_kanban-column-min: var(--eds-kanban-column-min, 16rem);
 
     container: eds-kanban / inline-size;
     /* Contém os elementos absolutos dos cartões (texto oculto): sem isso eles escapam da rolagem
@@ -171,8 +172,13 @@
     gap: var(--eds-space-1) var(--eds-space-2);
   }
 
-  /* Rótulo do menu "Mover para…" (toque): empurra o gatilho para o fim da linha de metadados. */
+  /* Rótulo do menu "Mover para…" (toque): empurra o gatilho para o fim da linha de metadados. Com
+     mais de um botão em coluna estreita, eles passam inteiros para a linha de baixo, com respiro. */
   .eds-kanban-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--eds-space-1);
     margin-inline-start: auto;
   }
 

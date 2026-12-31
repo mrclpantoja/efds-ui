@@ -21,9 +21,12 @@
     --_seg-radius: var(--eds-radius-md);
 
     display: inline-flex;
-    flex-wrap: nowrap;
+    /* Sem espaço (ex.: quatro opções a 320 px), os segmentos passam para a linha de baixo. */
+    flex-wrap: wrap;
     align-items: stretch;
     box-sizing: border-box;
+    /* O fieldset tem min-inline-size: min-content por padrão, que impediria a quebra. */
+    min-inline-size: 0;
     max-inline-size: 100%;
     margin: 0;
     padding: 0;
@@ -168,11 +171,20 @@
         --_seg-bg: Highlight;
         --_seg-fg: HighlightText;
         --_seg-border: Highlight;
+
+        /* Sem isto o navegador pinta um fundo atrás do texto e o HighlightText some. */
+        forced-color-adjust: none;
+        outline-color: CanvasText;
       }
 
       &:has(> input:disabled) {
         --_seg-fg: GrayText;
         --_seg-border: GrayText;
+      }
+
+      &:has(> input:disabled:checked) {
+        --_seg-bg: GrayText;
+        --_seg-fg: Canvas;
       }
     }
   }

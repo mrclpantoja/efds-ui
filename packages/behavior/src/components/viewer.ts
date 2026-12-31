@@ -9,6 +9,7 @@ import {
   actualSizeZoom,
   blocksViewerKeys,
   canEmbedPdf,
+  isBrokenPdf,
   clampPan,
   clampZoom,
   isSideways,
@@ -198,7 +199,9 @@ function openViewer(
   const theme = (trigger ?? document.body).closest('[data-theme]')?.getAttribute('data-theme');
   if (theme && !dialog.hasAttribute('data-theme')) dialog.setAttribute('data-theme', theme);
 
-  const header = ensure(dialog, '.eds-viewer-header', () => el('header', 'eds-viewer-header')).el;
+  // `div`, não `header`/`footer`: dentro do `<dialog>` eles viram os marcos `banner` e
+  // `contentinfo` da página. O que o servidor escreveu com essas tags perde o papel.
+  const header = ensure(dialog, '.eds-viewer-header', () => el('div', 'eds-viewer-header')).el;
   const title = ensure(header, '.eds-viewer-title', () => el('h2', 'eds-viewer-title')).el;
   const position = ensure(header, '.eds-viewer-position', () => el('p', 'eds-viewer-position')).el;
   const tools = ensure(header, '.eds-viewer-tools', () => {
@@ -213,7 +216,10 @@ function openViewer(
     return b;
   }).el;
   const stage = ensure(dialog, '.eds-viewer-stage', () => el('div', 'eds-viewer-stage')).el;
-  const footer = ensure(dialog, '.eds-viewer-footer', () => el('footer', 'eds-viewer-footer')).el;
+  const footer = ensure(dialog, '.eds-viewer-footer', () => el('div', 'eds-viewer-footer')).el;
+  for (const part of [header, footer]) {
+    if (/^(HEADER|FOOTER)$/.test(part.tagName)) part.setAttribute('role', 'presentation');
+  }
   const prev = ensure(footer, '.eds-viewer-prev', () => {
     const b = el('button', 'eds-button eds-button-secondary eds-viewer-prev');
     b.type = 'button';
@@ -581,6 +587,11 @@ function openViewer(
       frame.addEventListener('load', done);
       frame.src = item.src;
       stage.append(frame);
+      loadAbort = new AbortController();
+      const abort = loadAbort;
+      void isBrokenPdf(item.src, abort.signal).then((broken) => {
+        if (broken && !abort.signal.aborted) fail('network');
+      });
     } else if (kind === 'image') {
       const img = el('img', 'eds-viewer-image');
       img.alt = item.name;

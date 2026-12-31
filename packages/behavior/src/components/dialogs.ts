@@ -1,4 +1,5 @@
 import { describeBy, focusEl, uid } from '../core/dom';
+import { focusOrigin, popoverChain } from '../core/focus-origin';
 import { getMessages } from '../core/config';
 import { refCounted } from '../core/registry';
 
@@ -113,6 +114,8 @@ function present(request: Request, done: () => void): void {
   const { kind, text, title, tone, options } = request;
   const m = getMessages();
   const origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  // Lidos já: o item pode sair do DOM (com o menu) enquanto o diálogo está aberto.
+  const popovers = popoverChain(origin);
   const id = uid('ad');
   const titleId = `${id}-t`;
   const textId = `${id}-d`;
@@ -231,7 +234,7 @@ function present(request: Request, done: () => void): void {
     settled = true;
     if (dialog.open) dialog.close();
     dialog.remove();
-    if (origin?.isConnected) focusEl(origin);
+    focusOrigin(origin, popovers);
     request.resolve(value);
     done();
   };
@@ -317,8 +320,10 @@ function present(request: Request, done: () => void): void {
 
   // ---- Abrir e focar -------------------------------------------------------------------------
 
-  const initial: HTMLElement =
-    input ?? (kind === 'confirm' && tone === 'danger' && cancelBtn ? cancelBtn : okBtn);
+  // Confirmação de risco (`danger`, `warning`: os `alertdialog`) começa em Cancelar; as demais,
+  // no botão principal.
+  const cautious = kind === 'confirm' && (tone === 'danger' || tone === 'warning');
+  const initial: HTMLElement = input ?? (cautious && cancelBtn ? cancelBtn : okBtn);
   initial.setAttribute('autofocus', '');
   document.body.append(dialog);
   try {

@@ -32,6 +32,9 @@
    - Ordem: do mais recente para o mais antigo (ou o inverso) é decisão do autor; o CSS não inverte. */
 @layer eds.components {
   .eds-timeline {
+    /* Um pouco mais forte que text-muted: sobre um fundo status-*-subtle no escuro ele ficava
+       abaixo de 4,5:1. */
+    --_tl-muted: color-mix(in srgb, var(--eds-color-text-muted), var(--eds-color-text-primary) 15%);
     --_tl-marker: var(--eds-icon-size-xl);
     --_tl-gap: var(--eds-space-3);
     --_tl-space: var(--eds-space-5);
@@ -159,7 +162,7 @@
   }
 
   .eds-timeline-time {
-    color: var(--eds-color-text-muted);
+    color: var(--_tl-muted);
     font-size: var(--eds-font-size-small);
     line-height: var(--eds-line-height-small);
     font-variant-numeric: tabular-nums;
@@ -180,7 +183,7 @@
   }
 
   .eds-timeline-actor {
-    color: var(--eds-color-text-muted);
+    color: var(--_tl-muted);
   }
 
   /* Compacta: título e data na mesma linha, texto de apoio atenuado. */

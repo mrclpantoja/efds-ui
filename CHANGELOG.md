@@ -2,6 +2,42 @@
 
 Todas as mudanças relevantes do efDS.ui. Mantido à mão. Versão única para `@efds-ui/core`, `@efds-ui/themes`, `@efds-ui/react`, `@efds-ui/icons`, `@efds-ui/behavior`, `@efds-ui/editor`, `@efds-ui/charts`, `@efds-ui/datagrid` e `@efds-ui/vue`.
 
+## Não publicado
+
+Correções achadas ao montar cinco sistemas completos com a 1.9.0, sem quebra de API. Algumas mudam o que aparece na tela; estão marcadas.
+
+### Correções
+
+- **`hidden` vence o CSS da página**: o atributo esconde o elemento mesmo quando o CSS do sistema define `display` para a classe dele. **Muda**: quem mostrava de propósito um elemento `hidden` por CSS precisa tirar o atributo.
+- **Tabela empilhada**: ordenação, filtro e "selecionar todos" do cabeçalho aparecem numa barra, em vez de receber foco sem serem vistos (**muda o visual** de tabelas empilhadas com esses controles). Colunas com `.eds-table-hide-narrow` somem também nos blocos, e as duas classes passam a poder ser combinadas.
+- **Edição na célula em modo planilha**: sair sem alterar não abre a célula seguinte duas vezes, e Esc devolve o foco à célula.
+- **NumberInput**: o passo por setas e botões dispara `input` e `change`; o aviso de alterações não salvas passa a percebê-lo.
+- **Diálogos rápidos**: a confirmação de tom `warning` começa com o foco em Cancelar, como a de `danger` (**muda**: antes começava em Confirmar). Aberta por um item de menu que se fecha, devolve o foco ao botão do menu.
+- **Formulários com editor**: os controles internos do editor não contam como alteração não salva, e a confirmação (`data-eds-confirm`, `ConfirmButton`) só aparece depois de o campo obrigatório do editor estar preenchido.
+- **Sortable e Kanban**: o item arrastado some do lugar de origem mesmo que o sistema defina o `display` dele.
+- **Kanban**: a posição anunciada é a que ficou depois de o sistema reordenar; os botões do cartão passam para a linha de baixo, com respiro, em coluna estreita.
+- **Carrossel**: os itens da lista não recebem mais `role="group"`; o nome "N de M" continua.
+- **Visualizador de arquivos**: cabeçalho e rodapé não criam marcos na página; PDF que não carrega ou vem com o tipo errado mostra a mensagem com "Abrir" e "Baixar", em vez de ficar carregando. Para arquivo da mesma origem, o visualizador faz uma requisição a mais, só para ler o tipo.
+- **Calendário**: com o mês atual todo bloqueado e sem data escolhida, abre no primeiro mês com dia disponível.
+- **Exportação de tabela**: o título da coluna não leva o texto do filtro nem de botões do cabeçalho.
+- **Tabelas só para leitor de tela** (como as dos gráficos) deixam de entrar na ordem do Tab.
+- **Stat**: o minigráfico acompanha a largura do cartão (**muda**: fica mais alto em cartões largos).
+- **Linha do tempo**: data e autor legíveis sobre fundos de status no modo escuro.
+- **Controle segmentado**: quebra em linhas quando não cabe, e a opção selecionada fica legível no alto contraste do sistema.
+- **Banner**: ícone, texto e botão de fechar ficam na mesma linha em telas estreitas.
+- **Ações do cabeçalho de página** quebram linha em telas estreitas; `.eds-table-wrap-text` vale também na tabela e na linha.
+- **Templates**: o bloqueio de licença não é vencido pelo CSS da página.
+
+### Novidades
+
+- **Sidebar: página filha**. `aria-current="true"` no item da seção recebe o mesmo destaque da página atual, e o menu móvel leva o foco a ele. No React, `SidebarItem` aceita `current="true"`.
+- **Abas no endereço**: `data-eds-tabs-hash` (React `hashSync`) faz a aba acompanhar o `#` do endereço. Desligado por padrão.
+- **Agenda**: relê os eventos quando eles mudam, ganha `EDS.agenda(el).setEvents()` e `refresh()`, e nome acessível por evento.
+- **Tabela empilhada**: `--eds-table-stack-at` muda a largura em que a tabela empilha.
+- **Kanban**: `--eds-kanban-column-min` muda a largura mínima da coluna.
+- **Impressão com a cor da marca**: `.eds-print-color` mantém a cor de ação no papel, para documentos como propostas; `--eds-print-action` define a cor quando a marca não vem do tema.
+- **`createMemoryAdapter` no arquivo único** (`EDS.createMemoryAdapter`), como já existia no ESM.
+
 ## 1.9.0 (30/12/2026)
 
 Versão menor, sem quebra de API.

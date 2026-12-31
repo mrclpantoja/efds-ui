@@ -40,7 +40,7 @@ import { cepBehavior, initCep } from './components/cep';
 import { formatBehavior, initFormat } from './components/format';
 import { themeColorBehavior } from './components/theme-color';
 // Paleta de comandos e agenda (só na compilação completa)
-import { agendaBehavior, initAgenda } from './components/agenda';
+import { agendaBehavior, agendaHandle, initAgenda } from './components/agenda';
 import { commandBehavior, initCommand } from './components/command';
 // Imagem: galeria e corte (só na compilação completa)
 import { galleryBehavior, initGallery } from './components/gallery';
@@ -161,7 +161,9 @@ export { createTheme, applyTheme, contrastRatio, normalizeHex } from './theme/cr
 export type { ContrastCheck, ThemeOptions, ThemeResult, ThemeStep } from './theme/create-theme';
 // Paleta de comandos e agenda
 export { initAgenda, initCommand };
-export type { AgendaEvent, AgendaTone } from './components/agenda';
+export type { AgendaEvent, AgendaHandle, AgendaTone } from './components/agenda';
+// Agenda: `EDS.agenda(el)` (`setEvents`, `refresh`)
+export { agendaHandle as agenda };
 export type { CommandItem } from './components/command';
 // Imagem: galeria (Lightbox) e corte de foto; as funções puras estão em `@efds-ui/behavior/image`
 export { initGallery, initCropper };

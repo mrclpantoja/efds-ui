@@ -30,6 +30,26 @@ export interface AgendaEvent {
   time?: string;
   href?: string;
   tone?: AgendaTone;
+  /**
+   * Nome acessível próprio do evento (`aria-label`), no lugar do texto visível. Comece pelo título
+   * (WCAG 2.5.3): "Reunião de obra, 14h, sala 2".
+   */
+  label?: string;
+}
+
+/** API da Agenda: `EDS.agenda(el)`. */
+export interface AgendaHandle {
+  /** Troca os eventos e redesenha o mês mostrado. */
+  setEvents(events: readonly AgendaEvent[]): void;
+  /** Relê o `<script data-eds-agenda-events>` ou busca de novo em `data-eds-source`. */
+  refresh(): void;
+}
+
+const handles = new WeakMap<Element, AgendaHandle>();
+
+export function agendaHandle(el: Element | null | undefined): AgendaHandle | null {
+  const root = el?.closest('[data-eds-agenda]');
+  return (root && handles.get(root)) || null;
 }
 
 const TONES: readonly string[] = ['accent', 'neutral', 'info', 'success', 'warning', 'danger'];
@@ -53,8 +73,14 @@ function cleanEvent(raw: unknown): AgendaEvent | null {
     time: str(r.time),
     href: str(r.href),
     tone: typeof r.tone === 'string' && TONES.includes(r.tone) ? (r.tone as AgendaTone) : undefined,
+    label: str(r.label),
   };
 }
+
+const cleanEvents = (data: unknown): AgendaEvent[] =>
+  (Array.isArray(data) ? data : []).map(cleanEvent).filter((e): e is AgendaEvent => e !== null);
+
+const SCRIPT = 'script[type="application/json"][data-eds-agenda-events]';
 
 /** Datas (ISO) de cada dia coberto pelo evento, limitadas ao período visível. */
 function spanOf(event: AgendaEvent, from: Ymd, to: Ymd): string[] {
@@ -116,20 +142,19 @@ export const agendaBehavior: Behavior = {
     if (!root.classList.contains('eds-agenda')) root.classList.add('eds-agenda');
 
     const source = root.getAttribute('data-eds-source');
-    const script = root.querySelector<HTMLScriptElement>(
-      'script[type="application/json"][data-eds-agenda-events]',
-    );
+    const script = () => root.querySelector<HTMLScriptElement>(SCRIPT);
     let events: AgendaEvent[] = [];
-    if (script) {
+    const readScript = () => {
+      const node = script();
+      if (!node) return false;
       try {
-        const data: unknown = JSON.parse(script.textContent ?? '[]');
-        events = (Array.isArray(data) ? data : [])
-          .map(cleanEvent)
-          .filter((e): e is AgendaEvent => e !== null);
+        events = cleanEvents(JSON.parse(node.textContent ?? '[]'));
       } catch {
         events = [];
       }
-    }
+      return true;
+    };
+    const hasScript = readScript();
 
     const weekStart = () => {
       const n = Math.floor(Number(root.getAttribute('data-eds-week-start') ?? 0));
@@ -149,7 +174,7 @@ export const agendaBehavior: Behavior = {
     // ---- Estrutura: o que o autor escreveu é usado; o que falta é criado ----------------------
     const authoredGrid = root.querySelector<HTMLTableElement>('.eds-agenda-grid');
     // Grade do servidor sem dados no cliente: o JS não a reescreve.
-    const staticGrid = authoredGrid !== null && !script && !source;
+    let staticGrid = authoredGrid !== null && !hasScript && !source;
 
     let header = root.querySelector<HTMLElement>('.eds-agenda-header');
     if (!header) {
@@ -258,6 +283,7 @@ export const agendaBehavior: Behavior = {
       if (event.date !== day) control.setAttribute('data-continues', '');
       if (event.id !== undefined) control.setAttribute('data-id', event.id);
       control.setAttribute('data-date', event.date);
+      if (event.label) control.setAttribute('aria-label', event.label);
       if (event.time) {
         const time = make('span', 'eds-agenda-event-time');
         time.textContent = event.time;
@@ -413,9 +439,7 @@ export const agendaBehavior: Behavior = {
         if (!response.ok) throw new Error(String(response.status));
         const data: unknown = await response.json();
         if (current.signal.aborted) return;
-        events = (Array.isArray(data) ? data : [])
-          .map(cleanEvent)
-          .filter((e): e is AgendaEvent => e !== null);
+        events = cleanEvents(data);
         render();
       } catch {
         if (current.signal.aborted) return;
@@ -464,6 +488,34 @@ export const agendaBehavior: Behavior = {
       { signal },
     );
 
+    /** Eventos novos: a grade passa a ser desenhada aqui, mesmo que tenha vindo do servidor. */
+    const redraw = () => {
+      staticGrid = false;
+      render();
+    };
+    handles.set(root, {
+      setEvents(list) {
+        events = cleanEvents(list);
+        redraw();
+      },
+      refresh() {
+        if (source) void load();
+        else if (readScript()) redraw();
+      },
+    });
+    // O `<script>` de eventos trocado ou reescrito (servidor, outro script) é relido.
+    const isScript = (node: Node) => node instanceof Element && node.matches(SCRIPT);
+    const observer = new MutationObserver((records) => {
+      const touched = records.some(
+        (r) =>
+          [...r.addedNodes].some(isScript) ||
+          isScript(r.target) ||
+          (r.target.parentNode !== null && isScript(r.target.parentNode)),
+      );
+      if (touched && readScript()) redraw();
+    });
+    observer.observe(root, { childList: true, subtree: true, characterData: true });
+
     if (staticGrid) computeRange();
     else render();
     // Grade escrita pelo servidor: o "+N mais" precisa de data-eds-popover para o balão ser posicionado.
@@ -478,6 +530,8 @@ export const agendaBehavior: Behavior = {
     return () => {
       ac.abort();
       controller?.abort();
+      observer.disconnect();
+      handles.delete(root);
       stopPopover();
       for (const node of created) node.remove();
     };

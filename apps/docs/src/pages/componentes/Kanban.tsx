@@ -91,8 +91,10 @@ export default function KanbanPage() {
               contorno tracejado, o contador mostra &quot;3 de 2&quot;, o aviso &quot;Limite
               excedido&quot; aparece em texto e a mudança é anunciada. Teclado: Espaço pega e solta,
               ←/→ (ou PageUp/PageDown) trocam de coluna, ↑/↓ mudam a posição, Esc cancela; a fala
-              cita a coluna (&quot;Movido para Em andamento, posição 2 de 3.&quot;). No toque, use{' '}
-              <strong>Mover para…</strong>.
+              cita a coluna (&quot;Movido para Em andamento, posição 2 de 3.&quot;). A posição
+              falada é a que ficou depois de o seu código reagir à mudança; se a ordem não importa,
+              troque os textos <code>dropped</code> e <code>movedToList</code> por frases sem
+              posição. No toque, use <strong>Mover para…</strong>.
             </>
           }
           html={basicoHtml}
@@ -227,6 +229,11 @@ export default function KanbanPage() {
               name: '[data-eds-kanban]',
               effect:
                 'Na raiz .eds-kanban: liga contador, limite, o pedido cancelável e o menu Mover para….',
+            },
+            {
+              name: '--eds-kanban-column-min',
+              effect:
+                'Largura mínima da coluna (padrão 16rem), no .eds-kanban ou num elemento acima dele.',
             },
             {
               name: 'data-eds-limit-block',

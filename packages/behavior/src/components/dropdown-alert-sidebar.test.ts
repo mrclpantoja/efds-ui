@@ -319,6 +319,15 @@ describe('sidebar', () => {
     expect(document.activeElement).toBe(byId('home'));
   });
 
+  it('ao abrir numa página filha: o foco vai ao item da seção (aria-current="true")', async () => {
+    const user = userEvent.setup();
+    byId('home').removeAttribute('aria-current');
+    byId('users').setAttribute('aria-current', 'true');
+    await user.click(byId('menu'));
+    await flush();
+    expect(document.activeElement).toBe(byId('users'));
+  });
+
   it('ao fechar (Esc): remove inert e devolve o foco ao gatilho', async () => {
     const user = userEvent.setup();
     await user.click(byId('menu'));

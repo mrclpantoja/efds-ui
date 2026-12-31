@@ -29,6 +29,11 @@ export interface AgendaEvent {
   href?: string;
   /** Padrão: `accent`. */
   tone?: AgendaTone;
+  /**
+   * Nome acessível próprio do evento (`aria-label`), no lugar do texto visível. Comece pelo título
+   * (WCAG 2.5.3): "Reunião de obra, 14h, sala 2".
+   */
+  label?: string;
 }
 
 export interface AgendaTexts {
@@ -207,6 +212,7 @@ export const Agenda = forwardRef<HTMLElement, AgendaProps>(function Agenda(
         event.tone && event.tone !== 'accent' && `eds-agenda-event-${event.tone}`,
       ),
       'data-continues': event.date !== day ? '' : undefined,
+      'aria-label': event.label,
     };
     return (
       <li key={`${event.id}-${day}`}>

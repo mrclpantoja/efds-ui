@@ -9,6 +9,8 @@
  *     sairia no papel); a Table perde a rolagem e repete o cabeçalho a cada página.
  *   - cores em preto e branco legíveis, também a partir do modo escuro (texto claro em papel branco
  *     some) e em subárvores com data-mode ou data-theme: os tokens semânticos são remapeados para cores de sistema, sem sombras.
+ *   - .eds-print-color (no elemento do documento ou no <html>) mantém a cor de ação nesse trecho,
+ *     para documentos com marca; usa a escala --eds-accent-* do tema, ou --eds-print-action.
  *   - linhas de tabela, cards, alertas e itens não são cortados entre páginas; títulos não ficam
  *     órfãos no fim da página.
  *   - links externos no conteúdo mostram o endereço depois do texto.
@@ -54,6 +56,17 @@
       --eds-shadow-sm: none;
       --eds-shadow-md: none;
       --eds-shadow-lg: none;
+    }
+
+    /* Opt-in: documento com marca imprime a cor de ação (os degraus do modo claro, para o papel). */
+    .eds-print-color,
+    .eds-print-color :where([data-mode], [data-theme]) {
+      --eds-color-action-primary: var(--eds-print-action, var(--eds-accent-500));
+      --eds-color-action-primary-hover: var(--eds-print-action, var(--eds-accent-600));
+      --eds-color-action-primary-active: var(--eds-print-action, var(--eds-accent-700));
+      --eds-color-action-primary-subtle: var(--eds-accent-50);
+
+      print-color-adjust: exact;
     }
 
     /* Fora do papel. */

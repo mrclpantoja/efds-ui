@@ -1,4 +1,4 @@
-import { isFormValid, isValidating } from '../core/form-state';
+import { isFormValid, isSubmitBlocked, isValidating } from '../core/form-state';
 import { confirm, type DialogTone } from './dialogs';
 
 const TONES: readonly DialogTone[] = ['info', 'success', 'warning', 'danger', 'question'];
@@ -74,6 +74,8 @@ export function initConfirm(root: ParentNode = document): () => void {
     // Envio que a validação do efDS.ui vai recusar: deixa passar para ela mostrar os erros.
     const skipValidation = submitter instanceof HTMLButtonElement && submitter.formNoValidate;
     if (!skipValidation && isValidating(form) && !isFormValid(form)) return;
+    // Editor obrigatório vazio: passa para ele barrar e mostrar o erro.
+    if (!skipValidation && isSubmitBlocked(form)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (pending.has(form)) return;

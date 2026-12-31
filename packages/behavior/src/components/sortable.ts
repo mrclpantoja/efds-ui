@@ -85,7 +85,7 @@ function listName(container: HTMLElement): string {
   return getMessages().sortableListDefault;
 }
 
-function itemLabel(item: HTMLElement): string {
+export function itemLabel(item: HTMLElement): string {
   const explicit = item.getAttribute('data-eds-label');
   if (explicit) return explicit;
   // No Kanban basta o título: o cartão inteiro (texto, etiquetas, menu) seria lido a cada movimento.

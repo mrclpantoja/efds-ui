@@ -124,7 +124,9 @@
 
   .eds-page-actions {
     display: flex;
-    flex: none;
+    /* Encolhe quando fica sozinho na linha, para os botões quebrarem (também sem .eds-page). */
+    flex: 0 1 auto;
+    max-inline-size: 100%;
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;

@@ -313,3 +313,28 @@ export function sanitizeViewerItem(item: ViewerItem): ViewerItem {
   }
   return copy;
 }
+
+/**
+ * O `<iframe>` não avisa que o PDF falhou (404 carrega a página de erro; sem `application/pdf` o
+ * navegador baixa e o `load` nem sai). Confere os cabeçalhos, só na mesma origem (inclui `blob:`).
+ * Na dúvida (outra origem, rede, sem `fetch`) devolve `false`: vale o carregamento do `<iframe>`.
+ */
+export async function isBrokenPdf(src: string, signal: AbortSignal): Promise<boolean> {
+  const request = new AbortController();
+  const stop = () => request.abort();
+  signal.addEventListener('abort', stop, { once: true });
+  try {
+    const url = new URL(src, location.href);
+    if (url.origin !== location.origin) return false;
+    const init: RequestInit & { edsLoader: false } = { signal: request.signal, edsLoader: false };
+    const response = await fetch(url.href, init);
+    const type = (response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase();
+    return !response.ok || (!!type && !/^application\/(x-)?pdf$/.test(type));
+  } catch {
+    return false;
+  } finally {
+    // Só os cabeçalhos interessam: o corpo não é baixado.
+    request.abort();
+    signal.removeEventListener('abort', stop);
+  }
+}

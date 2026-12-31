@@ -310,13 +310,35 @@ export function useSortableCore(
     // Quem decide o movimento (Kanban) devolve `false` ao recusar e uma promise ao esperar o
     // servidor: o "solto em" só é dito depois, e só se o movimento ficou.
     if (outcome === false) return;
+    if (outcome === undefined) {
+      announcer.announce(spoken);
+      return;
+    }
+    // Há um dono (Kanban): fala depois de o `onChange` ser aplicado, com a posição que ficou
+    // (o app pode ter reordenado a coluna).
+    const say = () =>
+      setTimeout(() => {
+        const at = locate(latest.current.lists, active.id);
+        if (!at || latest.current.lists === base) {
+          announcer.announce(spoken);
+          return;
+        }
+        announcer.announce(
+          latest.current.texts.dropped(
+            active.label,
+            at.index + 1,
+            latest.current.lists[at.key]!.length,
+            listLabel(at.key),
+          ),
+        );
+      }, 0);
     if (outcome instanceof Promise) {
       void outcome.then((ok) => {
-        if (ok !== false) announcer.announce(spoken);
+        if (ok !== false) say();
       });
       return;
     }
-    announcer.announce(spoken);
+    say();
   };
 
   /** `refocus: false` quando o usuário saiu do item (Tab): o foco fica onde ele o pôs. */

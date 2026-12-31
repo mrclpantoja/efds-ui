@@ -213,6 +213,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar(
         if (nav.contains(document.activeElement)) return;
         (
           nav.querySelector<HTMLElement>('[aria-current="page"]') ??
+          nav.querySelector<HTMLElement>('.eds-sidebar-item[aria-current="true"]') ??
           nav.querySelector<HTMLElement>('a[href], button')
         )?.focus();
       } else if (current.navigatedRef.current) {
@@ -347,8 +348,11 @@ SidebarSection.displayName = 'SidebarSection';
 interface SidebarItemOwnProps {
   /** Ícone (decorativo). */
   icon?: ReactNode;
-  /** Página atual: `aria-current="page"`. */
-  current?: boolean;
+  /**
+   * `true` ou `'page'`: página atual (`aria-current="page"`). `'true'`: item da seção, quando a
+   * página aberta é filha dele (`aria-current="true"`), com o mesmo destaque.
+   */
+  current?: boolean | 'page' | 'true';
   /** Contador ao fim do item (ex.: `3`). Na sidebar compacta vira um ponto sobre o ícone. */
   badge?: ReactNode;
   /** Complemento do contador no nome acessível, oculto na tela (ex.: `vencidas`). */
@@ -400,7 +404,7 @@ export const SidebarItem = forwardRef<HTMLElement, SidebarItemImplProps>(functio
   const Tag = (isLink ? AppLink : 'button') as ElementType;
   return (
     <Tag
-      aria-current={current ? 'page' : undefined}
+      aria-current={current === 'true' ? 'true' : current ? 'page' : undefined}
       {...rest}
       ref={ref}
       className={cx('eds-sidebar-item', className)}

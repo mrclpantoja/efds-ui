@@ -169,14 +169,18 @@ export const tableEditBehavior: Behavior = {
       // lugar, durante um salvamento demorado, não tem o foco puxado de volta.
       const active = doc.activeElement;
       const staysHere = !active || active === doc.body || cell.contains(active);
+      const after = s.after;
+      s.after = undefined;
+      // Antes de tocar no DOM: tirar o editor focado dispara `focusout` na hora, e a sessão já
+      // encerrada não pode ser confirmada de novo.
+      session = null;
       cell.removeAttribute('data-editing');
       cell.removeAttribute('aria-busy');
       s.hint.remove();
       const button = buildButton(cell, text ?? displayTextOf(s));
       cell.replaceChildren(button);
-      session = null;
       if (focusButton) button.focus();
-      if (staysHere) s.after?.();
+      if (staysHere) after?.();
     };
     // Texto exibido antes da edição (guardado nos nós restaurados).
     const displayTextOf = (s: Session): string => {
@@ -306,10 +310,10 @@ export const tableEditBehavior: Behavior = {
         rowId: rowOf(cell).getAttribute('data-eds-row-id'),
         field: fieldName(cell),
       });
+      session = null;
       cell.removeAttribute('data-editing');
       s.hint.remove();
       cell.replaceChildren(...s.restore);
-      session = null;
       cell.querySelector<HTMLElement>('.eds-table-cell-edit')?.focus();
     };
 

@@ -177,6 +177,7 @@ function createRequiredGuard(o: GuardOptions) {
     };
   };
   const apply = () => o.handle.update(state());
+  const missing = () => o.required() && !o.disabled() && !o.handle.getHTML().trim();
   return {
     state,
     apply,
@@ -186,10 +187,13 @@ function createRequiredGuard(o: GuardOptions) {
       error = null;
       apply();
     },
+    /** Consulta do `data-eds-confirm`: recusa se o envio seria barrado (só pergunta depois). */
+    veto(event: Event): void {
+      if (missing()) event.preventDefault();
+    },
     /** No `submit`: devolve `true` se bloqueou o envio. */
     check(event: Event): boolean {
-      const empty = o.handle.getHTML().trim() === '';
-      if (!o.required() || o.disabled() || !empty) return false;
+      if (!missing()) return false;
       event.preventDefault();
       if (!error) {
         const doc = o.handle.element.ownerDocument;
@@ -256,6 +260,7 @@ function bindHost(host: HTMLElement, options: CreateEditorOptions): EditorInstan
   };
   const onReset = () => guard.clear();
   form?.addEventListener('submit', onSubmit, true);
+  form?.addEventListener('efds:form-check', guard.veto);
   form?.addEventListener('reset', onReset);
   const instance: EditorInstance = {
     ...handle,
@@ -274,6 +279,7 @@ function bindHost(host: HTMLElement, options: CreateEditorOptions): EditorInstan
     destroy() {
       form?.removeEventListener('submit', onSubmit, true);
       form?.removeEventListener('reset', onReset);
+      form?.removeEventListener('efds:form-check', guard.veto);
       guard.destroy();
       handle.destroy();
       instances.delete(host);
@@ -379,6 +385,7 @@ function bindTextarea(textarea: HTMLTextAreaElement, options: CreateEditorOption
     }, 0);
   };
   form?.addEventListener('submit', onSubmit, true);
+  form?.addEventListener('efds:form-check', guard.veto);
   form?.addEventListener('formdata', onFormData);
   form?.addEventListener('reset', onReset);
 
@@ -417,6 +424,7 @@ function bindTextarea(textarea: HTMLTextAreaElement, options: CreateEditorOption
       observer.disconnect();
       label?.removeEventListener('click', onLabelClick);
       form?.removeEventListener('submit', onSubmit, true);
+      form?.removeEventListener('efds:form-check', guard.veto);
       form?.removeEventListener('formdata', onFormData);
       form?.removeEventListener('reset', onReset);
       handle.destroy();

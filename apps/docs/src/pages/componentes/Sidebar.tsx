@@ -281,9 +281,10 @@ export default function SidebarPage() {
             },
             {
               name: 'current',
-              type: 'boolean',
+              type: "boolean | 'page' | 'true'",
               default: 'false',
-              description: 'Página atual: aria-current="page".',
+              description:
+                'true ou "page": a página atual (aria-current="page"). "true": o item da seção, quando a página aberta é filha dele (aria-current="true"); o destaque é o mesmo.',
             },
             {
               name: 'badge',
@@ -359,9 +360,9 @@ export default function SidebarPage() {
             },
             { name: '.eds-sidebar-footer', effect: 'Itens do rodapé e botão de colapsar.' },
             {
-              name: '.eds-sidebar-item[aria-current="page"]',
+              name: '.eds-sidebar-item[aria-current="page"], [aria-current="true"]',
               effect:
-                'Item atual: fundo e texto na cor de ação; no trilho, também uma barra ao lado.',
+                'Item atual (page) ou item da seção da página aberta, quando ela é filha dele (true): fundo e texto na cor de ação; no trilho, também uma barra ao lado.',
             },
             {
               name: '[data-collapsed]',
@@ -387,7 +388,9 @@ export default function SidebarPage() {
             <li>
               <strong>Landmark:</strong> <code>&lt;nav&gt;</code> com <code>aria-label</code>{' '}
               (padrão &quot;Principal&quot;); item atual com{' '}
-              <code>aria-current=&quot;page&quot;</code>.
+              <code>aria-current=&quot;page&quot;</code>. Numa página filha, o item da seção leva{' '}
+              <code>aria-current=&quot;true&quot;</code>: o leitor de tela anuncia “atual” sem dizer
+              que é a própria página.
             </li>
             <li>
               <strong>Off-canvas:</strong> o popover não é modal. Ao abrir, o React marca header,
@@ -395,6 +398,12 @@ export default function SidebarPage() {
               gatilho e leva o foco ao item atual. Ao fechar, devolve o foco ao gatilho (ou ao
               conteúdo, se houve navegação), porque o retorno nativo falha com o gatilho inerte. Em
               SPA, <code>SidebarItem</code> com <code>href</code> fecha o painel ao navegar.
+            </li>
+            <li>
+              <strong>Ferramentas automáticas:</strong> com o menu aberto, o <code>main</code> fica
+              fora da árvore de acessibilidade, e o axe pode apontar as boas práticas
+              <code> landmark-one-main</code> e <code>page-has-heading-one</code>. É o efeito
+              esperado do fundo inerte (o foco não sai do menu) e não é falha da WCAG.
             </li>
             <li>
               <strong>Colapsar:</strong> botão com <code>aria-expanded</code> e{' '}

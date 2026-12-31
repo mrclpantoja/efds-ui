@@ -500,7 +500,11 @@ function TableVariants() {
             <caption className="eds-table-caption eds-visually-hidden">Pedidos empilhados</caption>
             <thead>
               <tr>
-                <th scope="col">Código</th>
+                <th scope="col" aria-sort="ascending">
+                  <button type="button" className="eds-table-sort">
+                    Código <SortIcon />
+                  </button>
+                </th>
                 <th scope="col">Cliente</th>
                 <th scope="col" className="eds-table-num">
                   Total

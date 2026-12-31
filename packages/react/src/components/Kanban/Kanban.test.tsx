@@ -280,7 +280,8 @@ describe('Kanban', () => {
     });
     expect(ids(list('Em andamento'))).toEqual(['c3', 'c1']);
     await waitFor(() => expect(handle('Revisar contrato')).toHaveFocus());
-    expect(spoken()).toContain('Movido para Em andamento, posição 2 de 2.');
+    // A fala sai um tick depois, para ler a ordem que o app deixou.
+    await waitFor(() => expect(spoken()).toContain('Movido para Em andamento, posição 2 de 2.'));
   });
 
   it('moveMenu={false} tira o menu', () => {

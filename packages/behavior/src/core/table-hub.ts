@@ -133,7 +133,7 @@ export function columnLabel(th: Element | null | undefined): string {
   if (!th) return '';
   const clone = th.cloneNode(true) as Element;
   for (const extra of clone.querySelectorAll(
-    '.eds-table-sort-order, .eds-table-sort-text, .eds-visually-hidden, .eds-table-colhandle, .eds-table-resize, .eds-table-filter, .eds-table-filter-btn, [popover], form, svg, [hidden]',
+    '.eds-table-sort-order, .eds-table-sort-text, .eds-visually-hidden, .eds-table-colhandle, .eds-table-resize, .eds-table-filter, .eds-table-filter-btn, button[popovertarget], [popover], dialog, form, svg, [hidden]',
   )) {
     extra.remove();
   }

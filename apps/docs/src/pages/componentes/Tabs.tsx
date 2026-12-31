@@ -109,6 +109,19 @@ export default function TabsPage() {
               default: 'false',
               description: 'As abas dividem a largura da lista.',
             },
+            {
+              name: 'hashSync',
+              type: 'boolean',
+              default: 'false',
+              description: (
+                <>
+                  A aba acompanha o <code>#</code> do endereço (<code>#valor</code>): abre a do{' '}
+                  <code>#</code>, segue quando ele muda e o troca ao escolher, sem criar entrada no
+                  histórico. No HTML puro, <code>data-eds-tabs-hash</code> em <code>.eds-tabs</code>
+                  , com o <code>id</code> do painel no <code>#</code>.
+                </>
+              ),
+            },
           ]}
         />
         <PropsTable

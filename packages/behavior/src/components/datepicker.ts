@@ -729,6 +729,26 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
     }
   }
 
+  /**
+   * Sem data escolhida e com o mês de `from` inteiro indisponível, abre no primeiro dia disponível
+   * à frente (até dois anos) ou, não havendo, atrás.
+   */
+  const openingDay = (from: Ymd): Ymd => {
+    const days = daysInMonth(from.y, from.m);
+    for (let d = 1; d <= days; d += 1) {
+      const day = make(from.y, from.m, d);
+      if (day && !unavailable(day)) return from;
+    }
+    for (const step of [1, -1]) {
+      let at = make(from.y, from.m, step === 1 ? days : 1);
+      for (let i = 0; at && i < 731; i += 1) {
+        at = addDays(at, step);
+        if (at && !unavailable(at)) return at;
+      }
+    }
+    return from;
+  };
+
   // ---- Posição e abertura -----------------------------------------------------------------------------
   const position = () => {
     if (!isOpen) return;
@@ -765,8 +785,8 @@ function bindPicker(root: HTMLElement, range: boolean): (() => void) | void {
     isOpen = true;
     pending = null;
     hover = null;
-    const base = values[index] ?? values[0] ?? today();
-    focusDate = clampBounds(base);
+    const chosen = values[index] ?? values[0];
+    focusDate = chosen ? clampBounds(chosen) : openingDay(clampBounds(today()));
     view = { y: focusDate.y, m: focusDate.m };
     shown = monthCount();
     // Abrindo pelo campo final com o início no mês anterior: os dois ficam à vista.

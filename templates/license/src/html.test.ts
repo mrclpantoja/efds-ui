@@ -64,7 +64,23 @@ describe('trava de licença (HTML)', () => {
       'https://efds-ui.com.br/templates/licenca',
     );
     expect(errors[0]?.detail).toEqual({ reason: 'missing-key' });
-    expect(document.querySelector('[style]')).toBeNull();
+    // A tela de bloqueio não tem estilo próprio (o único `style` é o que esconde o conteúdo).
+    expect(document.querySelector('[data-efds-license-block] [style]')).toBeNull();
+  });
+
+  it('o bloqueio vence o display do CSS do autor, inclusive no que é montado depois', async () => {
+    const css = document.createElement('style');
+    css.textContent = '#a, #tarde { display: flex !important; }';
+    document.head.append(css);
+    w.EFDS_LICENSE = baseLicense();
+    runLicenseGate({ publicKey });
+    expect(getComputedStyle(document.getElementById('a')!).display).toBe('none');
+    const late = document.createElement('div');
+    late.id = 'tarde';
+    document.body.append(late);
+    await Promise.resolve();
+    expect(getComputedStyle(late).display).toBe('none');
+    css.remove();
   });
 
   it('chave de outro arquivo bloqueia', () => {

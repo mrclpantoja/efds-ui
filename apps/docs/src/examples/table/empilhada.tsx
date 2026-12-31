@@ -16,7 +16,8 @@ const pedidos = [
 ];
 
 /* O modificador vai no wrap (wrapClassName); cada célula leva data-label. Os papéis ARIA (role) são
-   opcionais: mantêm a semântica de tabela nos leitores que a perdem quando o display muda. */
+   opcionais: mantêm a semântica de tabela nos leitores que a perdem quando o display muda. Cabeçalho
+   com ordenação ou seleção vira uma barra só com os controles; --eds-table-stack-at muda o ponto. */
 export default function Empilhada() {
   return (
     <Table caption="Pedidos recentes" wrapClassName="eds-table-stack">

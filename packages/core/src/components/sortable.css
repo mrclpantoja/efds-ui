@@ -105,11 +105,6 @@
       outline-offset: var(--eds-focus-ring-offset);
     }
 
-    /* Arrasto por ponteiro: o original some e o placeholder reserva o espaço. */
-    &[data-dragging] {
-      display: none;
-    }
-
     /* Item sem handle pego pelo teclado (data-grabbed) ou handle pego dentro dele. */
     &[data-grabbed],
     &:has(> .eds-sortable-handle[aria-pressed='true']) {
@@ -265,4 +260,10 @@
       border-color: Highlight;
     }
   }
+}
+
+/* Arrasto por ponteiro: o original some e o placeholder reserva o espaço. Fora das camadas para o
+   display que o app der ao item (ex.: .cartao { display: grid }) não o trazer de volta. */
+.eds-sortable-item.eds-sortable-item[data-dragging] {
+  display: none;
 }

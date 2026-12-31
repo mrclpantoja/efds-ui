@@ -155,7 +155,7 @@ export default function StatPage() {
             {
               name: '.eds-stat-chart',
               effect:
-                'Slot do gráfico (último filho): 4ª linha da subgrade. Basta um card da .eds-stat-grid ter gráfico para todos reservarem a linha.',
+                'Slot do gráfico (último filho): 4ª linha da subgrade. Basta um card da .eds-stat-grid ter gráfico para todos reservarem a linha. O minigráfico (data-type="sparkline") acompanha a largura do card, com a altura pela proporção do desenho até um teto e o traço sem engrossar.',
             },
             { name: '[aria-busy="true"]', effect: 'Estado carregando (com Skeleton dentro).' },
             { name: '.eds-stat-grid', effect: 'Grade de 1, 2 e 4 colunas conforme o contêiner.' },

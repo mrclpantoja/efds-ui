@@ -561,6 +561,7 @@ export const ATTRIBUTES: readonly AttributeSpec[] = [
     boolean: true,
   }),
   spec('carousel', 'carousel', 'Carrossel de itens com rolagem e controles.'),
+  spec('tabs-hash', 'tabs', 'A aba acompanha o # do endereço (id do painel).', { boolean: true }),
   spec('carousel-loop', 'carousel', 'Da última volta à primeira.', { boolean: true }),
   spec(
     'carousel-autoplay',

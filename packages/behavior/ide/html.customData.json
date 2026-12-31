@@ -1639,6 +1639,10 @@
       "description": "Liga as visões salvas da tabela; o valor é a chave no localStorage (desligadas sem ela).\n\nefDS.ui (table)"
     },
     {
+      "name": "data-eds-tabs-hash",
+      "description": "A aba acompanha o # do endereço (id do painel).\n\nefDS.ui (tabs) · Booleano: presente liga; =\"false\" desliga."
+    },
+    {
       "name": "data-eds-theme-color",
       "description": "Campo de cor que gera um tema com contraste AA.\n\nefDS.ui (theme)"
     },

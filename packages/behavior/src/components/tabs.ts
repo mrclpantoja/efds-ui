@@ -1,4 +1,5 @@
-import { emit } from '../core/dom';
+import { emit, flag } from '../core/dom';
+import { readHash, writeHash } from '../core/hash';
 import { bindAll, type Behavior } from '../core/registry';
 
 const isDisabled = (tab: HTMLElement) =>
@@ -8,6 +9,10 @@ const isDisabled = (tab: HTMLElement) =>
  * Abas: `.eds-tabs > .eds-tablist[role=tablist] > .eds-tab[role=tab][aria-controls]`.
  * `tabindex=0` só na aba selecionada, setas (com volta), Home/End, aba indisponível alcançável por seta mas não
  * ativa, painéis inativos com `hidden`. Ativação automática.
+ *
+ * `data-eds-tabs-hash` (opt-in): a aba acompanha o `#` do endereço, pelo `id` do painel. Abre a aba
+ * do `#` ao ligar e quando ele muda; escolher uma aba troca o `#` sem criar entrada no histórico
+ * nem rolar a página.
  */
 export const tabsBehavior: Behavior = {
   name: 'tabs',
@@ -51,8 +56,18 @@ export const tabsBehavior: Behavior = {
       if (isDisabled(tab) || tab.getAttribute('aria-selected') === 'true') return;
       for (const other of tabs()) other.setAttribute('aria-selected', String(other === tab));
       sync();
-      emit(root, 'tabs-change', { tab, panel: panelOf(tab), id: tab.id || null });
+      const panel = panelOf(tab);
+      if (hashSync && panel?.id) writeHash(panel.id);
+      emit(root, 'tabs-change', { tab, panel, id: tab.id || null });
     };
+
+    const hashSync = flag(root, 'data-eds-tabs-hash');
+    const followHash = () => {
+      const id = readHash();
+      const tab = id && tabs().find((t) => t.getAttribute('aria-controls') === id);
+      if (tab) select(tab);
+    };
+    if (hashSync) window.addEventListener('hashchange', followHash, { signal });
 
     list.addEventListener(
       'click',
@@ -95,6 +110,7 @@ export const tabsBehavior: Behavior = {
     observer.observe(list, { childList: true, subtree: true });
 
     sync();
+    if (hashSync) followHash();
 
     return () => {
       ac.abort();

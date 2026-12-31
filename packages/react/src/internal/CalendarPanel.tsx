@@ -23,6 +23,27 @@ export interface DayState {
   suffix?: string;
 }
 
+/**
+ * Mês de `iso` sem nenhum dia disponível: o primeiro dia disponível à frente (até dois anos) ou,
+ * não havendo, atrás.
+ */
+function openingIso(iso: string, isDisabled: (iso: string, date: Date) => boolean): string {
+  const from = parseIso(iso);
+  if (!from) return iso;
+  const open = (date: Date) => !isDisabled(toIso(date), date);
+  const days = daysInMonth(from.getFullYear(), from.getMonth());
+  const first = addDays(from, 1 - from.getDate());
+  for (let d = 0; d < days; d += 1) if (open(addDays(first, d))) return iso;
+  for (const step of [1, -1]) {
+    let at = step === 1 ? addDays(first, days - 1) : first;
+    for (let i = 0; i < 731; i += 1) {
+      at = addDays(at, step);
+      if (open(at)) return toIso(at);
+    }
+  }
+  return iso;
+}
+
 export interface CalendarPanelProps {
   id: string;
   label: string;
@@ -103,7 +124,9 @@ export function CalendarPanel({
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) {
-      const start = clampIso(initialIso, min, max);
+      const clamped = clampIso(initialIso, min, max);
+      // Sem data escolhida (abre em hoje) e com o mês todo indisponível: primeiro dia disponível.
+      const start = initialIso === toIso(new Date()) ? openingIso(clamped, isDisabled) : clamped;
       const focus = parseIso(start) ?? new Date();
       const also = parseIso(alsoShowIso);
       setFocusIso(start);

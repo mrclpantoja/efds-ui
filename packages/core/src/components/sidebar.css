@@ -1,6 +1,6 @@
 /*
  * Sidebar — navegação principal do app shell. Estado vem do HTML: [aria-current='page']
- * no item ativo, [data-collapsed] para compactar à mão, [popover] para virar off-canvas.
+ * no item ativo (ou "true" no item da seção, quando a página aberta é filha dele), [data-collapsed] para compactar à mão, [popover] para virar off-canvas.
  *
  *   <nav class="eds-sidebar" id="nav" popover aria-label="Principal">
  *     <div class="eds-sidebar-header"><svg …/><span class="eds-sidebar-label">Marca</span></div>
@@ -262,13 +262,13 @@
     }
 
     /* Hover nunca sobrescreve o item atual. */
-    &:hover:not([aria-current='page']) {
+    &:hover:not([aria-current='page'], [aria-current='true']) {
       --_item-bg: var(--eds-color-bg-subtle);
       --_item-fg: var(--eds-color-text-primary);
       --_item-icon: var(--eds-color-text-secondary);
     }
 
-    &:active:not([aria-current='page']) {
+    &:active:not([aria-current='page'], [aria-current='true']) {
       --_item-bg: color-mix(in srgb, var(--eds-color-bg-subtle), var(--eds-color-text-primary) 8%);
       --_item-fg: var(--eds-color-text-primary);
       --_item-icon: var(--eds-color-text-secondary);
@@ -276,7 +276,7 @@
 
     /* Atual: superfície accent suave + texto action-primary (≥4.5:1 calculado em todos os
        temas/modos) + peso semibold (pista que não depende de cor). */
-    &[aria-current='page'] {
+    &:is([aria-current='page'], [aria-current='true']) {
       --_item-bg: var(--eds-color-action-primary-subtle);
       --_item-fg: var(--eds-color-action-primary);
       --_item-icon: var(--eds-color-action-primary);
@@ -425,7 +425,9 @@
 
   /* Grupo fechado com a página atual dentro: a pista sobe para o título. Com rótulo, cor e peso; no
      trilho, o mesmo fundo e a mesma barra do item atual, também com o painel dele aberto. */
-  .eds-sidebar-group:is(:not([open]), [data-flyout]):has([aria-current='page'])
+  .eds-sidebar-group:is(:not([open]), [data-flyout]):has(
+      .eds-sidebar-item:is([aria-current='page'], [aria-current='true'])
+    )
     > .eds-sidebar-item {
     --_item-bg: color-mix(
       in srgb,
@@ -716,8 +718,10 @@
       border-color: CanvasText;
     }
 
-    .eds-sidebar-item[aria-current='page']:not(:focus-visible),
-    .eds-sidebar-group:is(:not([open]), [data-flyout]):has([aria-current='page'])
+    .eds-sidebar-item:is([aria-current='page'], [aria-current='true']):not(:focus-visible),
+    .eds-sidebar-group:is(:not([open]), [data-flyout]):has(
+        .eds-sidebar-item:is([aria-current='page'], [aria-current='true'])
+      )
       > .eds-sidebar-item:not(:focus-visible) {
       outline: var(--eds-border-width) solid CanvasText;
     }

@@ -9,7 +9,10 @@ export function useScrollRegion(ref: RefObject<HTMLElement | null>, labelledby: 
     const el = ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const sync = () => {
-      const scrolls = el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight;
+      // Região oculta só para leitor de tela não é parada de Tab.
+      const scrolls =
+        !el.closest('.eds-visually-hidden') &&
+        (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight);
       if (scrolls) {
         el.tabIndex = 0;
         el.setAttribute('role', 'region');

@@ -56,14 +56,17 @@ export default function AgendaPage() {
               <strong>JS monta a grade:</strong> eventos num{' '}
               <code>&lt;script type=&quot;application/json&quot; data-eds-agenda-events&gt;</code> (
               <code>
-                [{'{'}id, title, date, end?, time?, href?, tone?{'}'}]
+                [{'{'}id, title, date, end?, time?, href?, tone?, label?{'}'}]
               </code>
               ) ou de{' '}
               <code>
                 data-eds-source=&quot;/api/agenda?de={'{'}from{'}'}&amp;ate={'{'}to{'}'}&quot;
               </code>
               , consultado a cada mês. Os botões <code>[data-eds-agenda-prev|next|today]</code> são
-              criados se faltarem. <code>data-eds-week-start</code> (0 = domingo) e{' '}
+              criados se faltarem. Se o texto do <code>&lt;script&gt;</code> mudar, a grade é
+              relida; por código, <code>EDS.agenda(el).setEvents(lista)</code> ou{' '}
+              <code>refresh()</code>. <code>label</code> é o nome acessível do evento, quando o
+              título sozinho não basta. <code>data-eds-week-start</code> (0 = domingo) e{' '}
               <code>data-eds-max-events</code> (padrão 3) ajustam a grade; nomes de mês e dia seguem
               o locale.
             </li>
@@ -94,7 +97,7 @@ export default function AgendaPage() {
               name: 'events',
               type: 'AgendaEvent[]',
               description:
-                'id, title, date (aaaa-mm-dd), end?, time?, href?, tone?. Só os do período visível aparecem.',
+                'id, title, date (aaaa-mm-dd), end?, time?, href?, tone?, label? (nome acessível). Só os do período visível aparecem.',
             },
             {
               name: 'month / defaultMonth',

@@ -55,7 +55,7 @@ function controlButton(className: string, label: string, paths: readonly string[
 
 /**
  * Carrossel (`[data-eds-carousel]`): a lista rola com scroll-snap (sem JS também). O JS marca os
- * itens (`role="group"`, `aria-roledescription="slide"`, "3 de 12"), deixa `inert` o que está fora
+ * itens (`aria-roledescription="slide"`, "3 de 12"; `role="group"` só quando o item não é `li`), deixa `inert` o que está fora
  * da vista, cria os controles (Pausar, anterior, indicadores, próximo) antes da faixa no DOM e fala
  * a troca quando não é o avanço automático. Opções: `data-eds-carousel-loop`,
  * `data-eds-carousel-autoplay="6000"` (ms, mínimo 5000, desligado por padrão) e

@@ -3,7 +3,7 @@ import { emit, flag, hidePopover } from '../core/dom';
 import { bindAll, type Behavior } from '../core/registry';
 import { createAnnouncer, type Announcer } from '../core/status';
 import { headerLeaves, headerPath } from '../core/table-grid';
-import { statusRegion } from '../core/table-hub';
+import { columnLabel, statusRegion } from '../core/table-hub';
 import { hasMerges, planMerges } from '../core/table-merge';
 import { MIME, downloadFile, generate } from '../export';
 import { datedFileName } from '../export/model';
@@ -21,6 +21,10 @@ const FORMATS: readonly ExportFormat[] = ['csv', 'xlsx', 'json', 'pdf'];
 const SCOPES: readonly ExportScope[] = ['auto', 'visible', 'selected', 'all'];
 const TYPES: readonly ExportColumnType[] = ['text', 'number', 'currency', 'date', 'percent'];
 const IGNORE = 'data-eds-export-ignore';
+
+/** Título da coluna sem filtro, popover, alça ou botões; rótulo só para leitor de tela vale. */
+const headerText = (th: Element): string =>
+  columnLabel(th) || clean(th.querySelector(':scope > .eds-visually-hidden')?.textContent);
 
 const clean = (text: string | null | undefined): string => (text ?? '').replace(/\s+/g, ' ').trim();
 
@@ -82,11 +86,8 @@ export function collectTable(
   const columns: (ExportColumn & { index: number })[] = ths.map(({ th, index }, n) => {
     // Cabeçalho agrupado numa tabela com mescla: "Valores - Previsto".
     const label = merging
-      ? headerPath(table, index)
-          .map((el) => clean(el.textContent))
-          .filter(Boolean)
-          .join(' - ')
-      : clean(th.textContent);
+      ? headerPath(table, index).map(headerText).filter(Boolean).join(' - ')
+      : headerText(th);
     const typeAttr = th.getAttribute('data-type') as ExportColumnType | null;
     const type: ExportColumnType | undefined =
       typeAttr && TYPES.includes(typeAttr)

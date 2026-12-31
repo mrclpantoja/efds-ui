@@ -82,9 +82,10 @@ describe('carrossel: semântica e itens fora da vista', () => {
     controller?.refresh();
     expect(root).toHaveAttribute('aria-roledescription', 'carrossel');
     expect(root).toHaveAttribute('data-ready');
-    expect(track).toHaveAttribute('role', 'group');
+    // Faixa e itens continuam lista (`role="group"` em `li` é recusado pelo axe).
+    expect(track).not.toHaveAttribute('role');
     expect(track).toHaveAttribute('tabindex', '0');
-    expect(slides[0]).toHaveAttribute('role', 'group');
+    expect(slides[0]).not.toHaveAttribute('role');
     expect(slides[0]).toHaveAttribute('aria-roledescription', 'slide');
     expect(slides[0]).toHaveAttribute('aria-label', '1 de 3');
     expect(slides[1]).toHaveAttribute('aria-label', 'Segunda obra');

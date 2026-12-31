@@ -61,6 +61,7 @@ export const sidebarBehavior: Behavior = {
         if (nav.contains(doc.activeElement)) return;
         focusEl(
           nav.querySelector<HTMLElement>('[aria-current="page"]') ??
+            nav.querySelector<HTMLElement>('.eds-sidebar-item[aria-current="true"]') ??
             nav.querySelector<HTMLElement>('a[href], button'),
         );
         return;

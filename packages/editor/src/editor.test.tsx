@@ -147,6 +147,17 @@ describe('editor ligado ao textarea', () => {
     stop();
   });
 
+  it('required vazio responde à consulta do data-eds-confirm antes do envio', () => {
+    const asks = (form: HTMLFormElement) =>
+      form.dispatchEvent(new CustomEvent('efds:form-check', { cancelable: true }));
+    const { form, editor } = setup('', 'required');
+    expect(asks(form)).toBe(false);
+    editor.setHTML('<p>a</p>');
+    expect(asks(form)).toBe(true);
+    // A consulta não mostra o erro: isso é do envio.
+    expect(document.querySelector('p[id$="-required"]')).toBeNull();
+  });
+
   it('textarea required: o conteúdo recebe aria-required', () => {
     setup('<p>a</p>', 'required');
     expect(screen.getByRole('textbox')).toHaveAttribute('aria-required', 'true');

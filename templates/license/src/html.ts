@@ -28,12 +28,23 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+/**
+ * `hidden` sozinho perde para um `display` do CSS do autor; o `display: none !important` no próprio
+ * elemento vence qualquer folha de estilo.
+ */
+function lock(node: Element): void {
+  node.setAttribute('inert', '');
+  node.setAttribute('hidden', '');
+  (node as Element & Partial<ElementCSSInlineStyle>).style?.setProperty(
+    'display',
+    'none',
+    'important',
+  );
+}
+
 /** Esconde o conteúdo da página e mostra a tela de bloqueio. */
 export function showBlock(doc: Document, reason: LicenseBlockReason): HTMLElement {
-  for (const child of Array.from(doc.body.children)) {
-    child.setAttribute('inert', '');
-    child.setAttribute('hidden', '');
-  }
+  for (const child of Array.from(doc.body.children)) lock(child);
   const message = defaultLicenseTexts.reasons[reason];
 
   const main = el(doc, 'main', 'eds-container eds-container-md');
@@ -74,6 +85,14 @@ export function showBlock(doc: Document, reason: LicenseBlockReason): HTMLElemen
   );
   main.append(box);
   doc.body.append(main);
+  // Conteúdo montado depois (script do próprio template) também fica fora de vista.
+  new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node instanceof Element && node !== main) lock(node);
+      }
+    }
+  }).observe(doc.body, { childList: true });
   title.focus();
   return main;
 }

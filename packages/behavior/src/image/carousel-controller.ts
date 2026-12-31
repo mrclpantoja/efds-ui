@@ -167,7 +167,8 @@ export function createCarouselController(options: CarouselControllerOptions): Ca
   const labelSlides = () => {
     const list = slides();
     list.forEach((slide, i) => {
-      if (!slide.hasAttribute('role')) {
+      // `li` não aceita `role="group"`: fica como item da lista, com o mesmo nome.
+      if (!slide.hasAttribute('role') && slide.tagName !== 'LI') {
         slide.setAttribute('role', 'group');
         addedAttrs.push([slide, 'role']);
       }
@@ -315,7 +316,8 @@ export function createCarouselController(options: CarouselControllerOptions): Ca
   // --- Atributos da faixa ---
   root.setAttribute('data-ready', '');
   setIfMissing(root, 'aria-roledescription', texts.role);
-  setIfMissing(track, 'role', 'group');
+  // Faixa em `ul`/`ol` continua lista (com `role="group"` os itens ficariam órfãos).
+  if (!/^(UL|OL)$/.test(track.tagName)) setIfMissing(track, 'role', 'group');
   setIfMissing(track, 'aria-label', texts.trackLabel);
   setIfMissing(track, 'tabindex', '0');
 

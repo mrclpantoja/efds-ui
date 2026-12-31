@@ -1,4 +1,6 @@
-/* Button: referência dos componentes de Actions. Variantes e estados só reatribuem --_tokens. */
+/* Button: referência dos componentes de Actions. Variantes e estados só reatribuem --_tokens.
+   O botão é flex com gap: texto partido por um elemento (ex.: um trecho .eds-visually-hidden no
+   meio) vira dois itens separados pelo gap. Ponha o rótulo inteiro num único <span>. */
 @layer eds.components {
   .eds-button {
     --_button-height: var(--eds-control-height-md);

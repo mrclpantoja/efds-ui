@@ -1,5 +1,5 @@
 import { forwardRef, useRef, type MouseEvent, type Ref } from 'react';
-import { isFormValid, isValidating } from '@efds-ui/behavior/internal';
+import { isFormValid, isSubmitBlocked, isValidating } from '@efds-ui/behavior/internal';
 import { Button, type ButtonAsButtonProps, type ButtonAsLinkProps } from '../Button';
 import { useDialog, type DialogOptions } from './Dialog';
 
@@ -18,6 +18,8 @@ function willBeRejected(element: HTMLElement): boolean {
   if (!(element instanceof HTMLButtonElement) || element.type !== 'submit') return false;
   const form = element.form;
   if (!form || element.formNoValidate) return false;
+  // `required` do editor de conteúdo: só ele sabe, mesmo com `noValidate`.
+  if (isSubmitBlocked(form)) return true;
   if (form.noValidate && !isValidating(form)) return false;
   return !isFormValid(form);
 }

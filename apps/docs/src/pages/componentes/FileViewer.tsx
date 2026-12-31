@@ -158,7 +158,7 @@ export default function FileViewerPage() {
             {
               name: 'pdf',
               effect:
-                'application/pdf ou .pdf: no leitor do próprio navegador, num iframe. Em toque e em navegadores sem leitor, vira “Sem pré-visualização” (opção pdf).',
+                'application/pdf ou .pdf: no leitor do próprio navegador, num iframe. Em toque e em navegadores sem leitor, vira “Sem pré-visualização” (opção pdf). Na mesma origem, os cabeçalhos são conferidos: resposta de erro ou sem application/pdf vira erro com “Tentar de novo”, “Baixar” e “Abrir em nova aba”.',
             },
             {
               name: 'image',

@@ -53,7 +53,13 @@
   }
 
   .eds-banner-text {
-    flex: 1 1 16rem;
+    /* A base nunca passa do que sobra depois do ícone e do botão fechar: os três ficam na mesma
+       linha em tela estreita. */
+    flex: 1 1
+      min(
+        16rem,
+        100% - var(--eds-icon-size-md) - var(--eds-control-height-sm) - 2 * var(--eds-space-3)
+      );
     min-inline-size: 0;
     margin: 0;
     overflow-wrap: anywhere;

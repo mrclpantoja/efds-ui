@@ -19,3 +19,10 @@ export function isFormValid(form: HTMLFormElement): boolean {
   }
   return true;
 }
+
+/**
+ * Há campo que só se recusa no envio (o `required` do editor de conteúdo, que não usa a validação
+ * nativa)? Pergunta por um evento cancelável no formulário, sem depender do pacote do editor.
+ */
+export const isSubmitBlocked = (form: HTMLFormElement): boolean =>
+  !form.dispatchEvent(new CustomEvent('efds:form-check', { cancelable: true }));

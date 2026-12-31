@@ -15,7 +15,10 @@ const SKIP_INPUT = new Set(['hidden', 'submit', 'button', 'reset', 'image']);
 /** Estado dos campos como texto: igual antes e depois = sem alterações. */
 function snapshot(form: HTMLFormElement): string {
   const parts: string[] = [];
-  [...form.elements].forEach((el, index) => {
+  // Controles internos do editor (barra, busca, diálogos) não são dados do formulário: conta o
+  // `textarea` de origem, que fica fora da casca. O índice ignora-os, pois surgem depois.
+  const fields = [...form.elements].filter((el) => !el.closest('.eds-editor'));
+  fields.forEach((el, index) => {
     if (el.closest('[data-eds-dirty-ignore]')) return;
     if (el instanceof HTMLInputElement) {
       if (SKIP_INPUT.has(el.type)) return;

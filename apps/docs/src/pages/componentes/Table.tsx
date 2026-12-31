@@ -171,8 +171,8 @@ export default function TablePage() {
               <code>.eds-table-wrap</code> elas somem e a tabela cabe sem rolar na horizontal (o
               wrap vira contêiner sozinho). Serve em diálogos e no celular; o que só existe nessas
               colunas precisa estar disponível por outro caminho, porque a coluna some também para o
-              leitor de tela. Não combine com <code>.eds-table-stack</code>. Estreite a janela para
-              ver.
+              leitor de tela. Com <code>.eds-table-stack</code>, a coluna some também dos blocos
+              empilhados. Estreite a janela para ver.
             </>
           }
           html={esconderEstreitaHtml}
@@ -686,7 +686,12 @@ export default function TablePage() {
             {
               name: '.eds-table-stack',
               effect:
-                'No .eds-table-wrap: abaixo de 40rem de contêiner, cada linha vira um bloco e cada td[data-label] mostra o rótulo antes do valor. O thead fica só para leitor de tela; .eds-table-num segue à direita e .eds-table-actions ocupa a linha toda no fim.',
+                'No .eds-table-wrap: abaixo de 40rem de contêiner, cada linha vira um bloco e cada td[data-label] mostra o rótulo antes do valor. O thead sem controles fica só para leitor de tela; com ordenação, filtro ou “selecionar todos” vira uma barra visível só com esses controles. .eds-table-num segue à direita, .eds-table-actions ocupa a linha toda no fim e .eds-table-hide-narrow continua escondendo a coluna.',
+            },
+            {
+              name: '--eds-table-stack-at',
+              effect:
+                'No .eds-table-wrap com .eds-table-stack: muda a largura de contêiner abaixo da qual a tabela empilha (padrão 40rem; ex.: 48rem).',
             },
             {
               name: '.eds-table-hide-narrow',
@@ -699,7 +704,8 @@ export default function TablePage() {
             },
             {
               name: '.eds-table-wrap-text',
-              effect: 'Em uma célula: permite a quebra de linha (o padrão é não quebrar).',
+              effect:
+                'Na table, numa linha ou numa célula: permite a quebra de linha (o padrão é não quebrar). A coluna de ações continua sem quebrar.',
             },
             {
               name: '.eds-table-num',
@@ -779,8 +785,9 @@ export default function TablePage() {
               <code>rowgroup</code>, <code>row</code>, <code>columnheader</code>, <code>cell</code>
               ), como no exemplo. O rótulo vem do <code>::before</code> com{' '}
               <code>attr(data-label)</code>, que os leitores leem como parte da célula; o{' '}
-              <code>thead</code> fica só escondido visualmente. Se a leitura por célula for
-              essencial, valide com o seu leitor de tela.
+              <code>thead</code> sem controles fica só escondido visualmente e, com ordenação,
+              filtro ou seleção, vira uma barra visível, para o foco nunca cair num controle
+              escondido. Se a leitura por célula for essencial, valide com o seu leitor de tela.
             </li>
             <li>
               <strong>Rolagem:</strong> o wrap recebe <code>tabindex=&quot;0&quot;</code>,{' '}

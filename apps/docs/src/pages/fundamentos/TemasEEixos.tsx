@@ -234,6 +234,11 @@ export default function TemasEEixos() {
         </p>
         <ul className="docs-list">
           <li>
+            Documento com marca: <code>.eds-print-color</code> (no elemento do documento ou no{' '}
+            <code>&lt;html&gt;</code>) mantém a cor de ação do tema nesse trecho; para outra cor no
+            papel, defina <code>--eds-print-action</code>.
+          </li>
+          <li>
             Ficam de fora: Sidebar, Navbar, Toasts, carregador, fundo dos diálogos, Pagination, a
             barra de ferramentas da Table e as colunas de seleção e de ações. Para esconder outro
             elemento, use <code>.eds-no-print</code>.

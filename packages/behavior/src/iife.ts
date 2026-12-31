@@ -6,5 +6,8 @@ import { boot } from './iife-boot';
 import { configure, init } from './index';
 
 export * from './index';
+// Adaptadores do Gerenciador de arquivos (no ESM: `@efds-ui/behavior/files`).
+export { createHttpAdapter } from './files/http-adapter';
+export { createMemoryAdapter, defaultMemorySeed } from './files/memory-adapter';
 
 boot(init, configure);

@@ -144,6 +144,18 @@
     display: grid;
   }
 
+  /* O SVG nasce com largura e altura fixas: a altura passa a seguir a proporção do viewBox, e o
+     desenho acompanha a largura do card (com teto, para um card muito largo não virar gráfico
+     grande). O traço não engrossa junto. */
+  .eds-stat-chart:is([data-type='sparkline'], :has(> [data-type='sparkline'])) .eds-chart-svg {
+    block-size: auto;
+    max-block-size: calc(var(--eds-space-9) * 1.5);
+
+    & .eds-chart-line {
+      vector-effect: non-scaling-stroke;
+    }
+  }
+
   /* Carregando: os blocos Skeleton ocupam a largura de um valor típico (sem layout shift). */
   .eds-stat[aria-busy='true'] {
     & .eds-stat-label > .eds-skeleton {

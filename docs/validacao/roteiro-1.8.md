@@ -22,7 +22,7 @@ Depois, repita no Chrome só o que falhou no Firefox. Mac ou iPhone com VoiceOve
 1. Instale o NVDA pelo site oficial (nvaccess.org). É gratuito.
 2. Ligue com Ctrl+Alt+N. Desligue com Insert+Q.
 3. Abra o **Visualizador de fala**: Insert+N > Ferramentas > Visualizador de fala. Ele mostra por escrito tudo o que é falado; dá para copiar daí.
-4. Abra https://efds-ui.com.br no **Firefox**. É a 1.9.0 que está sendo testada.
+4. Abra https://efds-ui.com.br no **Firefox**. É a 1.9.1 que está sendo testada.
 
 | Tecla         | O que faz                                                                         |
 | ------------- | --------------------------------------------------------------------------------- |

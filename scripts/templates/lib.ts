@@ -98,6 +98,7 @@ export const VENDOR_FILES: { from: string[]; to: string[] }[] = [
     from: ['packages', 'datagrid', 'dist', 'eds-datagrid.js'],
     to: ['datagrid', 'eds-datagrid.js'],
   },
+  { from: ['packages', 'editor', 'dist', 'eds-editor.js'], to: ['editor', 'eds-editor.js'] },
 ];
 
 /** Só os templates premium (com trava de licença) recebem a verificação de licença. */

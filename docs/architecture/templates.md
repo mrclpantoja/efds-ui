@@ -85,7 +85,7 @@ Premium (com a trava):
 
 ## Regras
 
-- Só classes `.eds-*` e componentes `@efds-ui/react`; CSS próprio do template só para composição de página, consumindo tokens semânticos (zero cor literal, zero `style=`).
+- Só classes `.eds-*` e componentes `@efds-ui/react`; CSS próprio do template só para composição de página, consumindo tokens semânticos (zero cor literal, zero `style=`). Única exceção: o `favicon.svg`, que o navegador desenha fora da página e por isso não alcança os tokens.
 - Dados fictícios, pt-BR; CPF/CNPJ fictícios e mascarados.
 - WCAG 2.2 AA; responsivo de 320 px a 1440 px.
 - Licenças de terceiros: só pacotes `@efds-ui/*` (os premium acrescentam o verificador Ed25519, MIT).

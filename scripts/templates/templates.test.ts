@@ -65,13 +65,16 @@ describe('vendor', () => {
     }
   };
 
-  it('gratuito: copia core, themes, behavior, charts, mapa e datagrid, sem a verificação de licença', () => {
+  it('gratuito: copia core, themes, behavior, charts, mapa, datagrid e editor, sem a verificação de licença', () => {
     const base = mkdtempSync(join(tmpdir(), 'efds-vendor-'));
     try {
       expect(() => vendorTemplate('painel', base)).toThrow(/pnpm build/);
       seed(base, VENDOR_FILES);
       const copied = vendorTemplate('painel', base);
       expect(copied).toHaveLength(VENDOR_FILES.length);
+      expect(
+        existsSync(join(base, 'templates/painel/html/vendor/efds-ui/editor/eds-editor.js')),
+      ).toBe(true);
       expect(
         existsSync(join(base, 'templates/painel/html/vendor/efds-ui/license/efds-license-gate.js')),
       ).toBe(false);
